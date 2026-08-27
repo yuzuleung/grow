@@ -1,0 +1,491 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* GrowApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* GrowApp.swift */; };
+		A10000000000000000000002 /* GrowAppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* GrowAppState.swift */; };
+		A10000000000000000000003 /* Skill.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* Skill.swift */; };
+		A10000000000000000000004 /* GrowthRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* GrowthRecord.swift */; };
+		A10000000000000000000005 /* MockGrowthData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* MockGrowthData.swift */; };
+		A10000000000000000000006 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* DesignTokens.swift */; };
+		A10000000000000000000007 /* GrowButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* GrowButton.swift */; };
+		A10000000000000000000008 /* SkillMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* SkillMapView.swift */; };
+		A10000000000000000000009 /* HomeMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009 /* HomeMapView.swift */; };
+		A1000000000000000000000A /* SkillMapUpdatedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* SkillMapUpdatedView.swift */; };
+		A1000000000000000000000B /* AddGrowthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B /* AddGrowthView.swift */; };
+		A1000000000000000000000C /* SkillExtractionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C /* SkillExtractionView.swift */; };
+		A1000000000000000000000D /* SkillDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* SkillDetailView.swift */; };
+		A1000000000000000000000E /* GrowthOverTimeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000E /* GrowthOverTimeView.swift */; };
+		A1000000000000000000000F /* SkillVisualizationStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000F /* SkillVisualizationStyle.swift */; };
+		A10000000000000000000010 /* SkillMapZoomState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* SkillMapZoomState.swift */; };
+		A10000000000000000000011 /* SkillMapLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* SkillMapLayout.swift */; };
+		A10000000000000000000012 /* SkillBranchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* SkillBranchView.swift */; };
+		A10000000000000000000013 /* SkillNodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013 /* SkillNodeView.swift */; };
+		A10000000000000000000014 /* SkillMapCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* SkillMapCanvas.swift */; };
+		A10000000000000000000015 /* SkillGrowthBranch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* SkillGrowthBranch.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A20000000000000000000000 /* Grow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Grow.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000001 /* GrowApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowApp.swift; sourceTree = "<group>"; };
+		A20000000000000000000002 /* GrowAppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowAppState.swift; sourceTree = "<group>"; };
+		A20000000000000000000003 /* Skill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Skill.swift; sourceTree = "<group>"; };
+		A20000000000000000000004 /* GrowthRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthRecord.swift; sourceTree = "<group>"; };
+		A20000000000000000000005 /* MockGrowthData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockGrowthData.swift; sourceTree = "<group>"; };
+		A20000000000000000000006 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
+		A20000000000000000000007 /* GrowButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowButton.swift; sourceTree = "<group>"; };
+		A20000000000000000000008 /* SkillMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillMapView.swift; sourceTree = "<group>"; };
+		A20000000000000000000009 /* HomeMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeMapView.swift; sourceTree = "<group>"; };
+		A2000000000000000000000A /* SkillMapUpdatedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillMapUpdatedView.swift; sourceTree = "<group>"; };
+		A2000000000000000000000B /* AddGrowthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddGrowthView.swift; sourceTree = "<group>"; };
+		A2000000000000000000000C /* SkillExtractionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillExtractionView.swift; sourceTree = "<group>"; };
+		A2000000000000000000000D /* SkillDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillDetailView.swift; sourceTree = "<group>"; };
+		A2000000000000000000000E /* GrowthOverTimeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthOverTimeView.swift; sourceTree = "<group>"; };
+		A2000000000000000000000F /* SkillVisualizationStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillVisualizationStyle.swift; sourceTree = "<group>"; };
+		A20000000000000000000010 /* SkillMapZoomState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillMapZoomState.swift; sourceTree = "<group>"; };
+		A20000000000000000000011 /* SkillMapLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillMapLayout.swift; sourceTree = "<group>"; };
+		A20000000000000000000012 /* SkillBranchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillBranchView.swift; sourceTree = "<group>"; };
+		A20000000000000000000013 /* SkillNodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillNodeView.swift; sourceTree = "<group>"; };
+		A20000000000000000000014 /* SkillMapCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillMapCanvas.swift; sourceTree = "<group>"; };
+		A20000000000000000000015 /* SkillGrowthBranch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillGrowthBranch.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A30000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A40000000000000000000000 = {
+			isa = PBXGroup;
+			children = (
+				A40000000000000000000001 /* Grow */,
+				A40000000000000000000002 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A40000000000000000000001 /* Grow */ = {
+			isa = PBXGroup;
+			children = (
+				A40000000000000000000003 /* App */,
+				A40000000000000000000004 /* Models */,
+				A40000000000000000000005 /* MockData */,
+				A40000000000000000000006 /* Resources */,
+				A40000000000000000000007 /* Components */,
+				A40000000000000000000008 /* Features */,
+			);
+			path = Grow;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000002 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000000 /* Grow.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000003 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000001 /* GrowApp.swift */,
+				A20000000000000000000002 /* GrowAppState.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000004 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000003 /* Skill.swift */,
+				A20000000000000000000004 /* GrowthRecord.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000005 /* MockData */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000005 /* MockGrowthData.swift */,
+			);
+			path = MockData;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000006 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000006 /* DesignTokens.swift */,
+				A2000000000000000000000F /* SkillVisualizationStyle.swift */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000007 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000007 /* GrowButton.swift */,
+				A20000000000000000000008 /* SkillMapView.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000008 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				A40000000000000000000009 /* Map */,
+				A4000000000000000000000A /* AddGrowth */,
+				A4000000000000000000000B /* SkillDetail */,
+				A4000000000000000000000C /* GrowthHistory */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		A40000000000000000000009 /* Map */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000009 /* HomeMapView.swift */,
+				A2000000000000000000000A /* SkillMapUpdatedView.swift */,
+				A20000000000000000000014 /* SkillMapCanvas.swift */,
+				A20000000000000000000013 /* SkillNodeView.swift */,
+				A20000000000000000000012 /* SkillBranchView.swift */,
+				A20000000000000000000011 /* SkillMapLayout.swift */,
+				A20000000000000000000010 /* SkillMapZoomState.swift */,
+			);
+			path = Map;
+			sourceTree = "<group>";
+		};
+		A4000000000000000000000A /* AddGrowth */ = {
+			isa = PBXGroup;
+			children = (
+				A2000000000000000000000B /* AddGrowthView.swift */,
+				A2000000000000000000000C /* SkillExtractionView.swift */,
+			);
+			path = AddGrowth;
+			sourceTree = "<group>";
+		};
+		A4000000000000000000000B /* SkillDetail */ = {
+			isa = PBXGroup;
+			children = (
+				A2000000000000000000000D /* SkillDetailView.swift */,
+				A20000000000000000000015 /* SkillGrowthBranch.swift */,
+			);
+			path = SkillDetail;
+			sourceTree = "<group>";
+		};
+		A4000000000000000000000C /* GrowthHistory */ = {
+			isa = PBXGroup;
+			children = (
+				A2000000000000000000000E /* GrowthOverTimeView.swift */,
+			);
+			path = GrowthHistory;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A50000000000000000000001 /* Grow */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A90000000000000000000002 /* Build configuration list for PBXNativeTarget "Grow" */;
+			buildPhases = (
+				A70000000000000000000001 /* Sources */,
+				A30000000000000000000001 /* Frameworks */,
+				A80000000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Grow;
+			productName = Grow;
+			productReference = A20000000000000000000000 /* Grow.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A60000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					A50000000000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = A90000000000000000000001 /* Build configuration list for PBXProject "Grow" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A40000000000000000000000;
+			productRefGroup = A40000000000000000000002 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A50000000000000000000001 /* Grow */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A80000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A70000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000001 /* GrowApp.swift in Sources */,
+				A10000000000000000000002 /* GrowAppState.swift in Sources */,
+				A10000000000000000000003 /* Skill.swift in Sources */,
+				A10000000000000000000004 /* GrowthRecord.swift in Sources */,
+				A10000000000000000000005 /* MockGrowthData.swift in Sources */,
+				A10000000000000000000006 /* DesignTokens.swift in Sources */,
+				A10000000000000000000007 /* GrowButton.swift in Sources */,
+				A10000000000000000000008 /* SkillMapView.swift in Sources */,
+				A10000000000000000000009 /* HomeMapView.swift in Sources */,
+				A1000000000000000000000A /* SkillMapUpdatedView.swift in Sources */,
+				A1000000000000000000000B /* AddGrowthView.swift in Sources */,
+				A1000000000000000000000C /* SkillExtractionView.swift in Sources */,
+				A1000000000000000000000D /* SkillDetailView.swift in Sources */,
+				A1000000000000000000000E /* GrowthOverTimeView.swift in Sources */,
+				A1000000000000000000000F /* SkillVisualizationStyle.swift in Sources */,
+				A10000000000000000000010 /* SkillMapZoomState.swift in Sources */,
+				A10000000000000000000011 /* SkillMapLayout.swift in Sources */,
+				A10000000000000000000012 /* SkillBranchView.swift in Sources */,
+				A10000000000000000000013 /* SkillNodeView.swift in Sources */,
+				A10000000000000000000014 /* SkillMapCanvas.swift in Sources */,
+				A10000000000000000000015 /* SkillGrowthBranch.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A90000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A90000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A90000000000000000000005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Grow;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yuzu.Grow;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A90000000000000000000006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Grow;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.yuzu.Grow;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A90000000000000000000001 /* Build configuration list for PBXProject "Grow" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A90000000000000000000003 /* Debug */,
+				A90000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A90000000000000000000002 /* Build configuration list for PBXNativeTarget "Grow" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A90000000000000000000005 /* Debug */,
+				A90000000000000000000006 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A60000000000000000000001 /* Project object */;
+}
