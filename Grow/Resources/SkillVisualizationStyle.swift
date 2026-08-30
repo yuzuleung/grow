@@ -22,22 +22,28 @@ enum SkillVisualizationStyle {
             evidenceLift = 15
         }
 
-        let semanticLift = skill.level == .subskill && zoom > 2.15 ? 5 : 0
+        let semanticLift: CGFloat = skill.level == .subskill && zoom > 2.15 ? 5 : 0
         return base + evidenceLift + semanticLift
     }
 
     static func opacity(for skill: SkillNode, zoom: CGFloat) -> Double {
-        let levelOpacity = semanticOpacity(for: skill.level, zoom: zoom)
+        let levelOpacity = semanticOpacity(for: skill, zoom: zoom)
         return levelOpacity * stageOpacity(skill.stage)
     }
 
-    static func semanticOpacity(for level: SkillLevel, zoom: CGFloat) -> Double {
-        switch level {
+    static func semanticOpacity(for skill: SkillNode, zoom: CGFloat) -> Double {
+        switch skill.level {
         case .domain:
             return 1
         case .skill:
-            return smoothStep(edge0: 0.92, edge1: 1.26, value: zoom)
+            if skill.isFeaturedOnOverview || skill.isUserPinned || skill.evidenceCount >= 3 || skill.hasRecentGrowth {
+                return max(0.56, smoothStep(edge0: 0.72, edge1: 1.02, value: zoom))
+            }
+            return smoothStep(edge0: 1.05, edge1: 1.36, value: zoom)
         case .subskill:
+            if skill.isFeaturedOnOverview || skill.isUserPinned || skill.evidenceCount >= 3 || skill.hasRecentGrowth {
+                return max(0.38, smoothStep(edge0: 1.02, edge1: 1.42, value: zoom))
+            }
             return smoothStep(edge0: 1.58, edge1: 1.95, value: zoom)
         }
     }
@@ -59,25 +65,25 @@ enum SkillVisualizationStyle {
 
     static func lineWidth(from parent: SkillNode, to child: SkillNode) -> CGFloat {
         if parent.level == .domain {
-            return 2.1
+            return 2.8
         }
-        return child.level == .subskill ? 1.0 : 1.45
+        return child.level == .subskill ? 1.05 : 1.75
     }
 
     static func lineOpacity(to child: SkillNode, zoom: CGFloat) -> Double {
-        max(0.10, semanticOpacity(for: child.level, zoom: zoom) * 0.55)
+        max(0.08, semanticOpacity(for: child, zoom: zoom) * (child.level == .subskill ? 0.42 : 0.58))
     }
 
     static func evidenceText(for count: Int) -> String {
         switch count {
         case 0:
-            return "还在萌芽"
+            return L10n.string("evidence.empty")
         case 1...2:
-            return "\(count) 条 evidence"
+            return L10n.format("evidence.count", count)
         case 3...5:
-            return "\(count) 条 evidence"
+            return L10n.format("evidence.count", count)
         default:
-            return "\(count)+ 条 evidence"
+            return L10n.format("evidence.countPlus", count)
         }
     }
 

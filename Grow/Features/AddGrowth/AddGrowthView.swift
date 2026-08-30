@@ -3,7 +3,7 @@ import SwiftUI
 struct AddGrowthView: View {
     @Binding var path: [GrowRoute]
     @State private var selectedCategory: GrowthCategory = .project
-    @State private var note = "第一次用 SwiftUI 做完了一个 iOS prototype。"
+    @State private var note = L10n.string("growth.exampleInput")
 
     private let columns = [GridItem(.adaptive(minimum: 92), spacing: 10)]
 
@@ -13,10 +13,10 @@ struct AddGrowthView: View {
 
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("今天有什么新的积累？")
+                    Text(L10n.key("add.title"))
                         .font(.system(size: 30, weight: .bold))
                         .foregroundStyle(GrowColors.text)
-                    Text("写一句就够了。AI 只负责帮你整理，最终由你确认。")
+                    Text(L10n.key("add.subtitle"))
                         .font(.system(size: 16))
                         .foregroundStyle(GrowColors.secondaryText)
                 }
@@ -26,14 +26,14 @@ struct AddGrowthView: View {
                         Button {
                             selectedCategory = category
                         } label: {
-                            SoftChip(title: category.rawValue, isSelected: selectedCategory == category)
+                            SoftChip(titleKey: category.rawValue, isSelected: selectedCategory == category)
                         }
                         .buttonStyle(.plain)
                     }
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("记录")
+                    Text(L10n.key("add.noteLabel"))
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(GrowColors.secondaryText)
                     TextEditor(text: $note)
@@ -51,7 +51,7 @@ struct AddGrowthView: View {
 
                 Spacer()
 
-                GrowButton(title: "让 AI 帮我整理", icon: "wand.and.stars") {
+                GrowButton(titleKey: "add.organizeWithAI", icon: "wand.and.stars") {
                     path.append(.extraction(note, selectedCategory))
                 }
             }

@@ -25,16 +25,16 @@ struct SkillDetailView: View {
 
     private func header(_ skill: SkillNode) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(skill.cluster.rawValue)
+            Text(verbatim: skill.cluster.localizedName)
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(skill.cluster.color)
-            Text(skill.title)
+            LocalizedDataText(key: skill.title, isVerbatim: skill.isUserDefined)
                 .font(.system(size: 38, weight: .bold))
                 .foregroundStyle(GrowColors.text)
-            Text(MockGrowthData.pathText(for: skill))
+            Text(verbatim: MockGrowthData.pathText(for: skill))
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(skill.cluster.color.opacity(0.92))
-            Text("这个技能不是一个分数，而是一串可以回看的证据。")
+            Text(L10n.key("skill.detail.subtitle"))
                 .font(.system(size: 16))
                 .foregroundStyle(GrowColors.secondaryText)
         }
@@ -44,7 +44,7 @@ struct SkillDetailView: View {
 
     private func stageView(_ current: GrowthStage, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("现在的位置")
+            Text(L10n.key("skill.detail.stageTitle"))
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(GrowColors.secondaryText)
 
@@ -54,7 +54,7 @@ struct SkillDetailView: View {
                         Circle()
                             .fill(stageOrder(stage) <= stageOrder(current) ? color : Color.white.opacity(0.12))
                             .frame(width: 12, height: 12)
-                        Text(stage.rawValue)
+                        Text(L10n.key(stage.rawValue))
                             .font(.system(size: 16, weight: stage == current ? .semibold : .regular))
                             .foregroundStyle(stageOrder(stage) <= stageOrder(current) ? GrowColors.text : GrowColors.secondaryText)
                     }
@@ -67,7 +67,7 @@ struct SkillDetailView: View {
 
     private func growthBranch(_ skill: SkillNode) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("它是这样一步一步长出来的")
+            Text(L10n.key("skill.detail.branchTitle"))
                 .font(.system(size: 21, weight: .bold))
                 .foregroundStyle(GrowColors.text)
 

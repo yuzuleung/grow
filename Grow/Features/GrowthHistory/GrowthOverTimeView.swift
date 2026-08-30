@@ -4,7 +4,7 @@ struct GrowthOverTimeView: View {
     @EnvironmentObject private var appState: GrowAppState
     @State private var selectedMonth = 2
 
-    private let monthTitles = ["June", "July", "August"]
+    private let monthTitleKeys = ["month.june", "month.july", "month.august"]
 
     var body: some View {
         ZStack {
@@ -12,24 +12,24 @@ struct GrowthOverTimeView: View {
 
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Growth Over Time")
+                    Text(L10n.key("growthHistory.title"))
                         .font(.system(size: 31, weight: .bold))
                         .foregroundStyle(GrowColors.text)
-                    Text("原来这几个月，我真的长了很多。")
+                    Text(L10n.key("growthHistory.subtitle"))
                         .font(.system(size: 16))
                         .foregroundStyle(GrowColors.secondaryText)
                 }
 
-                Picker("Month", selection: $selectedMonth) {
-                    ForEach(0..<monthTitles.count, id: \.self) { index in
-                        Text(monthTitles[index]).tag(index)
+                Picker(L10n.string("growthHistory.monthPicker"), selection: $selectedMonth) {
+                    ForEach(0..<monthTitleKeys.count, id: \.self) { index in
+                        Text(L10n.key(monthTitleKeys[index])).tag(index)
                     }
                 }
                 .pickerStyle(.segmented)
 
                 SkillMapView(
                     skills: skillsForSelectedMonth(),
-                    highlightedIDs: selectedMonth == 2 ? ["swiftui", "ios-development", "ai-product-design", "llm-evaluation", "navigation", "state-management"] : [],
+                    highlightedIDs: selectedMonth == 2 ? ["domain-photography", "film-photography", "night-photography", "metering", "speaking", "running"] : [],
                     animated: true
                 )
                 .frame(height: 430)
@@ -59,19 +59,19 @@ struct GrowthOverTimeView: View {
         switch selectedMonth {
         case 0:
             return [
-                "六月的地图还很安静，主要围绕 Product、UX 和 Frontend 生长。",
-                "AI 只是一个很淡的萌芽，还没有长出明显分支。"
+                "growthHistory.summary.june.primary",
+                "growthHistory.summary.june.secondary"
             ]
         case 1:
             return [
-                "七月，AI Product Design 和 Prompt Design 开始长出来。",
-                "Engineering 旁边出现了 iOS Development，SwiftUI 还是一片很小的叶子。"
+                "growthHistory.summary.july.primary",
+                "growthHistory.summary.july.secondary"
             ]
         default:
             return [
-                "这个月，你的地图又长出了 Navigation 和 State Management。",
-                "SwiftUI 和 AI Product Design 开始从学习走向实践。",
-                "一月前还很淡的 iOS，现在已经长成一条清晰的分支。"
+                "growthHistory.summary.august.primary",
+                "growthHistory.summary.august.secondary",
+                "growthHistory.summary.august.tertiary"
             ]
         }
     }
@@ -105,7 +105,7 @@ private struct SummaryRow: View {
             Image(systemName: icon)
                 .foregroundStyle(GrowColors.primary)
                 .frame(width: 22)
-            Text(text)
+            Text(L10n.key(text))
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(GrowColors.text)
         }

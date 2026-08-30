@@ -1,26 +1,59 @@
 import SwiftUI
 
 final class SkillMapZoomState: ObservableObject {
-    @Published var scale: CGFloat = 0.78
+    @Published var scale: CGFloat = 0.86
     @Published var offset: CGSize = .zero
 
-    private var gestureStartScale: CGFloat = 0.78
+    private var gestureStartScale: CGFloat = 0.86
     private var gestureStartOffset: CGSize = .zero
+    private var initialScale: CGFloat = 0.86
+    private var initialOffset: CGSize = .zero
+    private var didConfigureInitialCamera = false
 
-    let minScale: CGFloat = 0.70
+    let minScale: CGFloat = 0.50
     let maxScale: CGFloat = 2.65
 
     var semanticLevelText: String {
         switch scale {
-        case ..<1.05:
-            return "Domain"
-        case ..<1.72:
-            return "Skill"
-        case ..<2.22:
-            return "Subskill"
+        case ..<0.86:
+            return L10n.string("map.level.overview")
+        case ..<1.45:
+            return L10n.string("map.level.growthMap")
+        case ..<2.08:
+            return L10n.string("map.level.branch")
         default:
-            return "Evidence"
+            return L10n.string("map.level.evidence")
         }
+    }
+
+    func configureInitialCamera(for skills: [SkillNode], viewport: CGSize, canvas: CGSize) {
+        guard !didConfigureInitialCamera else { return }
+        let important = skills.filter { skill in
+            skill.level == .domain || skill.isFeaturedOnOverview || skill.isUserPinned || skill.evidenceCount >= 3 || skill.hasRecentGrowth
+        }
+        let points = (important.isEmpty ? skills : important).map { SkillMapLayout.point(for: $0, in: canvas) }
+        guard let first = points.first else { return }
+
+        let bounds = points.dropFirst().reduce(CGRect(origin: first, size: .zero)) { rect, point in
+            rect.union(CGRect(origin: point, size: .zero))
+        }.insetBy(dx: -120, dy: -120)
+
+        let fitted = min((viewport.width - 18) / max(bounds.width, 1), (viewport.height - 24) / max(bounds.height, 1))
+        initialScale = min(max(fitted, minScale), 0.92)
+
+        let canvasCenter = CGPoint(x: canvas.width / 2, y: canvas.height / 2)
+        let viewportCenter = CGPoint(x: viewport.width / 2, y: viewport.height / 2)
+        let boundsCenter = CGPoint(x: bounds.midX, y: bounds.midY)
+        initialOffset = CGSize(
+            width: viewportCenter.x - (viewportCenter.x + (boundsCenter.x - canvasCenter.x) * initialScale),
+            height: viewportCenter.y - (viewportCenter.y + (boundsCenter.y - canvasCenter.y) * initialScale)
+        )
+        initialOffset = clampedOffset(initialOffset, viewport: viewport, canvas: canvas, scale: initialScale)
+
+        scale = initialScale
+        offset = initialOffset
+        didConfigureInitialCamera = true
+        beginGesture()
     }
 
     func beginGesture() {
@@ -71,8 +104,8 @@ final class SkillMapZoomState: ObservableObject {
 
     func reset() {
         withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
-            scale = 0.78
-            offset = .zero
+            scale = initialScale
+            offset = initialOffset
             beginGesture()
         }
     }
@@ -82,6 +115,10 @@ final class SkillMapZoomState: ObservableObject {
     }
 
     private func clampedOffset(_ proposed: CGSize, viewport: CGSize, canvas: CGSize) -> CGSize {
+        clampedOffset(proposed, viewport: viewport, canvas: canvas, scale: scale)
+    }
+
+    private func clampedOffset(_ proposed: CGSize, viewport: CGSize, canvas: CGSize, scale: CGFloat) -> CGSize {
         let scaledWidth = canvas.width * scale
         let scaledHeight = canvas.height * scale
         let maxX = max((scaledWidth - viewport.width) / 2 + 44, 0)

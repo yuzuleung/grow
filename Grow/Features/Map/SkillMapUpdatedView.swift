@@ -5,7 +5,7 @@ struct SkillMapUpdatedView: View {
     @Binding var path: [GrowRoute]
     @State private var selectedSkillID: String?
 
-    private let highlights: Set<String> = ["swiftui", "ios-development", "prototyping", "state-management", "navigation"]
+    private let highlights: Set<String> = ["domain-photography", "film-photography", "exposure", "night-photography", "metering"]
     private var activeHighlights: Set<String> {
         if let selectedSkillID {
             return highlights.union([selectedSkillID])
@@ -19,10 +19,10 @@ struct SkillMapUpdatedView: View {
 
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("今天，又长出了一点。")
+                    Text(L10n.key("map.updated.title"))
                         .font(.system(size: 31, weight: .bold))
                         .foregroundStyle(GrowColors.text)
-                    Text("SwiftUI 变亮了，并和 iOS Development、Prototyping 连在了一起。")
+                    Text(L10n.key("map.updated.subtitle"))
                         .font(.system(size: 16))
                         .foregroundStyle(GrowColors.secondaryText)
                 }
@@ -41,13 +41,13 @@ struct SkillMapUpdatedView: View {
 
                 VStack(spacing: 12) {
                     if let selectedSkill = selectedSkill {
-                        GrowButton(title: "查看 \(selectedSkill.title) 的成长轨迹", icon: "point.topleft.down.curvedto.point.bottomright.up") {
+                        GrowButton(titleKey: L10n.format("skill.detail.viewButton", selectedSkill.localizedTitle), icon: "point.topleft.down.curvedto.point.bottomright.up", isVerbatim: true) {
                             path.append(.detail(selectedSkill.id))
                         }
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
 
-                    GrowButton(title: "回到 Skill Map", icon: "map") {
+                    GrowButton(titleKey: "map.backToGrowthMap", icon: "map") {
                         path.removeAll()
                     }
 
@@ -56,7 +56,7 @@ struct SkillMapUpdatedView: View {
                     } label: {
                         HStack {
                             Image(systemName: "calendar")
-                            Text("看 3 个月变化")
+                            Text(L10n.key("growth.history.threeMonths"))
                             Spacer()
                             Image(systemName: "chevron.right")
                         }

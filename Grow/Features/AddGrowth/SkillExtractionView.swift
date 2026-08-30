@@ -15,15 +15,15 @@ struct SkillExtractionView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("这次积累里，可能有这些技能。")
+                    Text(L10n.key("skill.extract.title"))
                         .font(.system(size: 29, weight: .bold))
                         .foregroundStyle(GrowColors.text)
-                    Text("我先帮你归类、合并相近说法；最后仍然由你确认。")
+                    Text(L10n.key("skill.extract.subtitle"))
                         .font(.system(size: 16))
                         .foregroundStyle(GrowColors.secondaryText)
                 }
 
-                Text(inputText)
+                Text(verbatim: inputText)
                     .font(.system(size: 16))
                     .foregroundStyle(GrowColors.text)
                     .padding(16)
@@ -38,7 +38,7 @@ struct SkillExtractionView: View {
                             SkillSuggestionRow(
                                 skill: skill,
                                 path: MockGrowthData.pathText(for: skill),
-                                note: suggestionNote(for: skill),
+                                status: suggestionStatus(for: skill),
                                 color: skill.cluster.color,
                                 isSelected: appState.selectedExtractionIDs.contains(skill.id)
                             )
@@ -50,7 +50,7 @@ struct SkillExtractionView: View {
                 DuplicateMergeMock()
 
                 HStack(spacing: 10) {
-                    TextField("添加一个新技能", text: $newSkill)
+                    TextField(L10n.string("skill.extract.addPlaceholder"), text: $newSkill)
                         .textInputAutocapitalization(.words)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 13)
@@ -70,7 +70,7 @@ struct SkillExtractionView: View {
                     .buttonStyle(.plain)
                 }
 
-                GrowButton(title: "确认加入地图", icon: "checkmark") {
+                GrowButton(titleKey: "skill.extract.confirm", icon: "checkmark") {
                     appState.applyTodayGrowth()
                     path.append(.updated)
                 }
@@ -82,18 +82,16 @@ struct SkillExtractionView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func suggestionNote(for skill: SkillNode) -> String {
+    private func suggestionStatus(for skill: SkillNode) -> String {
         switch skill.id {
-        case "swiftui":
-            return "已有 Subskill：合并 evidence，让节点变亮。"
-        case "ios-development":
-            return "已有 Skill：放在 Engineering 主干下。"
-        case "prototyping":
-            return "与 Design 里的 Prototyping 合并，不新增重复节点。"
-        case "navigation", "state-management":
-            return "新 Subskill：建议放在 iOS Development 下面。"
+        case "film-photography":
+            return "skill.extract.status.mergeExistingSkill"
+        case "exposure":
+            return "skill.extract.status.updateExistingSubskill"
+        case "night-photography", "metering":
+            return "skill.extract.status.newSubskill"
         default:
-            return "新技能：我先放在最接近的树枝上。"
+            return "skill.extract.status.suggestedPlace"
         }
     }
 }
@@ -102,7 +100,7 @@ struct SkillExtractionView: View {
     GrowPreviewHost { path in
         SkillExtractionView(
             path: path,
-            inputText: "第一次用 SwiftUI 做完了一个 iOS prototype。",
+            inputText: "今天第一次用胶片机拍夜景，也记录了测光和构图。",
             category: .project
         )
     }
@@ -111,7 +109,7 @@ struct SkillExtractionView: View {
 private struct SkillSuggestionRow: View {
     let skill: SkillNode
     let path: String
-    let note: String
+    let status: String
     let color: Color
     let isSelected: Bool
 
@@ -122,9 +120,9 @@ private struct SkillSuggestionRow: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Text(skill.title)
-                        .font(.system(size: 16, weight: .semibold))
-                    Text(skill.level.rawValue)
+                    LocalizedDataText(key: skill.title, isVerbatim: skill.isUserDefined)
+                        .font(.system(size: 17, weight: .semibold))
+                    Text(L10n.key(status))
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(color)
                         .padding(.horizontal, 7)
@@ -132,14 +130,9 @@ private struct SkillSuggestionRow: View {
                         .background(Capsule().fill(color.opacity(0.14)))
                 }
 
-                Text(path)
+                Text(verbatim: path)
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(GrowColors.text.opacity(0.78))
-                    .lineLimit(2)
-
-                Text(note)
-                    .font(.system(size: 12))
-                    .foregroundStyle(GrowColors.secondaryText)
                     .lineLimit(2)
             }
             Spacer(minLength: 0)
@@ -158,15 +151,15 @@ private struct SkillSuggestionRow: View {
 private struct DuplicateMergeMock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("相似技能检查")
+            Text(L10n.key("skill.extract.duplicateTitle"))
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(GrowColors.secondaryText)
-            Text("如果输入里出现 “User Experience”，我会先提示：这可能和已有的「UX Design」是同一个技能。")
-                .font(.system(size: 13))
+            Text(L10n.format("skill.extract.duplicateMessage", L10n.string("skill.nightPhoto"), L10n.string("skill.nightPhotography")))
+                .font(.system(size: 14))
                 .foregroundStyle(GrowColors.text.opacity(0.78))
             HStack {
-                SoftChip(title: "合并到 UX Design", isSelected: true, color: SkillCluster.design.color)
-                SoftChip(title: "作为新技能保留", isSelected: false, color: SkillCluster.design.color)
+                SoftChip(titleKey: "skill.mergeToNightPhotography", isSelected: true, color: SkillCluster.photography.color)
+                SoftChip(titleKey: "skill.keepNew", isSelected: false, color: SkillCluster.photography.color)
             }
         }
         .padding(14)

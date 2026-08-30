@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct SkillNode: Identifiable, Hashable {
+struct SkillNode: Identifiable {
     let id: String
     var title: String
     var level: SkillLevel = .skill
@@ -13,36 +13,61 @@ struct SkillNode: Identifiable, Hashable {
     var position: CGPoint
     var connections: [String]
     var relatedSkills: [String] = []
+    var isFeaturedOnOverview: Bool = false
+    var isUserPinned: Bool = false
+    var isUserDefined: Bool = false
     var isNewToday: Bool = false
 
     var name: String { title }
     var domain: SkillCluster { cluster }
+    var localizedTitle: String {
+        isUserDefined ? title : L10n.string(title)
+    }
+
     var hasRecentGrowth: Bool {
         guard let lastUpdated else { return false }
         return Calendar.current.dateComponents([.day], from: lastUpdated, to: Date()).day.map { $0 <= 7 } ?? false
     }
 }
 
-enum SkillCluster: String, CaseIterable, Hashable {
-    case product = "Product"
-    case ai = "AI"
-    case design = "Design"
-    case engineering = "Engineering"
+struct SkillCluster: Hashable, Identifiable {
+    let id: String
+    let name: String
+    let colorID: String
+    let color: Color
 
-    var color: Color {
-        switch self {
-        case .product: return Color(red: 0.35, green: 0.68, blue: 0.96)
-        case .ai: return Color(red: 0.65, green: 0.88, blue: 0.63)
-        case .design: return Color(red: 0.95, green: 0.58, blue: 0.70)
-        case .engineering: return Color(red: 0.98, green: 0.74, blue: 0.38)
-        }
+    var rawValue: String { name }
+
+    var localizedName: String {
+        L10n.string(name)
+    }
+
+    static let product = SkillCluster(id: "product", name: "domain.product", colorID: "sky", color: Color(red: 0.35, green: 0.68, blue: 0.96))
+    static let ai = SkillCluster(id: "ai", name: "domain.ai", colorID: "sprout", color: Color(red: 0.65, green: 0.88, blue: 0.63))
+    static let design = SkillCluster(id: "design", name: "domain.design", colorID: "rose", color: Color(red: 0.95, green: 0.58, blue: 0.70))
+    static let engineering = SkillCluster(id: "engineering", name: "domain.engineering", colorID: "sun", color: Color(red: 0.98, green: 0.74, blue: 0.38))
+    static let photography = SkillCluster(id: "photography", name: "domain.photography", colorID: "periwinkle", color: Color(red: 0.67, green: 0.77, blue: 0.98))
+    static let fitness = SkillCluster(id: "fitness", name: "domain.fitness", colorID: "coral", color: Color(red: 0.98, green: 0.54, blue: 0.42))
+    static let english = SkillCluster(id: "english", name: "domain.english", colorID: "lavender", color: Color(red: 0.76, green: 0.64, blue: 0.98))
+    static let communication = SkillCluster(id: "communication", name: "domain.communication", colorID: "amber", color: Color(red: 0.98, green: 0.82, blue: 0.48))
+
+    static func custom(id: String, name: String, color: Color) -> SkillCluster {
+        SkillCluster(id: id, name: name, colorID: id, color: color)
+    }
+
+    static func == (lhs: SkillCluster, rhs: SkillCluster) -> Bool {
+        lhs.id == rhs.id
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
     }
 }
 
 enum SkillLevel: String, CaseIterable, Hashable {
-    case domain = "Domain"
-    case skill = "Skill"
-    case subskill = "Subskill"
+    case domain = "skill.level.domain"
+    case skill = "skill.level.skill"
+    case subskill = "skill.level.subskill"
 
     var minZoom: CGFloat {
         switch self {
@@ -54,22 +79,22 @@ enum SkillLevel: String, CaseIterable, Hashable {
 }
 
 enum GrowthStage: String, CaseIterable, Hashable {
-    case touched = "开始接触"
-    case learning = "学习中"
-    case practice = "实践中"
-    case independent = "可以独立使用"
-    case evidence = "有作品 / 证据"
+    case touched = "growth.stage.touched"
+    case learning = "growth.stage.learning"
+    case practice = "growth.stage.practice"
+    case independent = "growth.stage.independent"
+    case evidence = "growth.stage.evidence"
 }
 
 enum GrowthCategory: String, CaseIterable, Hashable, Identifiable {
-    case learning = "学习"
-    case work = "工作实践"
-    case project = "项目"
-    case reading = "阅读"
-    case course = "课程"
-    case output = "输出"
-    case helping = "帮助别人"
-    case other = "其他"
+    case learning = "growth.category.learning"
+    case work = "growth.category.work"
+    case project = "growth.category.project"
+    case reading = "growth.category.reading"
+    case course = "growth.category.course"
+    case output = "growth.category.output"
+    case helping = "growth.category.helping"
+    case other = "growth.category.other"
 
     var id: String { rawValue }
 }

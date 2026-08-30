@@ -30,7 +30,7 @@ struct SkillGrowthBranch: View {
                     .fill(color.opacity(0.86))
                     .frame(width: 12, height: 12)
             }
-            Text("Seed")
+            Text(L10n.key("skill.detail.seed"))
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(GrowColors.secondaryText)
         }
@@ -68,14 +68,14 @@ private struct BranchEvidenceRow: View {
                     Text(record.date.monthDayText)
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(color)
-                    SoftChip(title: record.category.rawValue, isSelected: true, color: color)
+                    SoftChip(titleKey: record.category.rawValue, isSelected: true, color: color)
                 }
 
-                Text(record.title)
+                Text(L10n.key(record.title))
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(GrowColors.text)
 
-                Text(record.note)
+                Text(L10n.key(record.note))
                     .font(.system(size: 14))
                     .foregroundStyle(GrowColors.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)

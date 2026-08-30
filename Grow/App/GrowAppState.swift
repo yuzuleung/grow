@@ -40,6 +40,7 @@ final class GrowAppState: ObservableObject {
             strength: 0.38,
             position: CGPoint(x: 0.58, y: 0.49),
             connections: ["ai-product-design"],
+            isUserDefined: true,
             isNewToday: true
         )
         skills.append(custom)

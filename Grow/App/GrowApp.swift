@@ -31,6 +31,8 @@ struct ContentView: View {
                         SkillDetailView(skillID: skillID)
                     case .growthOverTime:
                         GrowthOverTimeView()
+                    case .editGrowthMap:
+                        EditGrowthMapView()
                     }
                 }
         }
@@ -44,6 +46,7 @@ enum GrowRoute: Hashable {
     case updated
     case detail(String)
     case growthOverTime
+    case editGrowthMap
 }
 
 struct GrowPreviewHost<Content: View>: View {

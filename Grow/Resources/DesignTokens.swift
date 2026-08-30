@@ -31,7 +31,8 @@ struct GrowBackground: View {
 extension Date {
     var monthDayText: String {
         let formatter = DateFormatter()
-        formatter.dateFormat = "M/dd"
+        formatter.locale = Locale.current
+        formatter.setLocalizedDateFormatFromTemplate("Md")
         return formatter.string(from: self)
     }
 }

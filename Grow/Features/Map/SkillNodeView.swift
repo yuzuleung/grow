@@ -4,6 +4,7 @@ struct SkillNodeView: View {
     let node: SkillNode
     let zoom: CGFloat
     let isHighlighted: Bool
+    let isDimmed: Bool
     let isRevealed: Bool
 
     var body: some View {
@@ -43,26 +44,26 @@ struct SkillNodeView: View {
 
             label
         }
-        .opacity(opacity)
-        .scaleEffect((isHighlighted ? 1.10 : 1) * (isRevealed ? 1 : 0.74))
+        .opacity(isDimmed ? opacity * 0.34 : opacity)
+        .scaleEffect((isHighlighted ? 1.10 : 1) * (isRevealed ? 1 : (node.isNewToday ? 0.56 : 0.74)))
         .animation(.spring(response: 0.46, dampingFraction: 0.78), value: zoom)
-        .animation(.spring(response: 0.46, dampingFraction: 0.78), value: isRevealed)
+        .animation(.spring(response: node.isNewToday ? 0.72 : 0.46, dampingFraction: 0.76).delay(node.isNewToday ? 0.32 : 0), value: isRevealed)
         .allowsHitTesting(opacity > 0.28)
         .zIndex(zIndex)
     }
 
     private var label: some View {
         VStack(spacing: 3) {
-            Text(node.title)
-                .font(labelFont)
-                .foregroundStyle(node.level == .domain ? GrowColors.text : GrowColors.text.opacity(0.94))
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .frame(width: labelWidth)
-                .minimumScaleFactor(0.72)
+            LocalizedDataText(key: node.title, isVerbatim: node.isUserDefined)
+                    .font(labelFont)
+                    .foregroundStyle(node.level == .domain ? GrowColors.text : GrowColors.text.opacity(0.94))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .frame(width: labelWidth)
+                    .minimumScaleFactor(0.72)
 
             if zoom > 2.18 && node.level != .domain {
-                Text("\(node.stage.rawValue) · \(SkillVisualizationStyle.evidenceText(for: node.evidenceCount))")
+                Text(L10n.format("map.node.detail", L10n.string(node.stage.rawValue), SkillVisualizationStyle.evidenceText(for: node.evidenceCount)))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(GrowColors.secondaryText)
                     .lineLimit(2)

@@ -25,6 +25,7 @@ struct SkillMapCanvas: View {
                                 childPoint: SkillMapLayout.point(for: child, in: canvas),
                                 zoom: zoomState.scale,
                                 isHighlighted: highlightedIDs.contains(parent.id) || highlightedIDs.contains(child.id),
+                                isDimmed: !highlightedIDs.isEmpty && !highlightedIDs.contains(parent.id) && !highlightedIDs.contains(child.id),
                                 reveal: !animated || reveal
                             )
                         }
@@ -35,6 +36,7 @@ struct SkillMapCanvas: View {
                             node: node,
                             zoom: zoomState.scale,
                             isHighlighted: highlightedIDs.contains(node.id),
+                            isDimmed: !highlightedIDs.isEmpty && !highlightedIDs.contains(node.id),
                             isRevealed: !animated || reveal
                         )
                         .position(SkillMapLayout.point(for: node, in: canvas))
@@ -52,7 +54,7 @@ struct SkillMapCanvas: View {
                     zoomState.zoomIn(viewport: viewport, canvas: canvas)
                 }
 
-                MapLevelIndicator(level: zoomState.semanticLevelText)
+                MapContextCrumb(level: zoomState.semanticLevelText, context: contextText(viewport: viewport, canvas: canvas))
                     .padding(.leading, 8)
                     .padding(.bottom, 8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
@@ -69,8 +71,8 @@ struct SkillMapCanvas: View {
             }
             .clipped()
             .onAppear {
+                zoomState.configureInitialCamera(for: skills, viewport: viewport, canvas: canvas)
                 reveal = true
-                zoomState.beginGesture()
             }
         }
     }
@@ -98,15 +100,65 @@ struct SkillMapCanvas: View {
                 zoomState.finishDrag(value.translation, viewport: viewport, canvas: canvas)
             }
     }
+
+    private func contextText(viewport: CGSize, canvas: CGSize) -> String {
+        guard zoomState.scale >= 0.86 else {
+            return L10n.string("map.context.overview")
+        }
+
+        let canvasCenter = CGPoint(
+            x: canvas.width / 2 - zoomState.offset.width / max(zoomState.scale, 0.01),
+            y: canvas.height / 2 - zoomState.offset.height / max(zoomState.scale, 0.01)
+        )
+
+        let candidates: [SkillNode]
+        if zoomState.scale < 1.45 {
+            candidates = skills.filter { $0.level == .domain }
+        } else if zoomState.scale < 2.08 {
+            candidates = skills.filter { $0.level == .skill }
+        } else {
+            candidates = skills.filter { $0.level != .domain }
+        }
+
+        guard let nearest = candidates.min(by: {
+            distance(SkillMapLayout.point(for: $0, in: canvas), canvasCenter) < distance(SkillMapLayout.point(for: $1, in: canvas), canvasCenter)
+        }) else {
+            return L10n.string("map.context.overview")
+        }
+
+        return breadcrumb(for: nearest)
+    }
+
+    private func breadcrumb(for node: SkillNode) -> String {
+        guard let parentID = node.parentSkillID, let parent = skill(parentID) else {
+            return node.localizedTitle
+        }
+        if let grandID = parent.parentSkillID, let grand = skill(grandID) {
+            return L10n.format("map.breadcrumb.two", grand.localizedTitle, parent.localizedTitle)
+        }
+        return parent.localizedTitle
+    }
+
+    private func distance(_ lhs: CGPoint, _ rhs: CGPoint) -> CGFloat {
+        hypot(lhs.x - rhs.x, lhs.y - rhs.y)
+    }
 }
 
-private struct MapLevelIndicator: View {
+private struct MapContextCrumb: View {
     let level: String
+    let context: String
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "point.3.connected.trianglepath.dotted")
-            Text(level)
+        VStack(alignment: .leading, spacing: 3) {
+            Text(L10n.key("map.title"))
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(GrowColors.secondaryText.opacity(0.78))
+            HStack(spacing: 7) {
+                Image(systemName: "point.3.connected.trianglepath.dotted")
+                Text(verbatim: context)
+                Text(L10n.format("map.context.level", level))
+                    .foregroundStyle(GrowColors.secondaryText.opacity(0.72))
+            }
         }
         .font(.system(size: 12, weight: .semibold))
         .foregroundStyle(GrowColors.secondaryText)

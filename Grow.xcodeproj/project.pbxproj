@@ -28,6 +28,9 @@
 		A10000000000000000000013 /* SkillNodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013 /* SkillNodeView.swift */; };
 		A10000000000000000000014 /* SkillMapCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* SkillMapCanvas.swift */; };
 		A10000000000000000000015 /* SkillGrowthBranch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* SkillGrowthBranch.swift */; };
+		A10000000000000000000016 /* EditGrowthMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* EditGrowthMapView.swift */; };
+		A10000000000000000000017 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000017 /* Localization.swift */; };
+		A10000000000000000000018 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* Localizable.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -53,6 +56,9 @@
 		A20000000000000000000013 /* SkillNodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillNodeView.swift; sourceTree = "<group>"; };
 		A20000000000000000000014 /* SkillMapCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillMapCanvas.swift; sourceTree = "<group>"; };
 		A20000000000000000000015 /* SkillGrowthBranch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillGrowthBranch.swift; sourceTree = "<group>"; };
+		A20000000000000000000016 /* EditGrowthMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditGrowthMapView.swift; sourceTree = "<group>"; };
+		A20000000000000000000017 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
+		A20000000000000000000018 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -126,6 +132,8 @@
 			children = (
 				A20000000000000000000006 /* DesignTokens.swift */,
 				A2000000000000000000000F /* SkillVisualizationStyle.swift */,
+				A20000000000000000000017 /* Localization.swift */,
+				A20000000000000000000018 /* Localizable.xcstrings */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -155,6 +163,7 @@
 			children = (
 				A20000000000000000000009 /* HomeMapView.swift */,
 				A2000000000000000000000A /* SkillMapUpdatedView.swift */,
+				A20000000000000000000016 /* EditGrowthMapView.swift */,
 				A20000000000000000000014 /* SkillMapCanvas.swift */,
 				A20000000000000000000013 /* SkillNodeView.swift */,
 				A20000000000000000000012 /* SkillBranchView.swift */,
@@ -227,10 +236,12 @@
 			};
 			buildConfigurationList = A90000000000000000000001 /* Build configuration list for PBXProject "Grow" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = en;
+			developmentRegion = ja;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				ja,
+				"zh-Hans",
 				Base,
 			);
 			mainGroup = A40000000000000000000000;
@@ -248,6 +259,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000018 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -279,6 +291,8 @@
 				A10000000000000000000013 /* SkillNodeView.swift in Sources */,
 				A10000000000000000000014 /* SkillMapCanvas.swift in Sources */,
 				A10000000000000000000015 /* SkillGrowthBranch.swift in Sources */,
+				A10000000000000000000016 /* EditGrowthMapView.swift in Sources */,
+				A10000000000000000000017 /* Localization.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
