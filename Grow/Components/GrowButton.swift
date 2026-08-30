@@ -10,18 +10,19 @@ struct GrowButton: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: icon)
+                    .font(.system(size: 14, weight: .semibold))
                 label
-                    .fontWeight(.semibold)
+                    .font(.system(size: 16, weight: .semibold))
                     .lineLimit(2)
                     .minimumScaleFactor(0.82)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
-            .foregroundStyle(Color(red: 0.05, green: 0.08, blue: 0.06))
+            .frame(height: 52)
+            .foregroundStyle(Color.white)
             .background(
                 Capsule()
                     .fill(GrowColors.primary)
-                    .shadow(color: GrowColors.primary.opacity(0.35), radius: 18, x: 0, y: 8)
+                    .shadow(color: GrowColors.primary.opacity(0.26), radius: 14, x: 0, y: 7)
             )
         }
         .buttonStyle(.plain)
@@ -47,13 +48,13 @@ struct SoftChip: View {
             .font(.system(size: 14, weight: .medium))
             .foregroundStyle(isSelected ? GrowColors.text : GrowColors.secondaryText)
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.vertical, 8)
             .background(
                 Capsule()
-                    .fill(isSelected ? color.opacity(0.20) : Color.white.opacity(0.06))
+                    .fill(isSelected ? color.opacity(0.16) : Color.white.opacity(0.55))
                     .overlay(
                         Capsule()
-                            .stroke(isSelected ? color.opacity(0.50) : Color.white.opacity(0.10), lineWidth: 1)
+                            .stroke(isSelected ? color.opacity(0.42) : GrowColors.line, lineWidth: 1)
                     )
             )
     }

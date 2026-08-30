@@ -1,8 +1,633 @@
 {
-  "sourceLanguage" : "ja",
+  "sourceLanguage" : "zh-Hans",
   "strings" : {
     "" : {
 
+    },
+    "%lld%%" : {
+
+    },
+    "↓" : {
+
+    },
+    "68%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "68%"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "68%"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "68%"
+          }
+        }
+      }
+    },
+    "82%" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "82%"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "82%"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "82%"
+          }
+        }
+      }
+    },
+    "220" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "220"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "220"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "220"
+          }
+        }
+      }
+    },
+    "add.aiGentleHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI will suggest the right island first. You only need to confirm."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI が合いそうな島を提案します。あなたは確認するだけで大丈夫。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 会先帮你放到合适的岛上，你只需要确认。"
+          }
+        }
+      }
+    },
+    "add.currentDomain" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ に記録します"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ に記録します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录到 %@"
+          }
+        }
+      }
+    },
+    "add.exampleInput.backend" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日は初めて Spring Boot API を書いて、REST API の設計も学んだ。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日は初めて Spring Boot API を書いて、REST API の設計も学んだ。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天第一次写了一个 Spring Boot API，也学习了 REST API 的设计。"
+          }
+        }
+      }
+    },
+    "add.mock.aiBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This looks like progress in\nPhotography → Lighting.\nWant me to add it there?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは\nPhotography → Lighting の成長に見えます。\nここに追加しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这次看起来像是\n摄影 → 布光 的成长。\n要帮你加到这里吗？"
+          }
+        }
+      }
+    },
+    "add.mock.bottomHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It will help your island — and you — grow."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの島も、あなた自身も、少しずつ育っていきます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它会帮助你的岛，也帮助你自己，继续长大。"
+          }
+        }
+      }
+    },
+    "add.mock.change" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改"
+          }
+        }
+      }
+    },
+    "add.mock.defaultGrowth" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Practiced lighting for a new photo today."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日は新しい写真のライティングを練習した。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天练习了一次新的摄影布光。"
+          }
+        }
+      }
+    },
+    "add.mock.evidenceTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a little evidence? (Optional)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小さな証拠を追加しますか？（任意）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加一点证据？（可选）"
+          }
+        }
+      }
+    },
+    "add.mock.finished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished something"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何かを完成した"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成了什么"
+          }
+        }
+      }
+    },
+    "add.mock.heroSpeech" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every little step\nhelps your island grow."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小さな一歩が、\n島を少しずつ育てます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每一小步，\n都会让岛屿慢慢长大。"
+          }
+        }
+      }
+    },
+    "add.mock.idea" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New idea"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいアイデア"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新的想法"
+          }
+        }
+      }
+    },
+    "add.mock.learned" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learned something"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学んだこと"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学到了什么"
+          }
+        }
+      }
+    },
+    "add.mock.link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンク"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接"
+          }
+        }
+      }
+    },
+    "add.mock.made" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made something"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作ったもの"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "做出了什么"
+          }
+        }
+      }
+    },
+    "add.mock.newSkill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New skill"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいスキル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新技能"
+          }
+        }
+      }
+    },
+    "add.mock.note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔记"
+          }
+        }
+      }
+    },
+    "add.mock.optional" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional • Just the highlights are perfect."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意です。大事なことだけで大丈夫。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选，简单记录重点就好。"
+          }
+        }
+      }
+    },
+    "add.mock.photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照片"
+          }
+        }
+      }
+    },
+    "add.mock.plantButton" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plant this growth"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この成長を植える"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "种下这次成长"
+          }
+        }
+      }
+    },
+    "add.mock.practiced" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Practiced"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "練習した"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "练习了"
+          }
+        }
+      }
+    },
+    "add.mock.question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What grew today?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日は何が育ちましたか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天长出了什么？"
+          }
+        }
+      }
+    },
+    "add.mock.textPlaceholder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell me in one sentence, or add voice or a photo..."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一文で教えてください。音声や写真でも大丈夫..."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用一句话告诉我，也可以发语音或图片..."
+          }
+        }
+      }
+    },
+    "add.mock.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Growth"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成長を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加成长"
+          }
+        }
+      }
+    },
+    "add.mock.yes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "はい"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是的"
+          }
+        }
+      }
     },
     "add.noteLabel" : {
       "extractionState" : "stale",
@@ -10,7 +635,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Note"
+            "value" : "記録"
           }
         },
         "ja" : {
@@ -33,7 +658,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Let AI organize it"
+            "value" : "AI に整理してもらう"
           }
         },
         "ja" : {
@@ -56,7 +681,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One sentence is enough. AI helps organize it, and you make the final call."
+            "value" : "一文だけでも大丈夫。AI は整理を手伝うだけで、最後に決めるのはあなたです。"
           }
         },
         "ja" : {
@@ -79,7 +704,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What grew a little today?"
+            "value" : "今日は何が少し育ちましたか？"
           }
         },
         "ja" : {
@@ -92,6 +717,190 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天有什么新的积累？"
+          }
+        }
+      }
+    },
+    "add.topic.ai" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI"
+          }
+        }
+      }
+    },
+    "add.topic.backend" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backend"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックエンド"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后端"
+          }
+        }
+      }
+    },
+    "add.topic.drawing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drawing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "絵"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "绘画"
+          }
+        }
+      }
+    },
+    "add.topic.fitness" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fitness"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "運動"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健身"
+          }
+        }
+      }
+    },
+    "add.topic.frontend" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frontend"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フロント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前端"
+          }
+        }
+      }
+    },
+    "add.topic.photography" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摄影"
+          }
+        }
+      }
+    },
+    "add.topic.uiux" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UIUX"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UIUX"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UIUX"
+          }
+        }
+      }
+    },
+    "add.topic.writing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "執筆"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写作"
           }
         }
       }
@@ -125,7 +934,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add"
+            "value" : "追加"
           }
         },
         "ja" : {
@@ -171,7 +980,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Communication"
+            "value" : "コミュニケーション"
           }
         },
         "ja" : {
@@ -194,7 +1003,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cooking"
+            "value" : "料理"
           }
         },
         "ja" : {
@@ -217,7 +1026,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Design"
+            "value" : "デザイン"
           }
         },
         "ja" : {
@@ -240,7 +1049,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Engineering"
+            "value" : "エンジニアリング"
           }
         },
         "ja" : {
@@ -263,7 +1072,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "English"
+            "value" : "英語"
           }
         },
         "ja" : {
@@ -286,7 +1095,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fitness"
+            "value" : "フィットネス"
           }
         },
         "ja" : {
@@ -298,7 +1107,76 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "身体"
+            "value" : "体能"
+          }
+        }
+      }
+    },
+    "domain.health" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康"
+          }
+        }
+      }
+    },
+    "domain.home" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホーム"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "家"
+          }
+        }
+      }
+    },
+    "domain.mind" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mind"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こころ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内心"
           }
         }
       }
@@ -309,7 +1187,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Personal Project"
+            "value" : "個人プロジェクト"
           }
         },
         "ja" : {
@@ -332,7 +1210,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photography"
+            "value" : "写真"
           }
         },
         "ja" : {
@@ -355,7 +1233,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Product"
+            "value" : "プロダクト"
           }
         },
         "ja" : {
@@ -372,13 +1250,59 @@
         }
       }
     },
+    "domain.projects" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projects"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクト"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目"
+          }
+        }
+      }
+    },
+    "domain.relationships" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relationships"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "つながり"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关系"
+          }
+        }
+      }
+    },
     "evidence.count" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%d evidence items"
+            "value" : "エビデンス %d 件"
           }
         },
         "ja" : {
@@ -390,7 +1314,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%d 条 evidence"
+            "value" : "%d 条证据"
           }
         }
       }
@@ -401,7 +1325,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%d+ evidence items"
+            "value" : "エビデンス %d 件以上"
           }
         },
         "ja" : {
@@ -413,7 +1337,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%d+ 条 evidence"
+            "value" : "%d+ 条证据"
           }
         }
       }
@@ -424,7 +1348,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Still sprouting"
+            "value" : "芽が出始めたところ"
           }
         },
         "ja" : {
@@ -447,7 +1371,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI Product Manager"
+            "value" : "AI プロダクトマネージャー"
           }
         },
         "ja" : {
@@ -464,13 +1388,16 @@
         }
       }
     },
+    "Grow 设置" : {
+
+    },
     "growth.add" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Record today's growth"
+            "value" : "今日の成長を記録する"
           }
         },
         "ja" : {
@@ -487,13 +1414,128 @@
         }
       }
     },
+    "growth.aiInsight.body" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直近 6 週間では、Photography と Backend Development がいちばん形になってきています。Film Photography には Exposure と Metering も見え始めました。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直近 6 週間では、Photography と Backend Development がいちばん形になってきています。Film Photography には Exposure と Metering も見え始めました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 6 周，摄影和后端开发是成长最明显的两个方向。胶片摄影也逐渐出现了曝光和测光。"
+          }
+        }
+      }
+    },
+    "growth.aiInsight.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Insight"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Insight"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 观察"
+          }
+        }
+      }
+    },
+    "growth.beforeAfter.august" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 つの島と新しい枝"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 つの島と新しい枝"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 个岛屿和新的分支"
+          }
+        }
+      }
+    },
+    "growth.beforeAfter.june" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3 つの小さな島"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3 つの小さな島"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3 个小岛"
+          }
+        }
+      }
+    },
+    "growth.beforeAfter.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "World Before / After"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "World Before / After"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界前后对比"
+          }
+        }
+      }
+    },
     "growth.category.course" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Course"
+            "value" : "講座"
           }
         },
         "ja" : {
@@ -516,7 +1558,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Helping others"
+            "value" : "人を助けた"
           }
         },
         "ja" : {
@@ -539,7 +1581,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Learning"
+            "value" : "学習"
           }
         },
         "ja" : {
@@ -562,7 +1604,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Other"
+            "value" : "その他"
           }
         },
         "ja" : {
@@ -585,7 +1627,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Output"
+            "value" : "アウトプット"
           }
         },
         "ja" : {
@@ -608,7 +1650,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Project"
+            "value" : "プロジェクト"
           }
         },
         "ja" : {
@@ -631,7 +1673,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reading"
+            "value" : "読書"
           }
         },
         "ja" : {
@@ -654,7 +1696,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Work practice"
+            "value" : "仕事での実践"
           }
         },
         "ja" : {
@@ -677,7 +1719,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today I shot night photos with a film camera for the first time and wrote down notes about metering and composition."
+            "value" : "今日は初めてフィルムカメラで夜景を撮って、測光と構図についても記録しました。"
           }
         },
         "ja" : {
@@ -700,7 +1742,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Look back over recent months"
+            "value" : "ここ数か月を振り返る"
           }
         },
         "ja" : {
@@ -723,7 +1765,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "View 3-month growth"
+            "value" : "3か月の変化を見る"
           }
         },
         "ja" : {
@@ -740,13 +1782,473 @@
         }
       }
     },
+    "growth.monthlyReflection.body" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6月は SwiftUI が触れ始めの点でした。今は Navigation、State、prototype の記録がつながり、作品として残り始めています。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6月は SwiftUI が触れ始めの点でした。今は Navigation、State、prototype の記録がつながり、作品として残り始めています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 月时 SwiftUI 还只是刚开始接触的点。现在它已经和导航、状态管理、prototype 记录连接起来，并开始留下作品证据。"
+          }
+        }
+      }
+    },
+    "growth.monthlyReflection.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly Reflection"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly Reflection"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月度回顾"
+          }
+        }
+      }
+    },
+    "growth.review.milestone.evidence" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Real evidence added a few places to revisit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実際の記録から、見返せる点がいくつか増えました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "真实记录让世界多了几个可回看的节点"
+          }
+        }
+      }
+    },
+    "growth.review.milestone.level" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Photography island glows a little brighter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photography 島の進み具合が少し明るくなりました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photography 岛的进度更亮了一点"
+          }
+        }
+      }
+    },
+    "growth.review.milestone.newSkill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Design appeared as a new branch"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 設計が新しい枝として現れました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 设计作为新的分支出现了"
+          }
+        }
+      }
+    },
+    "growth.review.milestones.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Milestones"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小さな節目"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小里程碑"
+          }
+        }
+      }
+    },
+    "growth.review.question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This month, what has grown in my world?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今月、私の世界には何が育った？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个月，我的世界长出了什么？"
+          }
+        }
+      }
+    },
+    "growth.review.skillGrowth.backend" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backend Development: Spring Boot and API Design are taking shape"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックエンド開発：Spring Boot と API 設計が形になり始めました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后端开发：Spring Boot 和 API 设计开始成形"
+          }
+        }
+      }
+    },
+    "growth.review.skillGrowth.lighting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighting: natural light, indoor practice, Golden Hour"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライティング：自然光、室内練習、Golden Hour"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布光：自然光、室内练习、Golden Hour"
+          }
+        }
+      }
+    },
+    "growth.review.skillGrowth.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skill Growth"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スキルの育ち方"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "技能生长"
+          }
+        }
+      }
+    },
+    "growth.review.summary.backend" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backend sprout appeared"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックエンドに新芽"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后端长出新芽"
+          }
+        }
+      }
+    },
+    "growth.review.summary.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This month, Photography and Backend Development became clearer. Lighting gained more real practice, and Spring Boot began growing an API Design branch."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今月は、写真とバックエンド開発が少しはっきり育ちました。ライティングには実践記録が増え、Spring Boot から API 設計の枝も出始めています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个月，摄影和后端开发变得更清晰。布光下面出现了更多真实练习，Spring Boot 也开始长出 API 设计的分支。"
+          }
+        }
+      }
+    },
+    "growth.review.summary.photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photography +4 records"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真 +4 記録"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摄影 +4 条记录"
+          }
+        }
+      }
+    },
+    "growth.review.summary.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly Growth Summary"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月の成長まとめ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月度成长摘要"
+          }
+        }
+      }
+    },
+    "growth.review.timeline.evidence" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evidence added"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小さな証拠が追加されました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加了一点真实证据"
+          }
+        }
+      }
+    },
+    "growth.review.timeline.level" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level up"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ひとつの方向がレベルアップしました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一个方向升级了"
+          }
+        }
+      }
+    },
+    "growth.review.timeline.record" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Growth record added"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成長記録が追加されました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增了一条成长记录"
+          }
+        }
+      }
+    },
+    "growth.review.timeline.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Growth Timeline"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成長タイムライン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成长时间线"
+          }
+        }
+      }
+    },
+    "growth.review.timeline.unlock" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skill / Subskill unlocked"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい Skill / Subskill が開きました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁了新的 Skill / Subskill"
+          }
+        }
+      }
+    },
+    "growth.review.timeline.xp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skill progress increased"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スキルの進み具合が少し増えました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "技能进度向前了一点"
+          }
+        }
+      }
+    },
     "growth.stage.evidence" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Has work / evidence"
+            "value" : "作品・証拠がある"
           }
         },
         "ja" : {
@@ -769,7 +2271,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Can use independently"
+            "value" : "ひとりで使える"
           }
         },
         "ja" : {
@@ -792,7 +2294,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Learning"
+            "value" : "学習中"
           }
         },
         "ja" : {
@@ -815,7 +2317,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Practicing"
+            "value" : "実践中"
           }
         },
         "ja" : {
@@ -838,7 +2340,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Just started"
+            "value" : "触れ始めた"
           }
         },
         "ja" : {
@@ -855,13 +2357,174 @@
         }
       }
     },
+    "growth.timeline.backend.date" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天"
+          }
+        }
+      }
+    },
+    "growth.timeline.backend.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spring Boot API を初めて作った"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spring Boot API を初めて作った"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一次完成 Spring Boot API"
+          }
+        }
+      }
+    },
+    "growth.timeline.photo.date" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aug 19"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aug 19"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8月19日"
+          }
+        }
+      }
+    },
+    "growth.timeline.photo.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Golden Hour の光を練習した"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Golden Hour の光を練習した"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "练习了黄金时刻光线"
+          }
+        }
+      }
+    },
+    "growth.timeline.reading.date" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aug 12"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aug 12"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8月12日"
+          }
+        }
+      }
+    },
+    "growth.timeline.reading.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真表現について読んだ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真表現について読んだ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读了摄影表达相关内容"
+          }
+        }
+      }
+    },
+    "growth.timeline.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timeline"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timeline"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间线"
+          }
+        }
+      }
+    },
     "growthHistory.monthPicker" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Month"
+            "value" : "月"
           }
         },
         "ja" : {
@@ -884,7 +2547,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "These small pieces really have been adding up."
+            "value" : "小さな積み重ねが、ちゃんと形になっています。"
           }
         },
         "ja" : {
@@ -907,7 +2570,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This month, Photography grew Night Photography and Metering."
+            "value" : "今月、写真の枝から Night Photography と Metering が伸びました。"
           }
         },
         "ja" : {
@@ -919,7 +2582,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个月，Photography 长出了 Night Photography 和 Metering。"
+            "value" : "这个月，摄影长出了夜间摄影和测光。"
           }
         }
       }
@@ -930,7 +2593,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "English and Fitness are still growing beside it, without being covered by one career goal."
+            "value" : "英語とフィットネスも、ひとつの職業目標に隠れず、横でゆっくり育っています。"
           }
         },
         "ja" : {
@@ -942,7 +2605,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "English 和 Fitness 也还在旁边慢慢生长，不会被某个职业目标盖过去。"
+            "value" : "英语和体能也还在旁边慢慢生长，不会被某个职业目标盖过去。"
           }
         }
       }
@@ -953,7 +2616,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A goal is only a lens; the Growth Map still keeps the whole you."
+            "value" : "Goal はあくまで見るためのレンズ。Growth Map には、あなた全体が残っています。"
           }
         },
         "ja" : {
@@ -965,7 +2628,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Goal 只是观察视角，Growth Map 仍然保留完整的你。"
+            "value" : "目标只是观察视角，成长地图仍然保留完整的你。"
           }
         }
       }
@@ -976,7 +2639,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In July, AI, Photography, and Fitness began to appear."
+            "value" : "7月には、AI・写真・フィットネスが少しずつ現れ始めました。"
           }
         },
         "ja" : {
@@ -988,7 +2651,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "七月，AI、Photography 和 Fitness 开始冒出来。"
+            "value" : "七月，AI、摄影和体能开始冒出来。"
           }
         }
       }
@@ -999,7 +2662,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your map started to include interests and the body, not only work."
+            "value" : "地図は仕事だけでなく、興味や身体の積み重ねも記録し始めました。"
           }
         },
         "ja" : {
@@ -1022,7 +2685,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In June, the map was quiet, mostly around Product, Design, and a little English."
+            "value" : "6月の地図はまだ静かで、主にプロダクト、デザイン、少しの英語を中心に育っていました。"
           }
         },
         "ja" : {
@@ -1034,7 +2697,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "六月的地图还很安静，主要围绕 Product、Design 和一点 English 生长。"
+            "value" : "六月的地图还很安静，主要围绕产品、设计和一点英语生长。"
           }
         }
       }
@@ -1045,7 +2708,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photography and Fitness were not visible yet; they had not become map directions."
+            "value" : "写真やフィットネスはまだ見えておらず、成長方向にはなっていませんでした。"
           }
         },
         "ja" : {
@@ -1057,7 +2720,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这时还看不到 Photography 或 Fitness，它们还没有成为你的地图方向。"
+            "value" : "这时还看不到摄影或体能，它们还没有成为你的地图方向。"
           }
         }
       }
@@ -1068,7 +2731,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Growth Over Time"
+            "value" : "成長の移り変わり"
           }
         },
         "ja" : {
@@ -1085,13 +2748,131 @@
         }
       }
     },
+    "growthHistory.worldSubtitle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録、気づき、月ごとの振り返りから、世界がどう育ったかを見返します。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録、気づき、月ごとの振り返りから、世界がどう育ったかを見返します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过记录、观察和月度回顾，回看这个世界是怎样长大的。"
+          }
+        }
+      }
+    },
+    "Hi, Yuzu" : {
+
+    },
+    "home.aiInsight.body" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近、Photography と Reading に関する記録が増えています。小さな実践が少しずつ世界の形を変えています。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近、Photography と Reading に関する記録が増えています。小さな実践が少しずつ世界の形を変えています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近你在摄影和阅读上留下的记录变多了。小小的实践正在慢慢改变这个世界的形状。"
+          }
+        }
+      }
+    },
+    "home.aiInsight.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Insight"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Insight"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 观察"
+          }
+        }
+      }
+    },
+    "home.cat.welcome" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お帰りなさい、%@。今日も頑張ったね！"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お帰りなさい、%@。今日も頑張ったね！"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欢迎回来，%@。今天也辛苦啦！"
+          }
+        }
+      }
+    },
+    "home.dailyEnergy" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の\nエネルギー"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の\nエネルギー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日能量"
+          }
+        }
+      }
+    },
     "home.greeting" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hi, %@."
+            "value" : "こんにちは、%@。"
           }
         },
         "ja" : {
@@ -1103,7 +2884,237 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hi，%@。"
+            "value" : "你好，%@。"
+          }
+        }
+      }
+    },
+    "home.island.career" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャリア"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャリア"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "职业"
+          }
+        }
+      }
+    },
+    "home.island.creativity" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "創作"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "創作"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创作"
+          }
+        }
+      }
+    },
+    "home.island.health" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康"
+          }
+        }
+      }
+    },
+    "home.island.level" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lv. %d"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lv. %d"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lv. %d"
+          }
+        }
+      }
+    },
+    "home.island.mind" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こころ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こころ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内心"
+          }
+        }
+      }
+    },
+    "home.island.photography" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摄影"
+          }
+        }
+      }
+    },
+    "home.island.relationships" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "つながり"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "つながり"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关系"
+          }
+        }
+      }
+    },
+    "home.recentGrowth.evidenceCount" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighting の記録 %d 件"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighting の記録 %d 件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布光有 %d 条证据"
+          }
+        }
+      }
+    },
+    "home.recentGrowth.photography" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photography に新しい記録があります"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photography に新しい記録があります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摄影最近有新的成长记录"
+          }
+        }
+      }
+    },
+    "home.recentGrowth.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent Growth"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent Growth"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近的成长"
           }
         }
       }
@@ -1114,7 +3125,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This is the Growth Map that is taking shape around you."
+            "value" : "これは、あなたのまわりに育ちつつある Growth Map です。"
           }
         },
         "ja" : {
@@ -1126,7 +3137,676 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这是你正在长出来的 Growth Map。"
+            "value" : "这是你正在长出来的成长地图。"
+          }
+        }
+      }
+    },
+    "home.top.world" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ワールド"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ワールド"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界"
+          }
+        }
+      }
+    },
+    "home.viewWorld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界を見る"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界を見る"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进入世界"
+          }
+        }
+      }
+    },
+    "home.world.subtitle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは、あなたが少しずつ育てている世界です。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは、あなたが少しずつ育てている世界です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是你正在慢慢长大的世界。"
+          }
+        }
+      }
+    },
+    "home.worldPreview.accessibility" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成長世界のプレビュー画像"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成長世界のプレビュー画像"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成长世界预览图"
+          }
+        }
+      }
+    },
+    "home.worldPreview.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Growth World Preview"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Growth World Preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成长世界预览"
+          }
+        }
+      }
+    },
+    "island.addGrowth" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成長を記録"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成長を記録"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录成长"
+          }
+        }
+      }
+    },
+    "island.career.skill.data" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data Analysis"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データ分析"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据分析"
+          }
+        }
+      }
+    },
+    "island.career.skill.delivery" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project Delivery"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクト推進"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目推进"
+          }
+        }
+      }
+    },
+    "island.career.skill.research" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "User Research"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ユーザー調査"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户研究"
+          }
+        }
+      }
+    },
+    "island.career.skill.strategy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Product Strategy"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロダクト戦略"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "产品策略"
+          }
+        }
+      }
+    },
+    "island.career.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Career"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャリア"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "职业"
+          }
+        }
+      }
+    },
+    "island.insight.body" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近は Lighting と Film Photography の記録が増え、Photography の島が少し具体的になっています。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近は Lighting と Film Photography の記録が増え、Photography の島が少し具体的になっています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近布光和胶片摄影的记录增加了，摄影岛屿变得更具体了一点。"
+          }
+        }
+      }
+    },
+    "island.insight.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "島の変化"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "島の変化"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "岛屿观察"
+          }
+        }
+      }
+    },
+    "island.notes.body" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここには、この島に関する観察や小さなメモを置けます。正式版では記録から自動で整理します。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここには、この島に関する観察や小さなメモを置けます。正式版では記録から自動で整理します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里会放这个岛屿相关的观察和小笔记。正式版可以由成长记录自动整理。"
+          }
+        }
+      }
+    },
+    "island.notes.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes placeholder"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes placeholder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔记占位"
+          }
+        }
+      }
+    },
+    "island.photography.aiStats" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Insight"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AIインサイト"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI洞察"
+          }
+        }
+      }
+    },
+    "island.photography.skill.composition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Composition"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "構図"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "构图"
+          }
+        }
+      }
+    },
+    "island.photography.skill.editing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑"
+          }
+        }
+      }
+    },
+    "island.photography.skill.lighting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighting"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighting"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布光"
+          }
+        }
+      }
+    },
+    "island.photography.skill.storytelling" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Storytelling"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ストーリーテリング"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "叙事"
+          }
+        }
+      }
+    },
+    "island.photography.skillTree" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skill Tree"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skill Tree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "技能树"
+          }
+        }
+      }
+    },
+    "island.photography.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photography"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photography"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摄影"
+          }
+        }
+      }
+    },
+    "island.skill.subskillCount" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subskill %d 個"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subskill %d 個"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 个子技能"
+          }
+        }
+      }
+    },
+    "island.tab.insight" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insight"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insight"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观察"
+          }
+        }
+      }
+    },
+    "island.tab.notes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔记"
+          }
+        }
+      }
+    },
+    "island.tab.skills" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skills"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skills"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "技能"
+          }
+        }
+      }
+    },
+    "island.tab.timeline" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timeline"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timeline"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间线"
+          }
+        }
+      }
+    },
+    "Lv.%lld" : {
+
+    },
+    "Lv.3" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lv.3"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lv.3"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lv.3"
+          }
+        }
+      }
+    },
+    "Lv.10" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lv.10"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lv.10"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lv.10"
           }
         }
       }
@@ -1137,7 +3817,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Back to Growth Map"
+            "value" : "Growth Map に戻る"
           }
         },
         "ja" : {
@@ -1149,7 +3829,30 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "回到 Growth Map"
+            "value" : "回到成长地图"
+          }
+        }
+      }
+    },
+    "map.backToHome" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home に戻る"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home に戻る"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到首页"
           }
         }
       }
@@ -1183,7 +3886,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "· %@"
+            "value" : "・%@"
           }
         },
         "ja" : {
@@ -1206,7 +3909,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Overview"
+            "value" : "全体"
           }
         },
         "ja" : {
@@ -1218,7 +3921,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Overview"
+            "value" : "概览"
           }
         }
       }
@@ -1229,7 +3932,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add Growth Domain"
+            "value" : "Growth Domain を追加"
           }
         },
         "ja" : {
@@ -1241,7 +3944,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新增 Growth Domain"
+            "value" : "新增成长领域"
           }
         }
       }
@@ -1252,7 +3955,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mock: after adding, it becomes a Level 1 Domain like Product, Photography, or Fitness."
+            "value" : "Mock: 追加すると、Product や Photography、Fitness と同じ Level 1 Domain になります。"
           }
         },
         "ja" : {
@@ -1264,7 +3967,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mock: 添加后会成为 Level 1 Domain，和 Product / Photography / Fitness 一样。"
+            "value" : "Mock：添加后会成为一级领域，和产品、摄影、体能一样。"
           }
         }
       }
@@ -1275,7 +3978,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete unused skill"
+            "value" : "使わない Skill を削除"
           }
         },
         "ja" : {
@@ -1298,7 +4001,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mock: deletion only demonstrates the interaction. A real app would confirm first and offer evidence migration."
+            "value" : "Mock: 削除は操作例のみです。実際のアプリでは確認し、evidence の移動先も選べるようにします。"
           }
         },
         "ja" : {
@@ -1321,7 +4024,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete a node you no longer want"
+            "value" : "残したくないノードを削除"
           }
         },
         "ja" : {
@@ -1344,7 +4047,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "e.g. Cooking / Music / Japanese"
+            "value" : "例：料理 / 音楽 / 日本語"
           }
         },
         "ja" : {
@@ -1367,7 +4070,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI noticed that “%@” may be the same growth direction as “%@”."
+            "value" : "AI は「%@」が既存の「%@」と同じ成長方向かもしれないと見ています。"
           }
         },
         "ja" : {
@@ -1390,7 +4093,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Merge similar skills"
+            "value" : "似ている Skill をまとめる"
           }
         },
         "ja" : {
@@ -1402,7 +4105,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "合并相似 Skill"
+            "value" : "合并相似技能"
           }
         }
       }
@@ -1413,7 +4116,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rename / move Skill"
+            "value" : "Skill の名前変更・移動"
           }
         },
         "ja" : {
@@ -1425,7 +4128,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "修改 / 移动 Skill"
+            "value" : "修改 / 移动技能"
           }
         }
       }
@@ -1436,7 +4139,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move to"
+            "value" : "移動先"
           }
         },
         "ja" : {
@@ -1459,7 +4162,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skill name"
+            "value" : "Skill 名"
           }
         },
         "ja" : {
@@ -1471,7 +4174,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skill 名称"
+            "value" : "技能名称"
           }
         }
       }
@@ -1482,7 +4185,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This map is not prescribed by the system. You decide what directions exist and how they connect."
+            "value" : "この地図はシステムに決められたものではありません。どんな成長方向を持つか、どうつなぐかを決めるのはあなたです。"
           }
         },
         "ja" : {
@@ -1505,7 +4208,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edit Growth Map"
+            "value" : "Growth Map を編集"
           }
         },
         "ja" : {
@@ -1517,7 +4220,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "编辑 Growth Map"
+            "value" : "编辑成长地图"
           }
         }
       }
@@ -1528,7 +4231,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Branch"
+            "value" : "枝"
           }
         },
         "ja" : {
@@ -1551,7 +4254,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Evidence"
+            "value" : "エビデンス"
           }
         },
         "ja" : {
@@ -1580,13 +4283,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Growth Map"
+            "value" : "成長マップ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Growth Map"
+            "value" : "成长地图"
           }
         }
       }
@@ -1597,7 +4300,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Overview"
+            "value" : "全体"
           }
         },
         "ja" : {
@@ -1609,7 +4312,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Overview"
+            "value" : "概览"
           }
         }
       }
@@ -1620,7 +4323,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ · %@"
+            "value" : "%@・%@"
           }
         },
         "ja" : {
@@ -1695,13 +4398,174 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Growth Map"
+            "value" : "成長マップ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Growth Map"
+            "value" : "成长地图"
+          }
+        }
+      }
+    },
+    "map.updated.addedTitle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日加わったもの"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日加わったもの"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天加入的内容"
+          }
+        }
+      }
+    },
+    "map.updated.growthPlantedSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Backend Development island has grown a little richer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックエンド開発の島が、少し豊かになりました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的后端开发岛又丰富了一点。"
+          }
+        }
+      }
+    },
+    "map.updated.growthPlantedTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This growth has been planted"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この成長を植えました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这次成长已经种下了"
+          }
+        }
+      }
+    },
+    "map.updated.placeholder" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "World updated preview"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "World updated preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界更新预览"
+          }
+        }
+      }
+    },
+    "map.updated.previewCaption" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new sprout has appeared on your Projects island."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい成長がプロジェクトの島に芽を出しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新的成长已经在项目岛上发芽。"
+          }
+        }
+      }
+    },
+    "map.updated.previewIsland" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "World update preview"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界の更新プレビュー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界更新预览"
+          }
+        }
+      }
+    },
+    "map.updated.recordAgain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record another"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "続けて記録する"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续记录"
           }
         }
       }
@@ -1712,7 +4576,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The Photography branch became clearer. Film Photography grew Night Photography and Metering."
+            "value" : "写真の枝が少しはっきりしました。Film Photography から Night Photography と Metering が伸びています。"
           }
         },
         "ja" : {
@@ -1724,7 +4588,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photography 这条分支更清晰了，Film Photography 长出了 Night Photography 和 Metering。"
+            "value" : "摄影这条分支更清晰了，胶片摄影长出了夜间摄影和测光。"
           }
         }
       }
@@ -1735,7 +4599,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Today, it grew a little more."
+            "value" : "今日、また少し育ちました。"
           }
         },
         "ja" : {
@@ -1752,13 +4616,243 @@
         }
       }
     },
+    "map.updated.viewWorld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See my world"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分の世界を見る"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看看我的世界"
+          }
+        }
+      }
+    },
+    "map.updated.worldSubtitle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backend Development が Projects の島に加わりました。必要なら、項目をタップして詳しく見られます。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backend Development が Projects の島に加わりました。必要なら、項目をタップして詳しく見られます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后端开发已加入项目岛屿。需要时点击条目查看成长轨迹。"
+          }
+        }
+      }
+    },
+    "me.about" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About Grow"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About Grow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于 Grow"
+          }
+        }
+      }
+    },
+    "me.editWorld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit World"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit World"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑世界"
+          }
+        }
+      }
+    },
+    "me.goals" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goals"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goals"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标"
+          }
+        }
+      }
+    },
+    "me.language" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语言"
+          }
+        }
+      }
+    },
+    "me.mascot.body" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正式なキャラクター素材はあとで差し替えます。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正式なキャラクター素材はあとで差し替えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正式角色素材后续可以替换这里。"
+          }
+        }
+      }
+    },
+    "me.mascot.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Growth Guide placeholder"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Growth Guide placeholder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成长伙伴占位"
+          }
+        }
+      }
+    },
+    "me.subtitle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界の設定、目標、言語の入口です。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界の設定、目標、言語の入口です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里是世界设置、目标和语言入口。"
+          }
+        }
+      }
+    },
+    "me.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Me"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Me"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我"
+          }
+        }
+      }
+    },
     "month.august" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "August"
+            "value" : "8月"
           }
         },
         "ja" : {
@@ -1781,7 +4875,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "July"
+            "value" : "7月"
           }
         },
         "ja" : {
@@ -1804,7 +4898,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "June"
+            "value" : "6月"
           }
         },
         "ja" : {
@@ -1821,13 +4915,36 @@
         }
       }
     },
+    "placeholder.illustration" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Illustration coming soon"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "イラスト準備中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插画准备中"
+          }
+        }
+      }
+    },
     "record.ai.flow.note" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tried a flow where AI suggests, while the user keeps final control."
+            "value" : "AI が提案し、最後の判断はユーザーに残す流れを試しました。"
           }
         },
         "ja" : {
@@ -1850,7 +4967,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Designed an AI-assisted organizing flow"
+            "value" : "AI による整理フローを設計"
           }
         },
         "ja" : {
@@ -1873,7 +4990,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Explained project progress to classmates in English."
+            "value" : "プロジェクトの進捗を英語でクラスメイトに共有しました。"
           }
         },
         "ja" : {
@@ -1896,7 +5013,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gave a short English share"
+            "value" : "英語で短い共有をした"
           }
         },
         "ja" : {
@@ -1919,7 +5036,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Started noticing how film stock changes color and grain."
+            "value" : "フィルムごとの色や粒子の違いを意識し始めました。"
           }
         },
         "ja" : {
@@ -1942,7 +5059,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tried Kodak Gold"
+            "value" : "Kodak Gold を試した"
           }
         },
         "ja" : {
@@ -1954,7 +5071,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尝试 Kodak Gold"
+            "value" : "尝试胶片色彩"
           }
         }
       }
@@ -1965,7 +5082,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Started using a film camera to record everyday street scenes."
+            "value" : "フィルムカメラで日常の街の風景を記録し始めました。"
           }
         },
         "ja" : {
@@ -1988,7 +5105,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Loaded film for the first time"
+            "value" : "初めてフィルムを装填した"
           }
         },
         "ja" : {
@@ -2005,13 +5122,197 @@
         }
       }
     },
+    "record.lighting.fill.note" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暗い部分を少しだけ持ち上げる練習をした。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暗い部分を少しだけ持ち上げる練習をした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "练习轻微提亮暗部。"
+          }
+        }
+      }
+    },
+    "record.lighting.fill.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人工補光を使った"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人工補光を使った"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用人工补光"
+          }
+        }
+      }
+    },
+    "record.lighting.first.note" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窓から入る光の向きと柔らかさを記録した。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窓から入る光の向きと柔らかさを記録した。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录了窗边光线的方向和柔和度。"
+          }
+        }
+      }
+    },
+    "record.lighting.first.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自然光を学び始めた"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自然光を学び始めた"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始学习自然光"
+          }
+        }
+      }
+    },
+    "record.lighting.golden.note" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夕方の斜めの光で雰囲気の変化を見た。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夕方の斜めの光で雰囲気の変化を見た。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观察傍晚斜射光带来的氛围变化。"
+          }
+        }
+      }
+    },
+    "record.lighting.golden.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Golden Hour を試した"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Golden Hour を試した"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尝试黄金时刻"
+          }
+        }
+      }
+    },
+    "record.lighting.indoor.note" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小物撮影で影の出方を比べた。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小物撮影で影の出方を比べた。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用小物摄影比较了影子的变化。"
+          }
+        }
+      }
+    },
+    "record.lighting.indoor.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "室内自然光を練習した"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "室内自然光を練習した"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "室内自然光练习"
+          }
+        }
+      }
+    },
     "record.prototype.path.note" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reduced extra screens so the core value can be understood quickly."
+            "value" : "余計な画面を減らし、価値がすぐ伝わる導線にしました。"
           }
         },
         "ja" : {
@@ -2034,7 +5335,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Validated the core happy path"
+            "value" : "コア導線を検証した"
           }
         },
         "ja" : {
@@ -2046,7 +5347,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "验证核心 happy path"
+            "value" : "验证核心演示路径"
           }
         }
       }
@@ -2057,7 +5358,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Started paying attention to pace and recovery."
+            "value" : "ペースと回復を意識し始めました。"
           }
         },
         "ja" : {
@@ -2080,7 +5381,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ran 3 km consistently"
+            "value" : "3km を続けて走った"
           }
         },
         "ja" : {
@@ -2092,7 +5393,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "连续跑完 3km"
+            "value" : "连续跑完 3 公里"
           }
         }
       }
@@ -2103,7 +5404,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noticed how shutter speed, aperture, and film speed shape the image together."
+            "value" : "シャッター、絞り、感度が一緒に画を作ることに気づきました。"
           }
         },
         "ja" : {
@@ -2126,7 +5427,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Started understanding night exposure"
+            "value" : "夜景の露出を理解し始めた"
           }
         },
         "ja" : {
@@ -2149,7 +5450,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recorded differences in metering, exposure, and nighttime color."
+            "value" : "測光、露出、夜の色の違いを記録しました。"
           }
         },
         "ja" : {
@@ -2172,7 +5473,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shot night photos with a film camera for the first time"
+            "value" : "初めてフィルムカメラで夜景を撮った"
           }
         },
         "ja" : {
@@ -2195,7 +5496,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tried judging light without relying on automatic mode."
+            "value" : "オートに頼らず光を判断してみました。"
           }
         },
         "ja" : {
@@ -2218,7 +5519,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tried manual metering for the first time"
+            "value" : "初めて手動で測光した"
           }
         },
         "ja" : {
@@ -2241,7 +5542,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Made a small set of nighttime street photos."
+            "value" : "夜の街を小さな写真セットにしました。"
           }
         },
         "ja" : {
@@ -2264,7 +5565,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Completed one night photography session"
+            "value" : "夜景撮影を一度やりきった"
           }
         },
         "ja" : {
@@ -2287,7 +5588,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI Product Design"
+            "value" : "AI プロダクト設計"
           }
         },
         "ja" : {
@@ -2304,13 +5605,59 @@
         }
       }
     },
+    "skill.apiDesign" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Design"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API設計"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 设计"
+          }
+        }
+      }
+    },
+    "skill.backendDevelopment" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backend Development"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックエンド開発"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后端开发"
+          }
+        }
+      }
+    },
     "skill.composition" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Composition"
+            "value" : "構図"
           }
         },
         "ja" : {
@@ -2327,13 +5674,59 @@
         }
       }
     },
+    "skill.dataAnalysis" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data Analysis"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データ分析"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据分析"
+          }
+        }
+      }
+    },
+    "skill.database" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Database"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Database"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据库"
+          }
+        }
+      }
+    },
     "skill.detail.branchTitle" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This is how it grew, step by step"
+            "value" : "これは、少しずつ育ってきた道のりです"
           }
         },
         "ja" : {
@@ -2356,7 +5749,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seed"
+            "value" : "はじまり"
           }
         },
         "ja" : {
@@ -2368,7 +5761,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seed"
+            "value" : "种子"
           }
         }
       }
@@ -2379,7 +5772,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Current place"
+            "value" : "今の位置"
           }
         },
         "ja" : {
@@ -2402,7 +5795,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This is not a score. It is evidence you can look back on."
+            "value" : "これは点数ではなく、あとから見返せるエビデンスの積み重ねです。"
           }
         },
         "ja" : {
@@ -2425,7 +5818,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "View %@'s growth path"
+            "value" : "%@ の成長パスを見る"
           }
         },
         "ja" : {
@@ -2448,7 +5841,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editing"
+            "value" : "編集"
           }
         },
         "ja" : {
@@ -2460,7 +5853,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "后期编辑"
+            "value" : "编辑"
           }
         }
       }
@@ -2471,7 +5864,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Endurance"
+            "value" : "持久力"
           }
         },
         "ja" : {
@@ -2494,7 +5887,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exposure"
+            "value" : "露出"
           }
         },
         "ja" : {
@@ -2511,13 +5904,82 @@
         }
       }
     },
+    "skill.extract.accept" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接受"
+          }
+        }
+      }
+    },
+    "skill.extract.action.edit" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑"
+          }
+        }
+      }
+    },
+    "skill.extract.action.remove" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除"
+          }
+        }
+      }
+    },
     "skill.extract.addPlaceholder" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add another skill"
+            "value" : "ほかの Skill を追加"
           }
         },
         "ja" : {
@@ -2534,13 +5996,59 @@
         }
       }
     },
+    "skill.extract.addSmall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加"
+          }
+        }
+      }
+    },
+    "skill.extract.adjustSmall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjust"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "調整"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整"
+          }
+        }
+      }
+    },
     "skill.extract.confirm" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Confirm and add to map"
+            "value" : "確認して地図に追加"
           }
         },
         "ja" : {
@@ -2557,13 +6065,128 @@
         }
       }
     },
+    "skill.extract.confirmSmall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认"
+          }
+        }
+      }
+    },
+    "skill.extract.confirmToMap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to my map"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マップに追加する"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认加入地图"
+          }
+        }
+      }
+    },
+    "skill.extract.domainHint" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今回は %@ の中で整理します。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今回は %@ の中で整理します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这次会整理到 %@ 里面。"
+          }
+        }
+      }
+    },
+    "skill.extract.duplicateGentle.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REST API is close to your existing API Design. Merge them?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REST API は既存の API 設計に近そうです。まとめますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REST API 和已有的 API 设计很接近，要合并在一起吗？"
+          }
+        }
+      }
+    },
+    "skill.extract.duplicateGentle.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is a close match"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近いスキルがあります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一个很接近的技能"
+          }
+        }
+      }
+    },
     "skill.extract.duplicateMessage" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” may be the same skill as your existing “%@”."
+            "value" : "「%@」は既存の「%@」と同じ Skill かもしれません。"
           }
         },
         "ja" : {
@@ -2586,7 +6209,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Similar skill check"
+            "value" : "似ている Skill の確認"
           }
         },
         "ja" : {
@@ -2603,13 +6226,335 @@
         }
       }
     },
+    "skill.extract.gentleSubtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It only suggests. You decide where this growth belongs."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI は提案するだけ。どこに置くかはあなたが決めます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它只提出建议，最后放在哪里由你决定。"
+          }
+        }
+      }
+    },
+    "skill.extract.gentleTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI is sorting this with you"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI が整理しています"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 正在帮你整理"
+          }
+        }
+      }
+    },
+    "skill.extract.keepBothSmall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep both"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "両方残す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留两个"
+          }
+        }
+      }
+    },
+    "skill.extract.later" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稍后"
+          }
+        }
+      }
+    },
+    "skill.extract.laterSmall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あとで"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时不要"
+          }
+        }
+      }
+    },
+    "skill.extract.mergeSmall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まとめる"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并"
+          }
+        }
+      }
+    },
+    "skill.extract.newDomainGentle.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This record also mentions database work. Add Database as a new sprout for now?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この記録にはデータベースに関する内容もあります。Database を新しい芽として追加しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这次记录里还出现了数据库相关内容。要先把 Database 作为新芽加进去吗？"
+          }
+        }
+      }
+    },
+    "skill.extract.newDomainGentle.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new direction may be growing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい方向が育ちそうです"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能长出新的方向"
+          }
+        }
+      }
+    },
+    "skill.extract.newDomainProposal.body" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近、API、Database、Server、Spring Boot の記録が続いています。Engineering の中に Backend Development を増やしますか？"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近、API、Database、Server、Spring Boot の記録が続いています。Engineering の中に Backend Development を増やしますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 API、数据库、服务器、Spring Boot 相关实践多次出现。是否在工程中增加后端开发？"
+          }
+        }
+      }
+    },
+    "skill.extract.newDomainProposal.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい領域の提案"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい領域の提案"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新的领域提案"
+          }
+        }
+      }
+    },
+    "skill.extract.no" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不要"
+          }
+        }
+      }
+    },
+    "skill.extract.possibleGrowth" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible Growth"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible Growth"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能的成长结构"
+          }
+        }
+      }
+    },
+    "skill.extract.recommendation.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let’s plant it on this branch for now. You can adjust it later."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まずこの枝に置いておきましょう。あとからいつでも調整できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先把它种在这条分支上，之后你随时可以调整。"
+          }
+        }
+      }
+    },
+    "skill.extract.recommendation.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I think this belongs in:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これはここに置けそうです："
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我觉得这次成长属于："
+          }
+        }
+      }
+    },
     "skill.extract.status.mergeExistingSkill" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Merge into existing Skill"
+            "value" : "既存 Skill にまとめる"
           }
         },
         "ja" : {
@@ -2621,7 +6566,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "合并到已有 Skill"
+            "value" : "合并到已有技能"
           }
         }
       }
@@ -2632,7 +6577,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New Subskill"
+            "value" : "新しい Subskill"
           }
         },
         "ja" : {
@@ -2644,7 +6589,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新 Subskill"
+            "value" : "新的子技能"
           }
         }
       }
@@ -2655,7 +6600,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suggested place"
+            "value" : "おすすめの場所"
           }
         },
         "ja" : {
@@ -2678,7 +6623,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Update existing Subskill"
+            "value" : "既存 Subskill を更新"
           }
         },
         "ja" : {
@@ -2690,7 +6635,76 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新已有 Subskill"
+            "value" : "更新已有子技能"
+          }
+        }
+      }
+    },
+    "skill.extract.step.duplicate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Similarity check"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "似たスキル確認"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相似检查"
+          }
+        }
+      }
+    },
+    "skill.extract.step.proposal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New sprout"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい芽の提案"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新芽建议"
+          }
+        }
+      }
+    },
+    "skill.extract.step.recommendation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggested place"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "おすすめ分類"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推荐归类"
           }
         }
       }
@@ -2701,7 +6715,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I will suggest where this fits. You decide what stays."
+            "value" : "どこに置けそうかだけ提案します。残すかどうかはあなたが決めます。"
           }
         },
         "ja" : {
@@ -2724,7 +6738,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This growth may include these skills."
+            "value" : "この積み重ねには、こんな Skill が含まれていそうです。"
           }
         },
         "ja" : {
@@ -2741,13 +6755,59 @@
         }
       }
     },
+    "skill.extract.type.practice" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type: Practice"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type: Practice"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型：实践"
+          }
+        }
+      }
+    },
+    "skill.fillLight" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill Light"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "補助光"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "补光"
+          }
+        }
+      }
+    },
     "skill.filmPhotography" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Film Photography"
+            "value" : "フィルム写真"
           }
         },
         "ja" : {
@@ -2770,7 +6830,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Film Stock"
+            "value" : "フィルム選び"
           }
         },
         "ja" : {
@@ -2787,13 +6847,59 @@
         }
       }
     },
+    "skill.goldenHour" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Golden Hour"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゴールデンアワー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "黄金时刻"
+          }
+        }
+      }
+    },
+    "skill.helpingOthers" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helping Others"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人を助ける"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帮助别人"
+          }
+        }
+      }
+    },
     "skill.keepBoth" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keep both"
+            "value" : "両方残す"
           }
         },
         "ja" : {
@@ -2816,7 +6922,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keep as new"
+            "value" : "新しい Skill として残す"
           }
         },
         "ja" : {
@@ -2845,13 +6951,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Domain"
+            "value" : "ドメイン"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Domain"
+            "value" : "领域"
           }
         }
       }
@@ -2868,13 +6974,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skill"
+            "value" : "スキル"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skill"
+            "value" : "技能"
           }
         }
       }
@@ -2891,13 +6997,36 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Subskill"
+            "value" : "サブスキル"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Subskill"
+            "value" : "子技能"
+          }
+        }
+      }
+    },
+    "skill.lighting" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighting"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighting"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布光"
           }
         }
       }
@@ -2908,7 +7037,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LLM Basics"
+            "value" : "LLM 基礎"
           }
         },
         "ja" : {
@@ -2931,7 +7060,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LLM Evaluation"
+            "value" : "LLM 評価"
           }
         },
         "ja" : {
@@ -2954,7 +7083,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Merge"
+            "value" : "まとめる"
           }
         },
         "ja" : {
@@ -2971,13 +7100,36 @@
         }
       }
     },
+    "skill.mergeToAPI" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Design にまとめる"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Design にまとめる"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并到 API 设计"
+          }
+        }
+      }
+    },
     "skill.mergeToNightPhotography" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Merge into Night Photography"
+            "value" : "Night Photography にまとめる"
           }
         },
         "ja" : {
@@ -2989,7 +7141,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "合并到 Night Photography"
+            "value" : "合并到夜间摄影"
           }
         }
       }
@@ -3000,7 +7152,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Metering"
+            "value" : "測光"
           }
         },
         "ja" : {
@@ -3017,13 +7169,36 @@
         }
       }
     },
+    "skill.naturalLight" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Natural Light"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自然光"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自然光"
+          }
+        }
+      }
+    },
     "skill.nightPhoto" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Night Photo"
+            "value" : "夜の写真"
           }
         },
         "ja" : {
@@ -3046,7 +7221,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Night Photography"
+            "value" : "夜景写真"
           }
         },
         "ja" : {
@@ -3058,7 +7233,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "夜景摄影"
+            "value" : "夜间摄影"
           }
         }
       }
@@ -3069,7 +7244,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pace"
+            "value" : "ペース"
           }
         },
         "ja" : {
@@ -3092,7 +7267,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Presentation"
+            "value" : "プレゼン"
           }
         },
         "ja" : {
@@ -3104,7 +7279,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "演讲"
+            "value" : "演示表达"
           }
         }
       }
@@ -3115,7 +7290,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Product Management"
+            "value" : "プロダクト管理"
           }
         },
         "ja" : {
@@ -3138,7 +7313,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prompt Design"
+            "value" : "プロンプト設計"
           }
         },
         "ja" : {
@@ -3161,7 +7336,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prototyping"
+            "value" : "プロトタイピング"
           }
         },
         "ja" : {
@@ -3178,13 +7353,36 @@
         }
       }
     },
+    "skill.reading" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読書"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读"
+          }
+        }
+      }
+    },
     "skill.recovery" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recovery"
+            "value" : "回復"
           }
         },
         "ja" : {
@@ -3201,13 +7399,36 @@
         }
       }
     },
+    "skill.reflection" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reflection"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "振り返り"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "反思"
+          }
+        }
+      }
+    },
     "skill.research" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Research"
+            "value" : "リサーチ"
           }
         },
         "ja" : {
@@ -3219,7 +7440,30 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "研究"
+            "value" : "用户研究"
+          }
+        }
+      }
+    },
+    "skill.restAPI" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REST API"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REST API"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "REST API"
           }
         }
       }
@@ -3230,7 +7474,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Running"
+            "value" : "ランニング"
           }
         },
         "ja" : {
@@ -3253,7 +7497,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Speaking"
+            "value" : "スピーキング"
           }
         },
         "ja" : {
@@ -3265,7 +7509,30 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "口语"
+            "value" : "口语表达"
+          }
+        }
+      }
+    },
+    "skill.springBoot" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spring Boot"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spring Boot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spring Boot"
           }
         }
       }
@@ -3276,7 +7543,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Storytelling"
+            "value" : "ストーリーテリング"
           }
         },
         "ja" : {
@@ -3288,7 +7555,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "叙事表达"
+            "value" : "叙事"
           }
         }
       }
@@ -3299,7 +7566,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Strategy"
+            "value" : "戦略"
           }
         },
         "ja" : {
@@ -3311,7 +7578,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "策略"
+            "value" : "产品策略"
           }
         }
       }
@@ -3322,7 +7589,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Strength"
+            "value" : "筋力"
           }
         },
         "ja" : {
@@ -3345,7 +7612,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "User Interview"
+            "value" : "ユーザーインタビュー"
           }
         },
         "ja" : {
@@ -3368,7 +7635,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "UX Design"
+            "value" : "UX デザイン"
           }
         },
         "ja" : {
@@ -3391,7 +7658,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Visual Prototyping"
+            "value" : "ビジュアルプロトタイピング"
           }
         },
         "ja" : {
@@ -3407,6 +7674,372 @@
           }
         }
       }
+    },
+    "tab.add" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录"
+          }
+        }
+      }
+    },
+    "tab.growth" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成長"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成長"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成长"
+          }
+        }
+      }
+    },
+    "tab.home" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホーム"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホーム"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首页"
+          }
+        }
+      }
+    },
+    "tab.me" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我"
+          }
+        }
+      }
+    },
+    "tab.world" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ワールド"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ワールド"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "世界"
+          }
+        }
+      }
+    },
+    "world.domain.creativity.subtitle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表現、デザイン、プロトタイプが育つ場所"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表現、デザイン、プロトタイプが育つ場所"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创作、原型和视觉表达"
+          }
+        }
+      }
+    },
+    "world.domain.health.subtitle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "体力と回復を整える場所"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "体力と回復を整える場所"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体、精力和恢复"
+          }
+        }
+      }
+    },
+    "world.domain.home.subtitle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの世界の中心"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの世界の中心"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安放日常成长的地方"
+          }
+        }
+      }
+    },
+    "world.domain.mind.subtitle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読書、内省、考えを育てる場所"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読書、内省、考えを育てる場所"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读、反思和情绪整理"
+          }
+        }
+      }
+    },
+    "world.domain.photography.subtitle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "光、構図、物語が少しずつ育つ場所"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "光、構図、物語が少しずつ育つ場所"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录拍摄、布光和作品成长"
+          }
+        }
+      }
+    },
+    "world.domain.projects.subtitle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作ったものと実践が集まる場所"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作ったものと実践が集まる場所"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目、代码和实践"
+          }
+        }
+      }
+    },
+    "world.domain.relationships.subtitle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人との関わりから育つ場所"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人との関わりから育つ場所"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接、支持和协作"
+          }
+        }
+      }
+    },
+    "world.island.evidenceCount" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録 %d 件"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録 %d 件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 条记录"
+          }
+        }
+      }
+    },
+    "world.subtitle" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "島をドラッグして眺めたり、ピンチして近づいたりできます。島をタップすると、その領域の中に入れます。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "島をドラッグして眺めたり、ピンチして近づいたりできます。島をタップすると、その領域の中に入れます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以拖拽浏览岛屿、双指缩放靠近某个区域，点击岛屿进入具体成长空间。"
+          }
+        }
+      }
+    },
+    "world.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Growth World"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Growth World"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的成长世界"
+          }
+        }
+      }
+    },
+    "为什么这样说？" : {
+
+    },
+    "最近 6 周，摄影和后端开发是成长最明显的两个方向。\n摄影中的「布光」增长最快，后端开发也开始形成新的分支。" : {
+
+    },
+    "最近，你主要在摄影、项目和健康这些方向继续积累。" : {
+
+    },
+    "我的成长" : {
+
+    },
+    "管理领域、技能、归属关系和首页优先显示方式。" : {
+
+    },
+    "编辑成长地图" : {
+
+    },
+    "这是属于你的成长地图。" : {
+
     }
   },
   "version" : "1.0"

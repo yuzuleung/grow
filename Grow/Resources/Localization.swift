@@ -1,16 +1,31 @@
 import SwiftUI
 
+enum GrowLocale {
+    static let presentationIdentifier = "zh-Hans"
+    static let presentation = Locale(identifier: presentationIdentifier)
+
+    static var presentationBundle: Bundle {
+        guard
+            let path = Bundle.main.path(forResource: presentationIdentifier, ofType: "lproj"),
+            let bundle = Bundle(path: path)
+        else {
+            return .main
+        }
+        return bundle
+    }
+}
+
 enum L10n {
     static func key(_ value: String) -> LocalizedStringKey {
         LocalizedStringKey(value)
     }
 
     static func string(_ key: String) -> String {
-        NSLocalizedString(key, comment: "")
+        NSLocalizedString(key, bundle: GrowLocale.presentationBundle, comment: "")
     }
 
     static func format(_ key: String, _ arguments: CVarArg...) -> String {
-        String(format: string(key), locale: Locale.current, arguments: arguments)
+        String(format: string(key), locale: GrowLocale.presentation, arguments: arguments)
     }
 }
 

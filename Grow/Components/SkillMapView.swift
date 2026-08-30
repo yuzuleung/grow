@@ -19,14 +19,17 @@ struct SkillMapView: View {
     }
 }
 
-#Preview("Interactive Skill Map") {
-    ZStack {
-        GrowBackground()
-        SkillMapView(
-            skills: MockGrowthData.augustSkillsAfterToday,
-            highlightedIDs: ["swiftui", "ios-development", "navigation"],
-            animated: true
-        )
-        .padding(20)
+private struct SkillMapView_Previews: PreviewProvider {
+    static var previews: some View {
+        ZStack {
+            GrowBackground()
+            SkillMapView(
+                skills: MockGrowthData.augustSkillsAfterToday,
+                highlightedIDs: ["swiftui", "ios-development", "navigation"],
+                animated: true
+            )
+            .padding(20)
+        }
+        .previewDisplayName("Interactive Skill Map")
     }
 }

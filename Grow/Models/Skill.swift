@@ -50,6 +50,10 @@ struct SkillCluster: Hashable, Identifiable {
     static let fitness = SkillCluster(id: "fitness", name: "domain.fitness", colorID: "coral", color: Color(red: 0.98, green: 0.54, blue: 0.42))
     static let english = SkillCluster(id: "english", name: "domain.english", colorID: "lavender", color: Color(red: 0.76, green: 0.64, blue: 0.98))
     static let communication = SkillCluster(id: "communication", name: "domain.communication", colorID: "amber", color: Color(red: 0.98, green: 0.82, blue: 0.48))
+    static let health = SkillCluster(id: "health", name: "domain.health", colorID: "sage", color: Color(red: 0.64, green: 0.78, blue: 0.58))
+    static let projects = SkillCluster(id: "projects", name: "domain.projects", colorID: "wood", color: Color(red: 0.74, green: 0.62, blue: 0.47))
+    static let mind = SkillCluster(id: "mind", name: "domain.mind", colorID: "mist", color: Color(red: 0.58, green: 0.73, blue: 0.80))
+    static let relationships = SkillCluster(id: "relationships", name: "domain.relationships", colorID: "blush", color: Color(red: 0.92, green: 0.68, blue: 0.64))
 
     static func custom(id: String, name: String, color: Color) -> SkillCluster {
         SkillCluster(id: id, name: name, colorID: id, color: color)

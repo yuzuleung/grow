@@ -1,13 +1,19 @@
 import SwiftUI
 
 final class GrowAppState: ObservableObject {
+    @Published var selectedTab: GrowTab = .home
     @Published var skills: [SkillNode] = MockGrowthData.initialSkills
     @Published var records: [GrowthRecord] = MockGrowthData.initialRecords
     @Published var selectedExtractionIDs: Set<String> = Set(MockGrowthData.extractedSkills.map(\.id))
     @Published var didApplyTodayGrowth = false
+    @Published var world: GrowthWorld = MockGrowthData.initialWorld
 
     var extractedSkills: [SkillNode] {
         MockGrowthData.extractedSkills
+    }
+
+    var aiStructure: MockAIStructure {
+        MockGrowthData.mockAIStructure
     }
 
     var visibleMapSkills: [SkillNode] {
@@ -69,15 +75,55 @@ final class GrowAppState: ObservableObject {
         for record in todayRecords where !records.contains(where: { $0.id == record.id }) {
             records.append(record)
         }
+
+        appendIfMissing(
+            SkillNode(id: "backend-development", title: "skill.backendDevelopment", level: .skill, parentSkillID: "domain-projects", cluster: .projects, stage: .learning, evidenceCount: 2, lastUpdated: .now, strength: 0.32, position: CGPoint(x: 0.30, y: 0.68), connections: ["domain-projects"], isNewToday: true)
+        )
+        appendIfMissing(
+            SkillNode(id: "spring-boot", title: "skill.springBoot", level: .subskill, parentSkillID: "backend-development", cluster: .projects, stage: .touched, evidenceCount: 1, lastUpdated: .now, strength: 0.20, position: CGPoint(x: 0.36, y: 0.62), connections: ["backend-development"], isNewToday: true)
+        )
+        appendIfMissing(
+            SkillNode(id: "api-design", title: "skill.apiDesign", level: .subskill, parentSkillID: "backend-development", cluster: .projects, stage: .learning, evidenceCount: 2, lastUpdated: .now, strength: 0.28, position: CGPoint(x: 0.26, y: 0.60), connections: ["backend-development"], isNewToday: true)
+        )
+
+        world = MockGrowthData.updatedWorld
+    }
+
+    private func appendIfMissing(_ skill: SkillNode) {
+        if !skills.contains(where: { $0.id == skill.id }) {
+            skills.append(skill)
+        }
     }
 
     func skill(for id: String) -> SkillNode? {
         skills.first { $0.id == id }
     }
 
+    func worldDomain(for id: String) -> GrowthDomain? {
+        world.domain(id: id)
+    }
+
+    func worldSkill(for id: String) -> GrowthSkill? {
+        world.skill(id: id)
+    }
+
+    func domainSkills(for domainID: String) -> [SkillNode] {
+        skills
+            .filter { $0.parentSkillID == domainID || ($0.level == .skill && $0.cluster.id == worldDomain(for: domainID)?.id) }
+            .sorted { $0.evidenceCount > $1.evidenceCount }
+    }
+
     func records(for skillID: String) -> [GrowthRecord] {
         records
             .filter { $0.skillID == skillID }
             .sorted { $0.date < $1.date }
+    }
+
+    func records(forDomainID domainID: String) -> [GrowthRecord] {
+        let skillIDs = Set(world.domain(id: domainID)?.skills.map(\.id) ?? [])
+            .union(world.domain(id: domainID)?.skills.flatMap { $0.subskills.map(\.id) } ?? [])
+        return records
+            .filter { skillIDs.contains($0.skillID) }
+            .sorted { $0.date > $1.date }
     }
 }

@@ -27,10 +27,10 @@ struct EditGrowthMapView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L10n.key("map.edit.title"))
-                .font(.system(size: 31, weight: .bold))
+            Text("编辑成长地图")
+                .font(.system(size: 31, weight: .semibold, design: .serif))
                 .foregroundStyle(GrowColors.text)
-            Text(L10n.key("map.edit.subtitle"))
+            Text("管理领域、技能、归属关系和首页优先显示方式。")
                 .font(.system(size: 16))
                 .foregroundStyle(GrowColors.secondaryText)
         }
@@ -132,9 +132,12 @@ private struct EditSection<Content: View>: View {
     }
 }
 
-#Preview("Edit Growth Map") {
-    NavigationStack {
-        EditGrowthMapView()
-            .environmentObject(GrowAppState())
+private struct EditGrowthMapView_Previews: PreviewProvider {
+    static var previews: some View {
+        NavigationStack {
+            EditGrowthMapView()
+                .environmentObject(GrowAppState())
+        }
+        .previewDisplayName("Edit Growth Map")
     }
 }

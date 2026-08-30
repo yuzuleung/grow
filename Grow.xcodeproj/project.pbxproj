@@ -31,6 +31,25 @@
 		A10000000000000000000016 /* EditGrowthMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* EditGrowthMapView.swift */; };
 		A10000000000000000000017 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000017 /* Localization.swift */; };
 		A10000000000000000000018 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* Localizable.xcstrings */; };
+		A10000000000000000000019 /* GrowthWorld.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* GrowthWorld.swift */; };
+		A1000000000000000000001A /* WorldView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001A /* WorldView.swift */; };
+		A1000000000000000000001B /* IslandOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001B /* IslandOverviewView.swift */; };
+		A1000000000000000000001C /* MeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001C /* MeView.swift */; };
+		A1000000000000000000001D /* growth_01_home.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001D /* growth_01_home.png */; };
+		A1000000000000000000001F /* growth_home_sea_bg.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001F /* growth_home_sea_bg.png */; };
+		A10000000000000000000020 /* growth_island_mind.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000020 /* growth_island_mind.png */; };
+		A10000000000000000000021 /* growth_island_health.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* growth_island_health.png */; };
+		A10000000000000000000022 /* growth_island_career.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000022 /* growth_island_career.png */; };
+		A10000000000000000000023 /* growth_island_relationships.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000023 /* growth_island_relationships.png */; };
+		A10000000000000000000024 /* growth_island_creativity.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000024 /* growth_island_creativity.png */; };
+		A10000000000000000000025 /* growth_mascot_cat.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000025 /* growth_mascot_cat.png */; };
+		A10000000000000000000026 /* growth_island_photography.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000026 /* growth_island_photography.png */; };
+		A10000000000000000000027 /* growth_photography_island.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000027 /* growth_photography_island.png */; };
+		A10000000000000000000028 /* growth_add_ai_assistant.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000028 /* growth_add_ai_assistant.png */; };
+		A10000000000000000000029 /* growth_add_camera.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000029 /* growth_add_camera.png */; };
+		A1000000000000000000002A /* growth_add_hero_cat.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000002A /* growth_add_hero_cat.png */; };
+		A1000000000000000000002B /* growth_add_plant_island.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000002B /* growth_add_plant_island.png */; };
+		A1000000000000000000002C /* growth_career_island.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000002C /* growth_career_island.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -59,6 +78,25 @@
 		A20000000000000000000016 /* EditGrowthMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditGrowthMapView.swift; sourceTree = "<group>"; };
 		A20000000000000000000017 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		A20000000000000000000018 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		A20000000000000000000019 /* GrowthWorld.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthWorld.swift; sourceTree = "<group>"; };
+		A2000000000000000000001A /* WorldView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldView.swift; sourceTree = "<group>"; };
+		A2000000000000000000001B /* IslandOverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandOverviewView.swift; sourceTree = "<group>"; };
+		A2000000000000000000001C /* MeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeView.swift; sourceTree = "<group>"; };
+		A2000000000000000000001D /* growth_01_home.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_01_home.png; sourceTree = "<group>"; };
+		A2000000000000000000001F /* growth_home_sea_bg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_home_sea_bg.png; sourceTree = "<group>"; };
+		A20000000000000000000020 /* growth_island_mind.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_island_mind.png; sourceTree = "<group>"; };
+		A20000000000000000000021 /* growth_island_health.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_island_health.png; sourceTree = "<group>"; };
+		A20000000000000000000022 /* growth_island_career.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_island_career.png; sourceTree = "<group>"; };
+		A20000000000000000000023 /* growth_island_relationships.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_island_relationships.png; sourceTree = "<group>"; };
+		A20000000000000000000024 /* growth_island_creativity.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_island_creativity.png; sourceTree = "<group>"; };
+		A20000000000000000000025 /* growth_mascot_cat.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_mascot_cat.png; sourceTree = "<group>"; };
+		A20000000000000000000026 /* growth_island_photography.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_island_photography.png; sourceTree = "<group>"; };
+		A20000000000000000000027 /* growth_photography_island.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_photography_island.png; sourceTree = "<group>"; };
+		A20000000000000000000028 /* growth_add_ai_assistant.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_add_ai_assistant.png; sourceTree = "<group>"; };
+		A20000000000000000000029 /* growth_add_camera.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_add_camera.png; sourceTree = "<group>"; };
+		A2000000000000000000002A /* growth_add_hero_cat.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_add_hero_cat.png; sourceTree = "<group>"; };
+		A2000000000000000000002B /* growth_add_plant_island.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_add_plant_island.png; sourceTree = "<group>"; };
+		A2000000000000000000002C /* growth_career_island.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_career_island.png; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -115,6 +153,7 @@
 			children = (
 				A20000000000000000000003 /* Skill.swift */,
 				A20000000000000000000004 /* GrowthRecord.swift */,
+				A20000000000000000000019 /* GrowthWorld.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -134,6 +173,7 @@
 				A2000000000000000000000F /* SkillVisualizationStyle.swift */,
 				A20000000000000000000017 /* Localization.swift */,
 				A20000000000000000000018 /* Localizable.xcstrings */,
+				A4000000000000000000000D /* Images */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -162,6 +202,9 @@
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000009 /* HomeMapView.swift */,
+				A2000000000000000000001A /* WorldView.swift */,
+				A2000000000000000000001B /* IslandOverviewView.swift */,
+				A2000000000000000000001C /* MeView.swift */,
 				A2000000000000000000000A /* SkillMapUpdatedView.swift */,
 				A20000000000000000000016 /* EditGrowthMapView.swift */,
 				A20000000000000000000014 /* SkillMapCanvas.swift */,
@@ -197,6 +240,28 @@
 				A2000000000000000000000E /* GrowthOverTimeView.swift */,
 			);
 			path = GrowthHistory;
+			sourceTree = "<group>";
+		};
+		A4000000000000000000000D /* Images */ = {
+			isa = PBXGroup;
+			children = (
+				A2000000000000000000001D /* growth_01_home.png */,
+				A2000000000000000000001F /* growth_home_sea_bg.png */,
+				A20000000000000000000020 /* growth_island_mind.png */,
+				A20000000000000000000021 /* growth_island_health.png */,
+				A20000000000000000000022 /* growth_island_career.png */,
+				A20000000000000000000023 /* growth_island_relationships.png */,
+				A20000000000000000000024 /* growth_island_creativity.png */,
+				A20000000000000000000025 /* growth_mascot_cat.png */,
+				A20000000000000000000026 /* growth_island_photography.png */,
+				A20000000000000000000027 /* growth_photography_island.png */,
+				A20000000000000000000028 /* growth_add_ai_assistant.png */,
+				A20000000000000000000029 /* growth_add_camera.png */,
+				A2000000000000000000002A /* growth_add_hero_cat.png */,
+				A2000000000000000000002B /* growth_add_plant_island.png */,
+				A2000000000000000000002C /* growth_career_island.png */,
+			);
+			path = Images;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -236,7 +301,7 @@
 			};
 			buildConfigurationList = A90000000000000000000001 /* Build configuration list for PBXProject "Grow" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = ja;
+			developmentRegion = "zh-Hans";
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
@@ -260,6 +325,21 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000018 /* Localizable.xcstrings in Resources */,
+				A1000000000000000000001D /* growth_01_home.png in Resources */,
+				A1000000000000000000001F /* growth_home_sea_bg.png in Resources */,
+				A10000000000000000000020 /* growth_island_mind.png in Resources */,
+				A10000000000000000000021 /* growth_island_health.png in Resources */,
+				A10000000000000000000022 /* growth_island_career.png in Resources */,
+				A10000000000000000000023 /* growth_island_relationships.png in Resources */,
+				A10000000000000000000024 /* growth_island_creativity.png in Resources */,
+				A10000000000000000000025 /* growth_mascot_cat.png in Resources */,
+				A10000000000000000000026 /* growth_island_photography.png in Resources */,
+				A10000000000000000000027 /* growth_photography_island.png in Resources */,
+				A10000000000000000000028 /* growth_add_ai_assistant.png in Resources */,
+				A10000000000000000000029 /* growth_add_camera.png in Resources */,
+				A1000000000000000000002A /* growth_add_hero_cat.png in Resources */,
+				A1000000000000000000002B /* growth_add_plant_island.png in Resources */,
+				A1000000000000000000002C /* growth_career_island.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -293,6 +373,10 @@
 				A10000000000000000000015 /* SkillGrowthBranch.swift in Sources */,
 				A10000000000000000000016 /* EditGrowthMapView.swift in Sources */,
 				A10000000000000000000017 /* Localization.swift in Sources */,
+				A10000000000000000000019 /* GrowthWorld.swift in Sources */,
+				A1000000000000000000001A /* WorldView.swift in Sources */,
+				A1000000000000000000001B /* IslandOverviewView.swift in Sources */,
+				A1000000000000000000001C /* MeView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -10,12 +10,12 @@ struct SkillDetailView: View {
 
             if let skill = appState.skill(for: skillID) {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 18) {
                         header(skill)
-                        stageView(skill.stage, color: skill.cluster.color)
                         growthBranch(skill)
                     }
-                    .padding(22)
+                    .padding(GrowMetrics.pagePadding)
+                    .padding(.top, 6)
                 }
             }
         }
@@ -24,66 +24,102 @@ struct SkillDetailView: View {
     }
 
     private func header(_ skill: SkillNode) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: skill.cluster.localizedName)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(skill.cluster.color)
-            LocalizedDataText(key: skill.title, isVerbatim: skill.isUserDefined)
-                .font(.system(size: 38, weight: .bold))
-                .foregroundStyle(GrowColors.text)
-            Text(verbatim: MockGrowthData.pathText(for: skill))
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(skill.cluster.color.opacity(0.92))
-            Text(L10n.key("skill.detail.subtitle"))
-                .font(.system(size: 16))
-                .foregroundStyle(GrowColors.secondaryText)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 10)
-    }
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 14) {
+                Image(systemName: iconName(for: skill.cluster.id))
+                    .font(.system(size: 24, weight: .regular))
+                    .foregroundStyle(GrowColors.text)
+                    .frame(width: 58, height: 58)
+                    .background(Circle().fill(skill.cluster.color.opacity(0.16)))
 
-    private func stageView(_ current: GrowthStage, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(L10n.key("skill.detail.stageTitle"))
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(GrowColors.secondaryText)
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(verbatim: skill.cluster.localizedName)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(skill.cluster.color.opacity(0.92))
 
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(GrowthStage.allCases, id: \.self) { stage in
-                    HStack(spacing: 12) {
-                        Circle()
-                            .fill(stageOrder(stage) <= stageOrder(current) ? color : Color.white.opacity(0.12))
-                            .frame(width: 12, height: 12)
-                        Text(L10n.key(stage.rawValue))
-                            .font(.system(size: 16, weight: stage == current ? .semibold : .regular))
-                            .foregroundStyle(stageOrder(stage) <= stageOrder(current) ? GrowColors.text : GrowColors.secondaryText)
-                    }
+                    LocalizedDataText(key: skill.title, isVerbatim: skill.isUserDefined)
+                        .font(.system(size: 30, weight: .semibold, design: .serif))
+                        .foregroundStyle(GrowColors.text)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.82)
+
+                    Text(verbatim: MockGrowthData.pathText(for: skill))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(GrowColors.secondaryText)
+                        .lineLimit(2)
                 }
             }
+
+            HStack(spacing: 10) {
+                stagePill(skill.stage, color: skill.cluster.color)
+                evidencePill(skill.evidenceCount, color: GrowColors.seaBlue)
+            }
+
+            ProgressView(value: min(1, Double(skill.strength)))
+                .tint(skill.cluster.color)
+                .frame(width: 168)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.07)))
+        .growCard(radius: GrowMetrics.cardRadius, opacity: 0.76, stroke: GrowColors.lineBlue, shadowOpacity: 0.045)
+    }
+
+    private func stagePill(_ stage: GrowthStage, color: Color) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "leaf.fill")
+                .font(.system(size: 11, weight: .semibold))
+            Text(L10n.key(stage.rawValue))
+                .font(.system(size: 12, weight: .semibold))
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(Capsule().fill(color.opacity(0.13)))
+    }
+
+    private func evidencePill(_ count: Int, color: Color) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "photo.on.rectangle")
+                .font(.system(size: 11, weight: .semibold))
+            Text(L10n.format("world.island.evidenceCount", count))
+                .font(.system(size: 12, weight: .semibold))
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(Capsule().fill(color.opacity(0.12)))
     }
 
     private func growthBranch(_ skill: SkillNode) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(L10n.key("skill.detail.branchTitle"))
-                .font(.system(size: 21, weight: .bold))
+                .font(.system(size: 22, weight: .semibold, design: .serif))
                 .foregroundStyle(GrowColors.text)
 
             SkillGrowthBranch(records: appState.records(for: skill.id), color: skill.cluster.color)
         }
     }
 
-    private func stageOrder(_ stage: GrowthStage) -> Int {
-        GrowthStage.allCases.firstIndex(of: stage) ?? 0
+    private func iconName(for clusterID: String) -> String {
+        switch clusterID {
+        case "photography": return "camera"
+        case "projects", "product": return "briefcase"
+        case "design": return "paintbrush"
+        case "fitness": return "figure.run"
+        case "english": return "text.bubble"
+        case "ai": return "sparkles"
+        default: return "leaf"
+        }
     }
 }
 
-#Preview("Skill Detail") {
-    NavigationStack {
-        SkillDetailView(skillID: "swiftui")
-            .environmentObject(GrowAppState())
+private struct SkillDetailView_Previews: PreviewProvider {
+    static var previews: some View {
+        NavigationStack {
+            SkillDetailView(skillID: "swiftui")
+                .environmentObject(GrowAppState())
+        }
+        .tint(GrowColors.primary)
+        .previewDisplayName("Skill Detail")
     }
-    .tint(GrowColors.primary)
 }

@@ -3,87 +3,143 @@ import SwiftUI
 struct SkillMapUpdatedView: View {
     @EnvironmentObject private var appState: GrowAppState
     @Binding var path: [GrowRoute]
-    @State private var selectedSkillID: String?
-
-    private let highlights: Set<String> = ["domain-photography", "film-photography", "exposure", "night-photography", "metering"]
-    private var activeHighlights: Set<String> {
-        if let selectedSkillID {
-            return highlights.union([selectedSkillID])
-        }
-        return highlights
-    }
+    @State private var glow = false
 
     var body: some View {
         ZStack {
             GrowBackground()
 
-            VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(L10n.key("map.updated.title"))
-                        .font(.system(size: 31, weight: .bold))
+            VStack(spacing: 18) {
+                Spacer(minLength: 12)
+
+                VStack(spacing: 10) {
+                    Text(L10n.key("map.updated.growthPlantedTitle"))
+                        .font(.system(size: 29, weight: .semibold, design: .serif))
                         .foregroundStyle(GrowColors.text)
-                    Text(L10n.key("map.updated.subtitle"))
-                        .font(.system(size: 16))
+                        .multilineTextAlignment(.center)
+
+                    SimpleAddedPath()
+
+                    Text(L10n.key("map.updated.growthPlantedSubtitle"))
+                        .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(GrowColors.secondaryText)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.horizontal, 24)
 
-                SkillMapView(
-                    skills: appState.skills,
-                    highlightedIDs: activeHighlights,
-                    animated: true
-                ) { node in
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) {
-                        selectedSkillID = node.id
-                    }
-                }
-                .frame(maxHeight: .infinity)
-                .padding(.horizontal, -8)
+                WorldUpdatePreview(glow: glow)
+                    .frame(height: 320)
+                    .padding(.horizontal, GrowMetrics.pagePadding)
 
-                VStack(spacing: 12) {
-                    if let selectedSkill = selectedSkill {
-                        GrowButton(titleKey: L10n.format("skill.detail.viewButton", selectedSkill.localizedTitle), icon: "point.topleft.down.curvedto.point.bottomright.up", isVerbatim: true) {
-                            path.append(.detail(selectedSkill.id))
-                        }
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
+                Spacer(minLength: 4)
 
-                    GrowButton(titleKey: "map.backToGrowthMap", icon: "map") {
+                VStack(spacing: 10) {
+                    GrowButton(titleKey: "map.updated.viewWorld", icon: "globe.asia.australia") {
+                        appState.selectedTab = .world
                         path.removeAll()
                     }
 
                     Button {
-                        path.append(.growthOverTime)
+                        path.removeAll()
                     } label: {
-                        HStack {
-                            Image(systemName: "calendar")
-                            Text(L10n.key("growth.history.threeMonths"))
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                        }
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(GrowColors.text)
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 14)
-                        .background(Capsule().fill(Color.white.opacity(0.07)))
+                        Text(L10n.key("map.updated.recordAgain"))
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(GrowColors.text.opacity(0.68))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
                     }
                     .buttonStyle(.plain)
                 }
+                .padding(.horizontal, GrowMetrics.pagePadding)
+                .padding(.bottom, 18)
             }
-            .padding(22)
         }
         .navigationBarBackButtonHidden(true)
-    }
-
-    private var selectedSkill: SkillNode? {
-        guard let selectedSkillID else {
-            return nil
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) {
+                glow = true
+            }
         }
-        return appState.skill(for: selectedSkillID)
     }
 }
 
-#Preview("Skill Map Updated") {
-    GrowPreviewHost { path in
-        SkillMapUpdatedView(path: path)
+private struct SimpleAddedPath: View {
+    var body: some View {
+        VStack(spacing: 7) {
+            Text(L10n.key("skill.backendDevelopment"))
+            Text("↓")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(GrowColors.primary.opacity(0.70))
+            Text(L10n.key("skill.springBoot"))
+            Text("↓")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(GrowColors.primary.opacity(0.70))
+            Text(L10n.key("skill.apiDesign"))
+        }
+        .font(.system(size: 16, weight: .semibold))
+        .foregroundStyle(GrowColors.text)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 15)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Color.white.opacity(0.68))
+                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(GrowColors.line))
+        )
+    }
+}
+
+private struct WorldUpdatePreview: View {
+    let glow: Bool
+
+    var body: some View {
+        ZStack {
+            BundlePNGImage(name: "growth_add_plant_island")
+                .scaledToFill()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 30, style: .continuous)
+                        .fill(Color.white.opacity(0.12))
+                )
+                .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).stroke(Color.white.opacity(0.72), lineWidth: 1))
+                .shadow(color: GrowColors.shadow, radius: 18, x: 0, y: 8)
+
+            VStack(spacing: 12) {
+                ZStack {
+                    Circle()
+                        .fill(Color.white.opacity(glow ? 0.80 : 0.48))
+                        .frame(width: glow ? 122 : 104, height: glow ? 122 : 104)
+                        .blur(radius: 16)
+
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 24, weight: .medium))
+                        .foregroundStyle(Color(red: 0.88, green: 0.64, blue: 0.24))
+                        .offset(x: 52, y: -42)
+                        .opacity(glow ? 1 : 0.45)
+
+                    Image(systemName: "leaf.fill")
+                        .font(.system(size: 30, weight: .semibold))
+                        .foregroundStyle(GrowColors.primary)
+                        .scaleEffect(glow ? 1.12 : 0.92)
+                }
+                .frame(height: 126)
+
+                Text(L10n.key("map.updated.previewCaption"))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(GrowColors.text.opacity(0.76))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 22)
+            }
+        }
+    }
+}
+
+private struct SkillMapUpdatedView_Previews: PreviewProvider {
+    static var previews: some View {
+        GrowPreviewHost { path in
+            SkillMapUpdatedView(path: path)
+        }
+        .previewDisplayName("World Updated")
     }
 }

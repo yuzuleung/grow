@@ -24,11 +24,11 @@ struct SkillGrowthBranch: View {
         HStack(alignment: .center, spacing: 14) {
             ZStack {
                 Circle()
-                    .fill(color.opacity(0.16))
-                    .frame(width: 34, height: 34)
+                    .fill(color.opacity(0.13))
+                    .frame(width: 32, height: 32)
                 Circle()
                     .fill(color.opacity(0.86))
-                    .frame(width: 12, height: 12)
+                    .frame(width: 10, height: 10)
             }
             Text(L10n.key("skill.detail.seed"))
                 .font(.system(size: 14, weight: .semibold))
@@ -49,16 +49,16 @@ private struct BranchEvidenceRow: View {
         HStack(alignment: .top, spacing: 0) {
             VStack(spacing: 0) {
                 Rectangle()
-                    .fill(color.opacity(0.32))
-                    .frame(width: 2, height: 18)
+                    .fill(color.opacity(0.24))
+                    .frame(width: 1.5, height: 18)
                 Circle()
-                    .fill(color.opacity(0.92))
-                    .frame(width: 13, height: 13)
-                    .shadow(color: color.opacity(0.42), radius: 10)
+                    .fill(color.opacity(0.82))
+                    .frame(width: 11, height: 11)
+                    .shadow(color: color.opacity(0.26), radius: 8)
                 if !isLast {
                     Rectangle()
-                        .fill(color.opacity(0.32))
-                        .frame(width: 2, height: 82)
+                        .fill(color.opacity(0.22))
+                        .frame(width: 1.5, height: 78)
                 }
             }
             .frame(width: 48)
@@ -66,13 +66,13 @@ private struct BranchEvidenceRow: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     Text(record.date.monthDayText)
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(color)
                     SoftChip(titleKey: record.category.rawValue, isSelected: true, color: color)
                 }
 
                 Text(L10n.key(record.title))
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(GrowColors.text)
 
                 Text(L10n.key(record.note))
@@ -81,11 +81,7 @@ private struct BranchEvidenceRow: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(14)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(Color.white.opacity(0.065))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(color.opacity(0.18), lineWidth: 1))
-            )
+            .growCard(radius: GrowMetrics.compactCardRadius, opacity: 0.70, stroke: color.opacity(0.14), shadowOpacity: 0.035)
             .padding(.leading, bendsRight ? 8 : 0)
             .padding(.trailing, bendsRight ? 0 : 8)
             .padding(.bottom, 18)

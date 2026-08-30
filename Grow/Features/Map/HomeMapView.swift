@@ -1,128 +1,276 @@
 import SwiftUI
+import UIKit
 
 struct HomeMapView: View {
-    @EnvironmentObject private var appState: GrowAppState
+    @Binding var selectedTab: GrowTab
     @Binding var path: [GrowRoute]
-    @State private var goalLensActive = false
-
-    private let goalLensIDs: Set<String> = ["domain-product", "domain-ai", "domain-design", "product-management", "research", "ai-product-design", "prompt-design", "ux-design", "visual-prototyping"]
 
     var body: some View {
-        ZStack {
-            GrowBackground()
+        GeometryReader { proxy in
+            let size = CGSize(width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.height)
 
-            VStack(alignment: .leading, spacing: 18) {
-                header
+            ZStack {
+                BundlePNGImage(name: "growth_home_sea_bg")
+                    .scaledToFill()
+                    .frame(width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.height)
+                    .position(x: size.width / 2, y: size.height / 2)
+                    .clipped()
+                    .ignoresSafeArea(.all)
 
-                SkillMapView(skills: appState.visibleMapSkills, highlightedIDs: goalLensActive ? goalLensIDs : []) { node in
-                    path.append(.detail(node.id))
+                SeaRoutePath()
+                    .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 8]))
+                    .foregroundStyle(Color.white.opacity(0.78))
+                    .frame(width: size.width, height: size.height)
+
+                island(
+                    image: "growth_island_mind",
+                    title: "home.island.mind",
+                    level: 12,
+                    domainID: "domain-mind",
+                    imageWidth: size.width * 0.40,
+                    labelWidth: size.width * 0.20,
+                    imagePosition: CGPoint(x: size.width * 0.28, y: size.height * 0.245),
+                    labelPosition: CGPoint(x: size.width * 0.39, y: size.height * 0.320)
+                )
+
+                island(
+                    image: "growth_island_health",
+                    title: "home.island.health",
+                    level: 8,
+                    domainID: "domain-health",
+                    imageWidth: size.width * 0.34,
+                    labelWidth: size.width * 0.23,
+                    imagePosition: CGPoint(x: size.width * 0.75, y: size.height * 0.285),
+                    labelPosition: CGPoint(x: size.width * 0.70, y: size.height * 0.370)
+                )
+
+                island(
+                    image: "growth_island_career",
+                    title: "home.island.career",
+                    level: 10,
+                    domainID: "domain-projects",
+                    imageWidth: size.width * 0.42,
+                    labelWidth: size.width * 0.23,
+                    imagePosition: CGPoint(x: size.width * 0.30, y: size.height * 0.475),
+                    labelPosition: CGPoint(x: size.width * 0.34, y: size.height * 0.565)
+                )
+
+                island(
+                    image: "growth_island_photography",
+                    title: "home.island.photography",
+                    level: 7,
+                    domainID: "domain-photography",
+                    imageWidth: size.width * 0.36,
+                    labelWidth: size.width * 0.29,
+                    imagePosition: CGPoint(x: size.width * 0.73, y: size.height * 0.545),
+                    labelPosition: CGPoint(x: size.width * 0.73, y: size.height * 0.640)
+                )
+
+                island(
+                    image: "growth_island_creativity",
+                    title: "home.island.creativity",
+                    level: 6,
+                    domainID: "domain-design",
+                    imageWidth: size.width * 0.38,
+                    labelWidth: size.width * 0.25,
+                    imagePosition: CGPoint(x: size.width * 0.42, y: size.height * 0.690),
+                    labelPosition: CGPoint(x: size.width * 0.46, y: size.height * 0.765)
+                )
+
+                Button {
+                    selectedTab = .me
+                } label: {
+                    BundlePNGImage(name: "growth_mascot_cat")
+                        .scaledToFit()
+                        .frame(width: size.width * 0.22)
                 }
-                .frame(maxHeight: .infinity)
-                .padding(.horizontal, -8)
+                .buttonStyle(.plain)
+                .position(x: size.width * 0.80, y: size.height * 0.855)
 
-                VStack(spacing: 12) {
-                    GrowButton(titleKey: "growth.add", icon: "plus") {
-                        path.append(.addGrowth)
-                    }
-
-                    Button {
-                        path.append(.growthOverTime)
-                    } label: {
-                        HStack {
-                            Image(systemName: "clock.arrow.circlepath")
-                            Text(L10n.key("growth.history"))
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                        }
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(GrowColors.text)
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 14)
-                        .background(Capsule().fill(Color.white.opacity(0.07)))
-                    }
-                    .buttonStyle(.plain)
-                }
+                CatSpeechBubble()
+                    .frame(width: size.width * 0.56)
+                    .position(x: size.width * 0.34, y: size.height * 0.870)
+                    .opacity(0.88)
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 18)
-            .padding(.bottom, 18)
+            .frame(width: size.width, height: size.height)
+            .ignoresSafeArea(.all)
         }
         .navigationBarBackButtonHidden(true)
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(L10n.key("app.name"))
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(GrowColors.primary)
-                    Text(L10n.format("home.greeting", "Yuzu"))
-                        .font(.system(size: 34, weight: .bold))
-                        .foregroundStyle(GrowColors.text)
-                }
-                Spacer()
-                Button {
-                    path.append(.editGrowthMap)
-                } label: {
-                    Image(systemName: "slider.horizontal.3")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(GrowColors.text)
-                        .frame(width: 42, height: 42)
-                        .background(Circle().fill(Color.white.opacity(0.08)))
-                }
-                .buttonStyle(.plain)
+    private func island(
+        image: String,
+        title: String,
+        level: Int,
+        domainID: String,
+        imageWidth: CGFloat,
+        labelWidth: CGFloat,
+        imagePosition: CGPoint,
+        labelPosition: CGPoint
+    ) -> some View {
+        ZStack {
+            Button {
+                path.append(.island(domainID))
+            } label: {
+                BundlePNGImage(name: image)
+                    .scaledToFit()
+                    .frame(width: imageWidth)
             }
-            Text(L10n.key("home.subtitle"))
-                .font(.system(size: 16))
-                .foregroundStyle(GrowColors.secondaryText)
+            .buttonStyle(.plain)
+            .position(imagePosition)
 
             Button {
-                withAnimation(.easeInOut(duration: 0.25)) {
-                    goalLensActive.toggle()
-                }
+                path.append(.island(domainID))
             } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "scope")
-                    Text(L10n.key("goal.aiProductManager"))
-                    if goalLensActive {
-                        Image(systemName: "checkmark")
-                    }
-                }
+                IslandLabel(titleKey: title, level: level)
+                    .frame(width: labelWidth)
             }
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(goalLensActive ? GrowColors.primary : GrowColors.secondaryText)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(Capsule().fill(Color.white.opacity(goalLensActive ? 0.10 : 0.06)))
             .buttonStyle(.plain)
+            .position(labelPosition)
         }
     }
 }
 
-#Preview("Home Skill Map") {
-    GrowPreviewHost { path in
-        HomeMapView(path: path)
+private struct HomeTopBar: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Circle()
+                .fill(Color.white.opacity(0.92))
+                .frame(width: 44, height: 44)
+                .overlay(
+                    Image(systemName: "person.crop.circle.fill")
+                        .font(.system(size: 28))
+                        .foregroundStyle(GrowColors.primary.opacity(0.86))
+                )
+
+            HStack(spacing: 6) {
+                Text(L10n.key("home.top.world"))
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(GrowColors.text)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(GrowColors.secondaryText)
+            }
+
+            Spacer()
+
+            HStack(spacing: 8) {
+                Image(systemName: "leaf")
+                    .foregroundStyle(GrowColors.primary)
+                Image(systemName: "leaf.fill")
+                    .font(.system(size: 13))
+                    .foregroundStyle(GrowColors.primary)
+                Text("220")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(GrowColors.text.opacity(0.80))
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+            .background(Capsule().fill(Color.white.opacity(0.90)))
+            .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 4)
+        }
     }
 }
 
-#Preview("Home - Japanese") {
-    GrowPreviewHost { path in
-        HomeMapView(path: path)
+private struct IslandLabel: View {
+    let titleKey: String
+    let level: Int
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(L10n.key(titleKey))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(GrowColors.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+            Text(L10n.format("home.island.level", level))
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(GrowColors.secondaryText)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color.white.opacity(0.84))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.62), lineWidth: 1))
+                .shadow(color: Color.black.opacity(0.055), radius: 9, x: 0, y: 4)
+        )
     }
-    .environment(\.locale, Locale(identifier: "ja"))
 }
 
-#Preview("Home - Chinese") {
-    GrowPreviewHost { path in
-        HomeMapView(path: path)
+private struct CatSpeechBubble: View {
+    var body: some View {
+        Text(L10n.format("home.cat.welcome", "Yuzu"))
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(GrowColors.text.opacity(0.82))
+            .lineLimit(2)
+            .minimumScaleFactor(0.82)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 13)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Color.white.opacity(0.66))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.52), lineWidth: 1))
+                    .shadow(color: Color.black.opacity(0.045), radius: 10, x: 0, y: 5)
+            )
     }
-    .environment(\.locale, Locale(identifier: "zh-Hans"))
 }
 
-#Preview("Home - English") {
-    GrowPreviewHost { path in
-        HomeMapView(path: path)
+private struct SeaRoutePath: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.width * 0.47, y: rect.height * 0.26))
+        path.addCurve(
+            to: CGPoint(x: rect.width * 0.62, y: rect.height * 0.43),
+            control1: CGPoint(x: rect.width * 0.59, y: rect.height * 0.29),
+            control2: CGPoint(x: rect.width * 0.65, y: rect.height * 0.34)
+        )
+        path.addCurve(
+            to: CGPoint(x: rect.width * 0.47, y: rect.height * 0.58),
+            control1: CGPoint(x: rect.width * 0.58, y: rect.height * 0.51),
+            control2: CGPoint(x: rect.width * 0.45, y: rect.height * 0.50)
+        )
+        path.addCurve(
+            to: CGPoint(x: rect.width * 0.56, y: rect.height * 0.74),
+            control1: CGPoint(x: rect.width * 0.50, y: rect.height * 0.66),
+            control2: CGPoint(x: rect.width * 0.66, y: rect.height * 0.66)
+        )
+        return path
     }
-    .environment(\.locale, Locale(identifier: "en"))
+}
+
+struct BundlePNGImage: View {
+    let name: String
+
+    var body: some View {
+        if let image {
+            Image(uiImage: image)
+                .resizable()
+        } else {
+            Color.clear
+        }
+    }
+
+    private var image: UIImage? {
+        if let url = Bundle.main.url(forResource: name, withExtension: "png") {
+            return UIImage(contentsOfFile: url.path)
+        }
+        if let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Images") {
+            return UIImage(contentsOfFile: url.path)
+        }
+        return nil
+    }
+}
+
+private struct HomeMapView_Previews: PreviewProvider {
+    static var previews: some View {
+        GrowPreviewHost { path in
+            HomeMapView(selectedTab: .constant(.home), path: path)
+        }
+        .environment(\.locale, Locale(identifier: "ja"))
+        .previewDisplayName("Home - Reference")
+    }
 }
