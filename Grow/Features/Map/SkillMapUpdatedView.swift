@@ -4,6 +4,8 @@ struct SkillMapUpdatedView: View {
     @EnvironmentObject private var appState: GrowAppState
     @Binding var path: [GrowRoute]
     @State private var glow = false
+    @State private var branchProgress: CGFloat = 0
+    @State private var newNodeVisible = false
 
     var body: some View {
         ZStack {
@@ -14,13 +16,13 @@ struct SkillMapUpdatedView: View {
 
                 VStack(spacing: 10) {
                     Text(L10n.key("map.updated.growthPlantedTitle"))
-                        .font(.system(size: 29, weight: .semibold, design: .serif))
+                        .font(.system(size: 29, weight: .semibold, design: .rounded))
                         .foregroundStyle(GrowColors.text)
                         .multilineTextAlignment(.center)
 
                     SimpleAddedPath()
 
-                    Text(L10n.key("map.updated.growthPlantedSubtitle"))
+                    Text("あなたの写真の島が、少し豊かになりました。")
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(GrowColors.secondaryText)
                         .multilineTextAlignment(.center)
@@ -28,7 +30,7 @@ struct SkillMapUpdatedView: View {
                 }
                 .padding(.horizontal, 24)
 
-                WorldUpdatePreview(glow: glow)
+                WorldUpdatePreview(glow: glow, branchProgress: branchProgress, newNodeVisible: newNodeVisible)
                     .frame(height: 320)
                     .padding(.horizontal, GrowMetrics.pagePadding)
 
@@ -57,8 +59,16 @@ struct SkillMapUpdatedView: View {
         }
         .navigationBarBackButtonHidden(true)
         .onAppear {
+            branchProgress = 0
+            newNodeVisible = false
             withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) {
                 glow = true
+            }
+            withAnimation(.easeOut(duration: 0.85).delay(0.25)) {
+                branchProgress = 1
+            }
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.72).delay(0.95)) {
+                newNodeVisible = true
             }
         }
     }
@@ -67,15 +77,15 @@ struct SkillMapUpdatedView: View {
 private struct SimpleAddedPath: View {
     var body: some View {
         VStack(spacing: 7) {
-            Text(L10n.key("skill.backendDevelopment"))
+            Text("写真")
             Text("↓")
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(GrowColors.primary.opacity(0.70))
-            Text(L10n.key("skill.springBoot"))
+            Text("夜景撮影")
             Text("↓")
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(GrowColors.primary.opacity(0.70))
-            Text(L10n.key("skill.apiDesign"))
+            Text("ライティング練習")
         }
         .font(.system(size: 16, weight: .semibold))
         .foregroundStyle(GrowColors.text)
@@ -91,6 +101,8 @@ private struct SimpleAddedPath: View {
 
 private struct WorldUpdatePreview: View {
     let glow: Bool
+    let branchProgress: CGFloat
+    let newNodeVisible: Bool
 
     var body: some View {
         ZStack {
@@ -122,16 +134,51 @@ private struct WorldUpdatePreview: View {
                         .font(.system(size: 30, weight: .semibold))
                         .foregroundStyle(GrowColors.primary)
                         .scaleEffect(glow ? 1.12 : 0.92)
+
+                    GrowthBranchSprout(progress: branchProgress)
+                        .stroke(GrowColors.primary.opacity(0.72), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .frame(width: 118, height: 72)
+                        .offset(y: 32)
+
+                    Image(systemName: "circle.fill")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(GrowColors.primary)
+                        .scaleEffect(newNodeVisible ? 1 : 0.7)
+                        .opacity(newNodeVisible ? 1 : 0)
+                        .shadow(color: GrowColors.primary.opacity(newNodeVisible ? 0.38 : 0), radius: 14, x: 0, y: 0)
+                        .offset(x: 46, y: 56)
                 }
                 .frame(height: 126)
 
-                Text(L10n.key("map.updated.previewCaption"))
+                Text("写真の島に、新しいライティング練習が育ちました。")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(GrowColors.text.opacity(0.76))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 22)
             }
         }
+    }
+}
+
+private struct GrowthBranchSprout: Shape {
+    var progress: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let endX = rect.midX + rect.width * 0.38 * progress
+        let endY = rect.midY + rect.height * 0.34 * progress
+        path.move(to: CGPoint(x: rect.midX, y: rect.midY))
+        path.addCurve(
+            to: CGPoint(x: endX, y: endY),
+            control1: CGPoint(x: rect.midX + rect.width * 0.18 * progress, y: rect.midY),
+            control2: CGPoint(x: rect.midX + rect.width * 0.20 * progress, y: rect.midY + rect.height * 0.34 * progress)
+        )
+        return path
     }
 }
 

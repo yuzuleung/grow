@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct GrowthOverTimeView: View {
+    @EnvironmentObject private var appState: GrowAppState
     @State private var selectedMonth = 2
     private let months = [
         ReviewMonth(titleKey: "month.june", fallbackTitle: "6月"),
@@ -16,11 +17,12 @@ struct GrowthOverTimeView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     header
                     monthPicker
-                    MonthlySummaryCard()
-                    AIInsightReviewCard()
+                    WorldBeforeAfterCard()
+                    GrowingBranchesCard()
+                    MonthlySummaryCard(focusDomainIDs: appState.focusDomainIDs)
                     GrowthTimelineCard()
                     SkillGrowthCards()
-                    WorldBeforeAfterCard()
+                    AIInsightReviewCard()
                     MilestoneCards()
                 }
                 .padding(.horizontal, GrowMetrics.pagePadding)
@@ -34,11 +36,11 @@ struct GrowthOverTimeView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(reviewText("growthHistory.title", fallback: "成长回看"))
-                .font(.system(size: 31, weight: .semibold, design: .serif))
+            Text(reviewText("growthHistory.title", fallback: "成長の振り返り"))
+                .font(.system(size: 31, weight: .semibold, design: .rounded))
                 .foregroundStyle(GrowColors.text)
 
-            Text(reviewText("growth.review.question", fallback: "看看这个月，我的世界长出了什么。"))
+            Text(reviewText("growth.review.question", fallback: "今月、自分の世界に何が育ったのかを見てみましょう。"))
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(GrowColors.secondaryText)
         }
@@ -56,24 +58,31 @@ struct GrowthOverTimeView: View {
 }
 
 private struct MonthlySummaryCard: View {
-    private let rows = [
-        ("3", "条新的成长记录", "leaf.fill", GrowColors.primary),
-        ("2", "个技能有明显进展", "chart.line.uptrend.xyaxis", GrowColors.seaBlue),
-        ("1", "个新技能出现", "sparkle", Color(red: 0.76, green: 0.55, blue: 0.20))
-    ]
+    let focusDomainIDs: Set<String>
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            ReviewSectionTitle(title: "8月", subtitle: "本月成长摘要", icon: "calendar", tint: GrowColors.primary)
+            ReviewSectionTitle(title: "今月の変化", subtitle: "成長サマリー", icon: "leaf.fill", tint: GrowColors.primary)
 
-            HStack(spacing: 10) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { item in
-                    SummaryCountTile(count: item.element.0, title: item.element.1, icon: item.element.2, tint: item.element.3)
-                }
-            }
+            Text(summaryText)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(GrowColors.text)
+                .lineSpacing(5)
+
+            Text("詳しく見ると、新しい成長記録が3件、より明確になった方向が2つ、新しい分岐が1つあります。")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(GrowColors.secondaryText)
+                .lineSpacing(4)
         }
         .padding(18)
         .growCard(opacity: 0.78, stroke: GrowColors.lineBlue, shadowOpacity: 0.045)
+    }
+
+    private var summaryText: String {
+        if focusDomainIDs.contains("domain-photography") || focusDomainIDs.contains("domain-health") {
+            return "今月は、注目している写真と健康の両方に新しい痕跡が残りました。写真の分岐はより具体的になり、ランニングも継続した記録が出てきました。"
+        }
+        return "今月、あなたの地図にはいくつか新しい方向が育ちました。写真とAIの分岐がより豊かになり、実際のプロジェクトでの記録も増えています。"
     }
 }
 
@@ -92,7 +101,7 @@ private struct SummaryCountTile: View {
                 .background(Circle().fill(tint.opacity(0.13)))
 
             Text(count)
-                .font(.system(size: 24, weight: .semibold, design: .serif))
+                .font(.system(size: 24, weight: .semibold, design: .rounded))
                 .foregroundStyle(GrowColors.text)
 
             Text(title)
@@ -114,9 +123,9 @@ private struct SummaryCountTile: View {
 private struct AIInsightReviewCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            ReviewSectionTitle(title: "AI 洞察", subtitle: "基于最近 6 周的记录", icon: "sparkles", tint: GrowColors.seaBlue)
+            ReviewSectionTitle(title: "AIインサイト", subtitle: "直近6週間の記録をもとに", icon: "sparkles", tint: GrowColors.seaBlue)
 
-            Text("最近 6 周，摄影和后端开发是成长最明显的两个方向。\n摄影中的「布光」增长最快，后端开发也开始形成新的分支。")
+            Text("直近6週間では、写真とバックエンド開発がもっとも成長の見える方向です。\n写真の中では「ライティング」が一番伸びており、バックエンド開発にも新しい分岐が生まれ始めています。")
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(GrowColors.text)
                 .lineSpacing(5)
@@ -126,19 +135,59 @@ private struct AIInsightReviewCard: View {
     }
 }
 
+private struct GrowingBranchesCard: View {
+    private let branches = [
+        ("写真", "フィルム写真", "露出", GrowColors.seaBlue),
+        ("AI", "AIプロダクトデザイン", "LLM評価", Color(red: 0.56, green: 0.50, blue: 0.82)),
+        ("フィットネス", "ランニング", "ペース", GrowColors.primary)
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ReviewSectionTitle(title: "今月育ったもの", subtitle: "いくつかの方向が見えやすくなりました", icon: "leaf.arrow.circlepath", tint: GrowColors.primary)
+
+            VStack(spacing: 6) {
+                ForEach(Array(branches.enumerated()), id: \.offset) { item in
+                    HStack(spacing: 9) {
+                        Image(systemName: "leaf.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(item.element.3)
+                            .frame(width: 26, height: 26)
+                            .background(Circle().fill(item.element.3.opacity(0.13)))
+                        Text("\(item.element.0) → \(item.element.1) → \(item.element.2)")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(GrowColors.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.62)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 9)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(Color.white.opacity(0.62))
+                    )
+                }
+            }
+        }
+        .padding(16)
+        .growCard(opacity: 0.76, stroke: GrowColors.lineBlue, shadowOpacity: 0.04)
+    }
+}
+
 private struct GrowthTimelineCard: View {
     private let events = [
-        TimelineEvent(date: "8/22", icon: "moon.stars.fill", title: "新增成长记录：夜景摄影练习", tag: "摄影", badge: "Record", tint: GrowColors.seaBlue),
-        TimelineEvent(date: "8/22", icon: "plus.forwardslash.minus", title: "摄影 +12 XP", tag: "摄影", badge: "+12 XP", tint: GrowColors.primary),
-        TimelineEvent(date: "8/18", icon: "arrow.up.circle.fill", title: "布光升级到 Lv.2", tag: "布光", badge: "Level Up", tint: Color(red: 0.78, green: 0.58, blue: 0.24)),
-        TimelineEvent(date: "8/15", icon: "photo.on.rectangle", title: "新增证据：上传 2 张照片", tag: "Evidence", badge: "2 Photos", tint: GrowColors.seaBlue),
-        TimelineEvent(date: "8/10", icon: "leaf.circle.fill", title: "解锁新子技能：构图", tag: "构图", badge: "Unlock", tint: GrowColors.primary),
-        TimelineEvent(date: "8/03", icon: "server.rack", title: "新增技能：后端开发", tag: "后端开发", badge: "New Skill", tint: GrowColors.seaBlue)
+        TimelineEvent(date: "8/22", icon: "moon.stars.fill", title: "成長記録を追加：夜景撮影の練習", tag: "写真", badge: "記録", tint: GrowColors.seaBlue),
+        TimelineEvent(date: "8/22", icon: "leaf.circle.fill", title: "写真の分岐に実践記録が1件増えました", tag: "写真", badge: "証拠", tint: GrowColors.primary),
+        TimelineEvent(date: "8/18", icon: "arrow.up.circle.fill", title: "ライティングが学習記録から実践記録へ進みました", tag: "ライティング", badge: "段階の変化", tint: Color(red: 0.78, green: 0.58, blue: 0.24)),
+        TimelineEvent(date: "8/15", icon: "photo.on.rectangle", title: "証拠を追加：写真を2枚アップロード", tag: "証拠", badge: "写真2枚", tint: GrowColors.seaBlue),
+        TimelineEvent(date: "8/10", icon: "leaf.circle.fill", title: "新しいサブスキルを解放：構図", tag: "構図", badge: "解放", tint: GrowColors.primary),
+        TimelineEvent(date: "8/03", icon: "server.rack", title: "新しいスキルを追加：バックエンド開発", tag: "バックエンド開発", badge: "新スキル", tint: GrowColors.seaBlue)
     ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
-            ReviewSectionTitle(title: "成长时间线", subtitle: "这个月世界发生的变化", icon: "clock.arrow.circlepath", tint: GrowColors.seaBlue)
+            ReviewSectionTitle(title: "成長タイムライン", subtitle: "今月、世界に起きた変化", icon: "clock.arrow.circlepath", tint: GrowColors.seaBlue)
 
             VStack(spacing: 0) {
                 ForEach(Array(events.enumerated()), id: \.element.id) { item in
@@ -208,14 +257,14 @@ private struct TimelineEventRow: View {
 
 private struct SkillGrowthCards: View {
     private let items = [
-        SkillGrowthItem(title: "摄影", before: "68%", after: "75%", icon: "camera.aperture", tint: GrowColors.seaBlue),
-        SkillGrowthItem(title: "布光", before: "Lv.1", after: "Lv.2", icon: "lightbulb", tint: Color(red: 0.78, green: 0.58, blue: 0.24)),
-        SkillGrowthItem(title: "后端开发", before: "新技能", after: "growing", icon: "server.rack", tint: GrowColors.primary)
+        SkillGrowthItem(title: "写真", before: "学習記録", after: "実践記録が増加", icon: "camera.aperture", tint: GrowColors.seaBlue),
+        SkillGrowthItem(title: "ライティング", before: "学習中", after: "実践中", icon: "lightbulb", tint: Color(red: 0.78, green: 0.58, blue: 0.24)),
+        SkillGrowthItem(title: "バックエンド開発", before: "新しい方向", after: "育ち始めた", icon: "server.rack", tint: GrowColors.primary)
     ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ReviewSectionTitle(title: "技能生长", subtitle: "几个方向开始变清晰", icon: "leaf.arrow.circlepath", tint: GrowColors.primary)
+            ReviewSectionTitle(title: "スキルの成長", subtitle: "いくつかの方向が見えやすくなりました", icon: "leaf.arrow.circlepath", tint: GrowColors.primary)
 
             HStack(spacing: 10) {
                 ForEach(items) { item in
@@ -238,7 +287,7 @@ private struct SkillGrowthTile: View {
                 .background(Circle().fill(item.tint.opacity(0.13)))
 
             Text(item.title)
-                .font(.system(size: 15, weight: .semibold, design: .serif))
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .foregroundStyle(GrowColors.text)
 
             HStack(spacing: 5) {
@@ -263,14 +312,14 @@ private struct SkillGrowthTile: View {
 private struct WorldBeforeAfterCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ReviewSectionTitle(title: "世界前后对比", subtitle: "一眼看见世界真的长大了", icon: "map", tint: GrowColors.seaBlue)
+            ReviewSectionTitle(title: "8月、あなたの世界にはこんな変化がありました", subtitle: "7月 → 8月", icon: "map", tint: GrowColors.seaBlue)
 
             HStack(spacing: 10) {
-                WorldSnapshot(title: "Before", subtitle: "较少岛屿", style: .before)
+                WorldSnapshot(title: "前", subtitle: "島は少なめ", style: .before)
                 Image(systemName: "arrow.right")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(GrowColors.secondaryText.opacity(0.7))
-                WorldSnapshot(title: "After", subtitle: "新分支出现", style: .after)
+                WorldSnapshot(title: "後", subtitle: "新しい分岐が出現", style: .after)
             }
         }
         .padding(18)
@@ -345,14 +394,14 @@ private struct WorldSnapshot: View {
 
 private struct MilestoneCards: View {
     private let items = [
-        MilestoneItem(title: "摄影达到 Lv.3", icon: "camera.fill", tint: GrowColors.seaBlue),
-        MilestoneItem(title: "解锁新技能：后端开发", icon: "server.rack", tint: GrowColors.primary),
-        MilestoneItem(title: "第一次添加 Evidence", icon: "photo.circle.fill", tint: Color(red: 0.78, green: 0.58, blue: 0.24))
+        MilestoneItem(title: "写真に継続記録が残りました", icon: "camera.fill", tint: GrowColors.seaBlue),
+        MilestoneItem(title: "新しいスキルを解放：バックエンド開発", icon: "server.rack", tint: GrowColors.primary),
+        MilestoneItem(title: "初めて証拠を追加しました", icon: "photo.circle.fill", tint: Color(red: 0.78, green: 0.58, blue: 0.24))
     ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ReviewSectionTitle(title: "小里程碑", subtitle: "这个月值得记住的变化", icon: "flag.fill", tint: GrowColors.primary)
+            ReviewSectionTitle(title: "小さなマイルストーン", subtitle: "今月覚えておきたい変化", icon: "flag.fill", tint: GrowColors.primary)
 
             HStack(spacing: 10) {
                 ForEach(items) { item in
@@ -393,7 +442,7 @@ private struct ReviewSectionTitle: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 19, weight: .semibold, design: .serif))
+                    .font(.system(size: 19, weight: .semibold, design: .rounded))
                     .foregroundStyle(GrowColors.text)
                 Text(subtitle)
                     .font(.system(size: 12, weight: .medium))

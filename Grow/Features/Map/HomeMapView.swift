@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct HomeMapView: View {
+    @EnvironmentObject private var appState: GrowAppState
     @Binding var selectedTab: GrowTab
     @Binding var path: [GrowRoute]
 
@@ -90,7 +91,7 @@ struct HomeMapView: View {
                 CatSpeechBubble()
                     .frame(width: size.width * 0.56)
                     .position(x: size.width * 0.34, y: size.height * 0.870)
-                    .opacity(0.88)
+                    .opacity(0.72)
             }
             .frame(width: size.width, height: size.height)
             .ignoresSafeArea(.all)
@@ -115,6 +116,8 @@ struct HomeMapView: View {
                 BundlePNGImage(name: image)
                     .scaledToFit()
                     .frame(width: imageWidth)
+                    .shadow(color: isFocused(domainID) ? GrowColors.primary.opacity(0.24) : Color.clear, radius: 18, x: 0, y: 0)
+                    .scaleEffect(isFocused(domainID) ? 1.035 : 1.0)
             }
             .buttonStyle(.plain)
             .position(imagePosition)
@@ -124,10 +127,24 @@ struct HomeMapView: View {
             } label: {
                 IslandLabel(titleKey: title, level: level)
                     .frame(width: labelWidth)
+                    .overlay(alignment: .topTrailing) {
+                        if isFocused(domainID) {
+                            Image(systemName: "leaf.fill")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(GrowColors.primary)
+                                .padding(5)
+                                .background(Circle().fill(Color.white.opacity(0.86)))
+                                .offset(x: 7, y: -7)
+                        }
+                    }
             }
             .buttonStyle(.plain)
             .position(labelPosition)
         }
+    }
+
+    private func isFocused(_ domainID: String) -> Bool {
+        appState.focusDomainIDs.contains(domainID)
     }
 }
 
@@ -183,7 +200,7 @@ private struct IslandLabel: View {
                 .foregroundStyle(GrowColors.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
-            Text(L10n.format("home.island.level", level))
+            Text("成長 Lv.\(level)")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(GrowColors.secondaryText)
                 .lineLimit(1)

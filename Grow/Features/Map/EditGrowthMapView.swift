@@ -27,10 +27,10 @@ struct EditGrowthMapView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("编辑成长地图")
-                .font(.system(size: 31, weight: .semibold, design: .serif))
+            Text("成長マップを編集")
+                .font(.system(size: 31, weight: .semibold, design: .rounded))
                 .foregroundStyle(GrowColors.text)
-            Text("管理领域、技能、归属关系和首页优先显示方式。")
+            Text("領域、スキル、所属関係、ホームでの優先表示を管理します。")
                 .font(.system(size: 16))
                 .foregroundStyle(GrowColors.secondaryText)
         }

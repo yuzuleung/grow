@@ -7,6 +7,7 @@ final class GrowAppState: ObservableObject {
     @Published var selectedExtractionIDs: Set<String> = Set(MockGrowthData.extractedSkills.map(\.id))
     @Published var didApplyTodayGrowth = false
     @Published var world: GrowthWorld = MockGrowthData.initialWorld
+    @Published var focusDomainIDs: Set<String> = ["domain-photography", "domain-health", "domain-projects"]
 
     var extractedSkills: [SkillNode] {
         MockGrowthData.extractedSkills

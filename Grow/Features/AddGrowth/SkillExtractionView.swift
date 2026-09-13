@@ -17,8 +17,8 @@ struct SkillExtractionView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 16) {
                         header
-                        recordedText
                         stepIndicator
+                        recordedText
                         currentStepCard
                     }
                     .padding(.horizontal, GrowMetrics.pagePadding)
@@ -38,7 +38,7 @@ struct SkillExtractionView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L10n.key("skill.extract.gentleTitle"))
-                .font(.system(size: 30, weight: .semibold, design: .serif))
+                .font(.system(size: 30, weight: .semibold, design: .rounded))
                 .foregroundStyle(GrowColors.text)
 
             Text(L10n.key("skill.extract.gentleSubtitle"))
@@ -90,20 +90,50 @@ struct SkillExtractionView: View {
     private var currentStepCard: some View {
         switch step {
         case .recommendation:
-            AIRecommendationStep {
-                withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
-                    step = .duplicate
-                }
-            }
-        case .duplicate:
-            AIDuplicateStep {
+            AIRecommendationStep(structure: recommendedStructure) {
                 withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
                     step = .proposal
                 }
             }
         case .proposal:
-            AINewDomainStep()
+            AINewDomainStep(suggestion: recommendedStructure.newSuggestion)
         }
+    }
+
+    private var recommendedStructure: RecommendedGrowthStructure {
+        if domainID == "domain-photography" || appState.focusDomainIDs.contains("domain-photography") {
+            return RecommendedGrowthStructure(
+                message: "この成長は、まず写真の島に置くのがよさそうです。",
+                rows: [
+                    GrowthStructureRow(title: "写真", level: 0, icon: "camera.fill"),
+                    GrowthStructureRow(title: "夜景撮影", level: 1, icon: "moon.stars.fill"),
+                    GrowthStructureRow(title: "ライティング練習", level: 1, icon: "lightbulb.fill")
+                ],
+                newSuggestion: "新しい方向として「夜景撮影」も見つかりました。一緒に追加しても、今は追加しなくても大丈夫です。"
+            )
+        }
+
+        if appState.focusDomainIDs.contains("domain-health") {
+            return RecommendedGrowthStructure(
+                message: "この成長は、まず健康の島に置くのがよさそうです。",
+                rows: [
+                    GrowthStructureRow(title: "健康", level: 0, icon: "figure.run"),
+                    GrowthStructureRow(title: "ランニング", level: 1, icon: "shoeprints.fill"),
+                    GrowthStructureRow(title: "ペース", level: 1, icon: "speedometer")
+                ],
+                newSuggestion: "新しい方向として「回復」も見つかりました。一緒に追加しても、今は追加しなくても大丈夫です。"
+            )
+        }
+
+        return RecommendedGrowthStructure(
+            message: "この成長は、まずプロジェクトの島に置くのがよさそうです。",
+            rows: [
+                GrowthStructureRow(title: "バックエンド開発", level: 0, icon: "square.stack.3d.up.fill"),
+                GrowthStructureRow(title: "Spring Boot", level: 1, icon: "leaf.fill"),
+                GrowthStructureRow(title: "API設計", level: 1, icon: "point.3.connected.trianglepath.dotted")
+            ],
+            newSuggestion: "新しい方向として「データベース」も見つかりました。一緒に追加しても、今は追加しなくても大丈夫です。"
+        )
     }
 
     private var bottomConfirmButton: some View {
@@ -122,29 +152,28 @@ struct SkillExtractionView: View {
 
 private enum AIConfirmStep: CaseIterable {
     case recommendation
-    case duplicate
     case proposal
 
     var captionKey: String {
         switch self {
         case .recommendation: return "skill.extract.step.recommendation"
-        case .duplicate: return "skill.extract.step.duplicate"
         case .proposal: return "skill.extract.step.proposal"
         }
     }
 }
 
 private struct AIRecommendationStep: View {
+    let structure: RecommendedGrowthStructure
     let onConfirm: () -> Void
 
     var body: some View {
-        AIGentleCard(icon: "sparkles", titleKey: "skill.extract.recommendation.title") {
-            Text(L10n.key("skill.extract.recommendation.body"))
+        AIGentleCard(icon: "sparkles", title: "AIおすすめ分類") {
+            Text(structure.message)
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(GrowColors.text)
                 .lineSpacing(4)
 
-            SimpleGrowthStructure()
+            SimpleGrowthStructure(rows: structure.rows)
                 .padding(.top, 4)
 
             HStack(spacing: 10) {
@@ -159,7 +188,7 @@ private struct AIDuplicateStep: View {
     let onConfirm: () -> Void
 
     var body: some View {
-        AIGentleCard(icon: "square.stack.3d.down.right", titleKey: "skill.extract.duplicateGentle.title") {
+        AIGentleCard(icon: "square.stack.3d.down.right", title: L10n.string("skill.extract.duplicateGentle.title")) {
             Text(L10n.key("skill.extract.duplicateGentle.body"))
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(GrowColors.text)
@@ -174,9 +203,11 @@ private struct AIDuplicateStep: View {
 }
 
 private struct AINewDomainStep: View {
+    let suggestion: String
+
     var body: some View {
-        AIGentleCard(icon: "leaf.circle", titleKey: "skill.extract.newDomainGentle.title") {
-            Text(L10n.key("skill.extract.newDomainGentle.body"))
+        AIGentleCard(icon: "leaf.circle", title: "新しい分岐の候補") {
+            Text(suggestion)
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(GrowColors.text)
                 .lineSpacing(4)
@@ -190,11 +221,13 @@ private struct AINewDomainStep: View {
 }
 
 private struct SimpleGrowthStructure: View {
+    let rows: [GrowthStructureRow]
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            structureRow("skill.backendDevelopment", level: 0, icon: "square.stack.3d.up.fill")
-            structureRow("skill.springBoot", level: 1, icon: "leaf.fill")
-            structureRow("skill.apiDesign", level: 1, icon: "point.3.connected.trianglepath.dotted")
+            ForEach(rows) { row in
+                structureRow(row.title, level: row.level, icon: row.icon)
+            }
         }
         .padding(14)
         .background(
@@ -204,7 +237,7 @@ private struct SimpleGrowthStructure: View {
         )
     }
 
-    private func structureRow(_ titleKey: String, level: Int, icon: String) -> some View {
+    private func structureRow(_ title: String, level: Int, icon: String) -> some View {
         HStack(spacing: 10) {
             Spacer()
                 .frame(width: CGFloat(level) * 22)
@@ -213,7 +246,7 @@ private struct SimpleGrowthStructure: View {
                 .foregroundStyle(GrowColors.seaBlue)
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(Color.white.opacity(0.86)))
-            Text(L10n.key(titleKey))
+            Text(title)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(GrowColors.text)
             Spacer(minLength: 0)
@@ -223,7 +256,7 @@ private struct SimpleGrowthStructure: View {
 
 private struct AIGentleCard<Content: View>: View {
     let icon: String
-    let titleKey: String
+    let title: String
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -235,8 +268,8 @@ private struct AIGentleCard<Content: View>: View {
                     .frame(width: 34, height: 34)
                     .background(Circle().fill(GrowColors.softBlue.opacity(0.72)))
 
-                Text(L10n.key(titleKey))
-                    .font(.system(size: 19, weight: .semibold, design: .serif))
+                Text(title)
+                    .font(.system(size: 19, weight: .semibold, design: .rounded))
                     .foregroundStyle(GrowColors.text)
             }
 
@@ -269,12 +302,25 @@ private func smallChoiceButton(_ titleKey: String, icon: String, isSelected: Boo
     .buttonStyle(.plain)
 }
 
+private struct RecommendedGrowthStructure {
+    let message: String
+    let rows: [GrowthStructureRow]
+    let newSuggestion: String
+}
+
+private struct GrowthStructureRow: Identifiable {
+    let id = UUID()
+    let title: String
+    let level: Int
+    let icon: String
+}
+
 private struct SkillExtractionView_Previews: PreviewProvider {
     static var previews: some View {
         GrowPreviewHost { path in
             SkillExtractionView(
                 path: path,
-                inputText: "今天第一次写了一个 Spring Boot API，也学习了 REST API 的设计。",
+                inputText: "今日は初めて Spring Boot API を書いて、REST API の設計も学びました。",
                 category: .project,
                 domainID: nil
             )

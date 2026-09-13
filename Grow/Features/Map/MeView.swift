@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MeView: View {
+    @EnvironmentObject private var appState: GrowAppState
     @Binding var path: [GrowRoute]
 
     var body: some View {
@@ -34,12 +35,12 @@ struct MeView: View {
 
                 VStack(alignment: .leading, spacing: 7) {
                     Text("Hi, Yuzu")
-                        .font(.system(size: 31, weight: .semibold, design: .serif))
+                        .font(.system(size: 31, weight: .semibold, design: .rounded))
                         .foregroundStyle(GrowColors.text)
-                    Text("这是属于你的成长地图。")
+                    Text("これはあなたの成長マップです。")
                         .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(GrowColors.text.opacity(0.82))
-                    Text("最近，你主要在摄影、项目和健康这些方向继续积累。")
+                    Text("最近は、写真・プロジェクト・健康を中心に積み重ねています。")
                         .font(.system(size: 14))
                         .foregroundStyle(GrowColors.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -47,9 +48,9 @@ struct MeView: View {
             }
 
             HStack(spacing: 8) {
-                summaryChip("6 个成长领域")
-                summaryChip("24 个技能")
-                summaryChip("本月 5 条新记录")
+                summaryChip("6つの成長領域")
+                summaryChip("24個のスキル")
+                summaryChip("今月の新記録 5件")
             }
             .padding(.leading, 2)
         }
@@ -89,14 +90,14 @@ struct MeView: View {
 
     private var growthSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("我的成长")
-                .font(.system(size: 22, weight: .semibold, design: .serif))
+            Text("私の成長")
+                .font(.system(size: 22, weight: .semibold, design: .rounded))
                 .foregroundStyle(GrowColors.text)
 
             VStack(spacing: 12) {
                 primaryGrowthRow(
-                    title: "编辑成长地图",
-                    subtitle: "管理领域、技能和地图的显示方式。",
+                    title: "成長マップを編集",
+                    subtitle: "領域、スキル、マップの表示方法を管理します。",
                     icon: "slider.horizontal.3",
                     tint: GrowColors.seaBlue
                 ) {
@@ -104,8 +105,8 @@ struct MeView: View {
                 }
 
                 primaryGrowthRow(
-                    title: "我的目标",
-                    subtitle: "把不同目标连接到你的成长地图。",
+                    title: "私の目標",
+                    subtitle: "さまざまな目標を成長マップにつなげます。",
                     icon: "scope",
                     tint: GrowColors.primary
                 ) {
@@ -113,8 +114,8 @@ struct MeView: View {
                 }
 
                 primaryGrowthRow(
-                    title: "重点关注",
-                    subtitle: "选择最近最想继续成长的方向。",
+                    title: "重点フォーカス",
+                    subtitle: "最近いちばん伸ばしたい方向を選びます。",
                     icon: "pin.circle",
                     tint: Color(red: 0.55, green: 0.70, blue: 0.50)
                 ) {
@@ -172,28 +173,28 @@ struct MeView: View {
 
     private var settingsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Grow 设置")
-                .font(.system(size: 18, weight: .semibold, design: .serif))
+            Text("Grow設定")
+                .font(.system(size: 18, weight: .semibold, design: .rounded))
                 .foregroundStyle(GrowColors.text.opacity(0.78))
 
             VStack(spacing: 0) {
-                settingRow("成长伙伴", "选择陪你一起成长的伙伴。", "cat") {
+                settingRow("成長パートナー", "一緒に成長を見守るパートナーを選びます。", "cat") {
                     path.append(.meSetting("companion"))
                 }
                 settingDivider
-                settingRow("语言", "中文 / 日本語 / English", "globe") {
+                settingRow("言語", "現在の表示：日本語", "globe") {
                     path.append(.meSetting("language"))
                 }
                 settingDivider
-                settingRow("通知", "调整成长提醒。", "bell") {
+                settingRow("通知", "成長リマインダーを調整します。", "bell") {
                     path.append(.meSetting("notifications"))
                 }
                 settingDivider
-                settingRow("数据与隐私", "管理你的成长记录。", "lock.shield") {
+                settingRow("データとプライバシー", "成長記録を管理します。", "lock.shield") {
                     path.append(.meSetting("privacy"))
                 }
                 settingDivider
-                settingRow("关于 Grow", "Personal Growth World prototype", "info.circle") {
+                settingRow("Growについて", "Personal Growth World prototype", "info.circle") {
                     path.append(.meSetting("about"))
                 }
             }
@@ -251,24 +252,33 @@ struct MeView: View {
 struct GoalsView: View {
     var body: some View {
         ProfileMockPage(
-            title: "我的目标",
-            subtitle: "Goal 是观察成长地图的一层 Lens，不会删除或隐藏其他成长方向。",
+            title: "私の目標",
+            subtitle: "目標は成長マップを見るためのレンズです。他の成長方向を削除したり隠したりはしません。",
             icon: "scope",
             items: [
-                ProfileMockItem(title: "完成毕业制作", detail: "连接：设计、摄影、项目"),
-                ProfileMockItem(title: "提升摄影能力", detail: "连接：摄影、布光、构图"),
-                ProfileMockItem(title: "跑完 10km", detail: "连接：健康、跑步、恢复"),
-                ProfileMockItem(title: "提升英语表达", detail: "连接：英语、表达、展示"),
-                ProfileMockItem(title: "AI Product Manager", detail: "连接：Product、AI、UX、Data、Engineering")
+                ProfileMockItem(title: "卒業制作を完成させる", detail: "接続：デザイン、写真、プロジェクト"),
+                ProfileMockItem(title: "写真スキルを伸ばす", detail: "接続：写真、ライティング、構図"),
+                ProfileMockItem(title: "10kmを走りきる", detail: "接続：健康、ランニング、回復"),
+                ProfileMockItem(title: "英語表現を伸ばす", detail: "接続：英語、表現、発表"),
+                ProfileMockItem(title: "AIプロダクトマネージャー", detail: "接続：Product、AI、UX、Data、Engineering")
             ]
         )
     }
 }
 
 struct FocusAreasView: View {
-    @State private var selected = Set(["摄影", "健康", "项目"])
+    @EnvironmentObject private var appState: GrowAppState
 
-    private let areas = ["摄影", "健康", "项目", "英语", "AI", "设计", "内心", "创作"]
+    private let areas: [(title: String, id: String)] = [
+        ("写真", "domain-photography"),
+        ("健康", "domain-health"),
+        ("プロジェクト", "domain-projects"),
+        ("英語", "domain-english"),
+        ("AI", "domain-ai"),
+        ("デザイン", "domain-design"),
+        ("内面", "domain-mind"),
+        ("創作", "domain-design")
+    ]
 
     var body: some View {
         ZStack {
@@ -276,25 +286,25 @@ struct FocusAreasView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     ProfilePageHeader(
-                        title: "重点关注",
-                        subtitle: "选择最近最想继续成长的方向。它只会调整首页、摘要和 AI 整理的优先级，不会隐藏其他领域。",
+                        title: "重点フォーカス",
+                        subtitle: "最近いちばん伸ばしたい方向を選びます。ホーム、サマリー、AI整理の優先度だけを調整し、他の領域は隠しません。",
                         icon: "pin.circle"
                     )
 
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 12)], spacing: 12) {
-                        ForEach(areas, id: \.self) { area in
-                            let isSelected = selected.contains(area)
+                        ForEach(areas, id: \.title) { area in
+                            let isSelected = appState.focusDomainIDs.contains(area.id)
                             Button {
                                 if isSelected {
-                                    selected.remove(area)
+                                    appState.focusDomainIDs.remove(area.id)
                                 } else {
-                                    selected.insert(area)
+                                    appState.focusDomainIDs.insert(area.id)
                                 }
                             } label: {
                                 HStack(spacing: 8) {
                                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                                         .font(.system(size: 15, weight: .semibold))
-                                    Text(area)
+                                    Text(area.title)
                                         .font(.system(size: 15, weight: .semibold))
                                 }
                                 .foregroundStyle(isSelected ? GrowColors.primary : GrowColors.text.opacity(0.72))
@@ -325,70 +335,137 @@ struct FocusAreasView: View {
 struct MeSettingDetailView: View {
     let kind: String
 
+    @ViewBuilder
     var body: some View {
-        let content = settingContent
-        ProfileMockPage(
-            title: content.title,
-            subtitle: content.subtitle,
-            icon: content.icon,
-            items: content.items
-        )
+        if kind == "language" {
+            LanguageSettingsView()
+        } else {
+            let content = settingContent
+            ProfileMockPage(
+                title: content.title,
+                subtitle: content.subtitle,
+                icon: content.icon,
+                items: content.items
+            )
+        }
     }
 
     private var settingContent: (title: String, subtitle: String, icon: String, items: [ProfileMockItem]) {
         switch kind {
         case "companion":
             return (
-                "成长伙伴",
-                "选择陪你一起成长的伙伴。",
+                "成長パートナー",
+                "一緒に成長を見守るパートナーを選びます。",
                 "cat",
                 [
-                    ProfileMockItem(title: "当前伙伴", detail: "温柔提醒型"),
-                    ProfileMockItem(title: "Coming soon", detail: "之后可以选择不同陪伴风格")
+                    ProfileMockItem(title: "現在のパートナー", detail: "やさしくリマインドするタイプ"),
+                    ProfileMockItem(title: "Coming soon", detail: "今後、別の寄り添い方も選べます")
                 ]
             )
         case "language":
             return (
-                "语言",
-                "三语结构保留：中文、日本語、English。",
+                "言語",
+                "三言語構成を保持：中国語、日本語、英語。",
                 "globe",
                 [
-                    ProfileMockItem(title: "当前显示", detail: "中文"),
-                    ProfileMockItem(title: "日本語", detail: "保留中"),
-                    ProfileMockItem(title: "English", detail: "保留中")
+                    ProfileMockItem(title: "現在の表示", detail: "日本語"),
+                    ProfileMockItem(title: "中国語", detail: "準備中"),
+                    ProfileMockItem(title: "英語", detail: "準備中")
                 ]
             )
         case "notifications":
             return (
                 "通知",
-                "设置轻量成长提醒。",
+                "軽い成長リマインダーを設定します。",
                 "bell",
                 [
-                    ProfileMockItem(title: "每日轻提醒", detail: "Coming soon"),
-                    ProfileMockItem(title: "每月成长回看", detail: "Coming soon")
+                    ProfileMockItem(title: "毎日の軽いリマインダー", detail: "Coming soon"),
+                    ProfileMockItem(title: "毎月の成長振り返り", detail: "Coming soon")
                 ]
             )
         case "privacy":
             return (
-                "数据与隐私",
-                "管理你的成长记录和导出方式。",
+                "データとプライバシー",
+                "成長記録とエクスポート方法を管理します。",
                 "lock.shield",
                 [
-                    ProfileMockItem(title: "本地 prototype 数据", detail: "当前使用 mock data"),
-                    ProfileMockItem(title: "导出成长记录", detail: "Coming soon")
+                    ProfileMockItem(title: "ローカルのプロトタイプデータ", detail: "現在はモックデータを使用中"),
+                    ProfileMockItem(title: "成長記録を書き出す", detail: "Coming soon")
                 ]
             )
         default:
             return (
-                "关于 Grow",
-                "一个用于记录、整理和看见个人成长的 Growth Map prototype。",
+                "Growについて",
+                "個人の成長を記録し、整理し、見えるようにする成長マップのプロトタイプです。",
                 "info.circle",
                 [
                     ProfileMockItem(title: "Grow", detail: "Personal Growth World"),
-                    ProfileMockItem(title: "当前阶段", detail: "iOS prototype")
+                    ProfileMockItem(title: "現在の段階", detail: "iOSプロトタイプ")
                 ]
             )
         }
+    }
+}
+
+private struct LanguageSettingsView: View {
+    var body: some View {
+        ZStack {
+            GrowBackground()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    ProfilePageHeader(
+                        title: "言語",
+                        subtitle: "デモの現在の表示言語を選びます。日本語、英語、中国語はすべて保持されます。",
+                        icon: "globe"
+                    )
+
+                    VStack(spacing: 12) {
+                        ForEach(GrowLanguage.allCases) { language in
+                            languageRow(language)
+                        }
+                    }
+                }
+                .padding(GrowMetrics.pagePadding)
+                .padding(.bottom, 44)
+            }
+        }
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func languageRow(_ language: GrowLanguage) -> some View {
+        let isSelected = language == .japanese
+
+        return HStack(spacing: 14) {
+            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(isSelected ? GrowColors.primary : GrowColors.secondaryText.opacity(0.58))
+                .frame(width: 34, height: 34)
+                .background(Circle().fill((isSelected ? GrowColors.primary : GrowColors.softBlue).opacity(0.12)))
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(language.displayName)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(GrowColors.text)
+                Text(isSelected ? "現在の表示" : "準備中")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(GrowColors.secondaryText)
+            }
+
+            Spacer()
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(isSelected ? Color.white.opacity(0.86) : Color.white.opacity(0.64))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(isSelected ? GrowColors.primary.opacity(0.24) : GrowColors.line, lineWidth: 1)
+        )
+        .shadow(color: GrowColors.shadow.opacity(isSelected ? 0.12 : 0.06), radius: 14, x: 0, y: 8)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -458,7 +535,7 @@ private struct ProfilePageHeader: View {
                 .background(Circle().fill(GrowColors.primary.opacity(0.13)))
 
             Text(title)
-                .font(.system(size: 30, weight: .semibold, design: .serif))
+                .font(.system(size: 30, weight: .semibold, design: .rounded))
                 .foregroundStyle(GrowColors.text)
             Text(subtitle)
                 .font(.system(size: 15))

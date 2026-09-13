@@ -38,7 +38,7 @@ struct SkillDetailView: View {
                         .foregroundStyle(skill.cluster.color.opacity(0.92))
 
                     LocalizedDataText(key: skill.title, isVerbatim: skill.isUserDefined)
-                        .font(.system(size: 30, weight: .semibold, design: .serif))
+                        .font(.system(size: 30, weight: .semibold, design: .rounded))
                         .foregroundStyle(GrowColors.text)
                         .lineLimit(2)
                         .minimumScaleFactor(0.82)
@@ -93,7 +93,7 @@ struct SkillDetailView: View {
     private func growthBranch(_ skill: SkillNode) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(L10n.key("skill.detail.branchTitle"))
-                .font(.system(size: 22, weight: .semibold, design: .serif))
+                .font(.system(size: 22, weight: .semibold, design: .rounded))
                 .foregroundStyle(GrowColors.text)
 
             SkillGrowthBranch(records: appState.records(for: skill.id), color: skill.cluster.color)

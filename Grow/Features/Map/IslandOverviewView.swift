@@ -47,7 +47,7 @@ struct IslandOverviewView: View {
     private func header(_ domain: GrowthDomain) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(verbatim: domain.localizedTitle)
-                .font(.system(size: 36, weight: .semibold, design: .serif))
+                .font(.system(size: 36, weight: .semibold, design: .rounded))
                 .foregroundStyle(GrowColors.text)
 
             Text(verbatim: domain.localizedSubtitle)
@@ -117,11 +117,12 @@ private struct CareerIslandOverviewView: View {
     @Binding var path: [GrowRoute]
     let onBack: () -> Void
     @State private var selectedTab: PhotographyIslandTab = .skillTree
+    @State private var isHeroCollapsed = false
 
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            let heroHeight = size.height * 0.515
+            let heroHeight = isHeroCollapsed ? size.height * 0.245 : size.height * 0.515
             let panelTop = heroHeight - 28
 
             ZStack(alignment: .top) {
@@ -152,6 +153,8 @@ private struct CareerIslandOverviewView: View {
                 heroOverlay(size: size)
             }
             .ignoresSafeArea(edges: .top)
+            .simultaneousGesture(heroCollapseGesture)
+            .animation(.spring(response: 0.34, dampingFraction: 0.86), value: isHeroCollapsed)
         }
     }
 
@@ -187,14 +190,11 @@ private struct CareerIslandOverviewView: View {
 
             VStack(alignment: .leading, spacing: 9) {
                 Text(L10n.key("island.career.title"))
-                    .font(.system(size: 34, weight: .regular, design: .serif))
+                    .font(.system(size: isHeroCollapsed ? 23 : 34, weight: .regular, design: .rounded))
                     .foregroundStyle(careerBlue)
 
-                HStack(spacing: 18) {
-                    Text("Lv.10")
-                    Text("82%")
-                }
-                .font(.system(size: 17, weight: .medium, design: .serif))
+                Text("成長 Lv.10")
+                .font(.system(size: 17, weight: .medium, design: .rounded))
                 .foregroundStyle(careerBlue)
 
                 ProgressView(value: 0.82)
@@ -203,8 +203,19 @@ private struct CareerIslandOverviewView: View {
                     .scaleEffect(x: 1, y: 1.35, anchor: .center)
             }
             .padding(.leading, 30)
-            .padding(.top, size.height * 0.145)
+            .padding(.top, isHeroCollapsed ? 94 : size.height * 0.145)
         }
+    }
+
+    private var heroCollapseGesture: some Gesture {
+        DragGesture(minimumDistance: 10)
+            .onChanged { value in
+                if value.translation.height < -12 {
+                    isHeroCollapsed = true
+                } else if value.translation.height > 18 {
+                    isHeroCollapsed = false
+                }
+            }
     }
 
     private var careerTabs: some View {
@@ -218,7 +229,7 @@ private struct CareerIslandOverviewView: View {
                             Image(systemName: tab.icon)
                                 .font(.system(size: 13, weight: .medium))
                             Text(L10n.key(tab.titleKey))
-                                .font(.system(size: 13, weight: .medium, design: .serif))
+                                .font(.system(size: 13, weight: .medium, design: .rounded))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.72)
                         }
@@ -310,13 +321,10 @@ private struct CareerRootCard: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(L10n.key("island.career.title"))
-                    .font(.system(size: 19, weight: .medium, design: .serif))
+                    .font(.system(size: 19, weight: .medium, design: .rounded))
                     .foregroundStyle(careerBlue)
-                HStack(spacing: 14) {
-                    Text("Lv.10")
-                    Text("82%")
-                }
-                .font(.system(size: 14, weight: .medium, design: .serif))
+                Text("成長記録 48件")
+                .font(.system(size: 14, weight: .medium, design: .rounded))
                 .foregroundStyle(careerBlue)
                 ProgressView(value: 0.82)
                     .tint(careerAccent)
@@ -348,7 +356,7 @@ private struct CareerSkillCard: View {
                 .background(Circle().fill(Color(red: 0.92, green: 0.96, blue: 0.985)))
 
             Text(L10n.key(skill.titleKey))
-                .font(.system(size: 13, weight: .medium, design: .serif))
+                .font(.system(size: 13, weight: .medium, design: .rounded))
                 .foregroundStyle(careerBlue)
                 .lineLimit(1)
                 .minimumScaleFactor(0.56)
@@ -356,7 +364,7 @@ private struct CareerSkillCard: View {
                 .frame(height: 18, alignment: .center)
 
             Text(L10n.format("home.island.level", skill.level))
-                .font(.system(size: 12, weight: .medium, design: .serif))
+                .font(.system(size: 12, weight: .medium, design: .rounded))
                 .foregroundStyle(careerBlue)
                 .padding(.horizontal, 13)
                 .padding(.vertical, 5)
@@ -474,11 +482,12 @@ private struct CozyIslandOverviewView: View {
     @Binding var path: [GrowRoute]
     let onBack: () -> Void
     @State private var selectedTab: PhotographyIslandTab = .skillTree
+    @State private var isHeroCollapsed = false
 
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            let heroHeight = size.height * 0.515
+            let heroHeight = isHeroCollapsed ? size.height * 0.245 : size.height * 0.515
             let panelTop = heroHeight - 28
 
             ZStack(alignment: .top) {
@@ -505,6 +514,8 @@ private struct CozyIslandOverviewView: View {
                 heroOverlay(size: size)
             }
             .ignoresSafeArea(edges: .top)
+            .simultaneousGesture(heroCollapseGesture)
+            .animation(.spring(response: 0.34, dampingFraction: 0.86), value: isHeroCollapsed)
         }
     }
 
@@ -569,14 +580,13 @@ private struct CozyIslandOverviewView: View {
 
             VStack(alignment: .leading, spacing: 9) {
                 Text(verbatim: domain.localizedTitle)
-                    .font(.system(size: 32, weight: .regular, design: .serif))
+                    .font(.system(size: isHeroCollapsed ? 23 : 32, weight: .regular, design: .rounded))
                     .foregroundStyle(cozyBlue)
 
                 HStack(spacing: 17) {
-                    Text("Lv.\(config.level)")
-                    Text("\(Int(config.progress * 100))%")
+                    Text("成長 Lv.\(config.level)")
                 }
-                .font(.system(size: 16, weight: .medium, design: .serif))
+                .font(.system(size: 16, weight: .medium, design: .rounded))
                 .foregroundStyle(cozyBlue)
 
                 ProgressView(value: config.progress)
@@ -585,8 +595,19 @@ private struct CozyIslandOverviewView: View {
                     .scaleEffect(x: 1, y: 1.35, anchor: .center)
             }
             .padding(.leading, 30)
-            .padding(.top, size.height * 0.150)
+            .padding(.top, isHeroCollapsed ? 94 : size.height * 0.150)
         }
+    }
+
+    private var heroCollapseGesture: some Gesture {
+        DragGesture(minimumDistance: 10)
+            .onChanged { value in
+                if value.translation.height < -12 {
+                    isHeroCollapsed = true
+                } else if value.translation.height > 18 {
+                    isHeroCollapsed = false
+                }
+            }
     }
 
     private var cozyTabs: some View {
@@ -600,7 +621,7 @@ private struct CozyIslandOverviewView: View {
                             Image(systemName: tab.icon)
                                 .font(.system(size: 13, weight: .medium))
                             Text(L10n.key(tab.titleKey))
-                                .font(.system(size: 13, weight: .medium, design: .serif))
+                                .font(.system(size: 13, weight: .medium, design: .rounded))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.72)
                         }
@@ -694,13 +715,10 @@ private struct CozyRootCard: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: domain.localizedTitle)
-                    .font(.system(size: 19, weight: .medium, design: .serif))
+                    .font(.system(size: 19, weight: .medium, design: .rounded))
                     .foregroundStyle(cozyBlue)
-                HStack(spacing: 14) {
-                    Text("Lv.\(config.level)")
-                    Text("\(Int(config.progress * 100))%")
-                }
-                .font(.system(size: 14, weight: .medium, design: .serif))
+                Text("成長記録 \(config.level * 4)件")
+                .font(.system(size: 14, weight: .medium, design: .rounded))
                 .foregroundStyle(cozyBlue)
                 ProgressView(value: config.progress)
                     .tint(config.tint)
@@ -732,7 +750,7 @@ private struct CozySkillCard: View {
                 .background(Circle().fill(tint.opacity(0.14)))
 
             Text(L10n.key(skill.titleKey))
-                .font(.system(size: 13, weight: .medium, design: .serif))
+                .font(.system(size: 13, weight: .medium, design: .rounded))
                 .foregroundStyle(cozyBlue)
                 .lineLimit(1)
                 .minimumScaleFactor(0.50)
@@ -740,7 +758,7 @@ private struct CozySkillCard: View {
                 .frame(height: 18, alignment: .center)
 
             Text(L10n.format("home.island.level", skill.level))
-                .font(.system(size: 12, weight: .medium, design: .serif))
+                .font(.system(size: 12, weight: .medium, design: .rounded))
                 .foregroundStyle(cozyBlue)
                 .padding(.horizontal, 13)
                 .padding(.vertical, 5)
@@ -799,11 +817,12 @@ private struct PhotographyIslandOverviewView: View {
     @Binding var path: [GrowRoute]
     let onBack: () -> Void
     @State private var selectedTab: PhotographyIslandTab = .skillTree
+    @State private var isHeroCollapsed = false
 
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            let heroHeight = size.height * 0.545
+            let heroHeight = isHeroCollapsed ? size.height * 0.245 : size.height * 0.545
             let panelTop = heroHeight - 30
 
             ZStack(alignment: .top) {
@@ -834,6 +853,8 @@ private struct PhotographyIslandOverviewView: View {
                 heroOverlay(size: size)
             }
             .ignoresSafeArea(edges: .top)
+            .simultaneousGesture(heroCollapseGesture)
+            .animation(.spring(response: 0.34, dampingFraction: 0.86), value: isHeroCollapsed)
         }
     }
 
@@ -869,14 +890,11 @@ private struct PhotographyIslandOverviewView: View {
 
             VStack(alignment: .leading, spacing: 9) {
                 Text(L10n.key("island.photography.title"))
-                    .font(.system(size: 32, weight: .regular, design: .serif))
+                    .font(.system(size: isHeroCollapsed ? 23 : 32, weight: .regular, design: .rounded))
                     .foregroundStyle(photographyBlue)
 
-                HStack(spacing: 17) {
-                    Text("Lv.3")
-                    Text("68%")
-                }
-                .font(.system(size: 16, weight: .medium, design: .serif))
+                Text("成長 Lv.3")
+                .font(.system(size: 16, weight: .medium, design: .rounded))
                 .foregroundStyle(photographyBlue)
 
                 ProgressView(value: 0.68)
@@ -885,8 +903,19 @@ private struct PhotographyIslandOverviewView: View {
                     .scaleEffect(x: 1, y: 1.35, anchor: .center)
             }
             .padding(.leading, 30)
-            .padding(.top, size.height * 0.150)
+            .padding(.top, isHeroCollapsed ? 94 : size.height * 0.150)
         }
+    }
+
+    private var heroCollapseGesture: some Gesture {
+        DragGesture(minimumDistance: 10)
+            .onChanged { value in
+                if value.translation.height < -12 {
+                    isHeroCollapsed = true
+                } else if value.translation.height > 18 {
+                    isHeroCollapsed = false
+                }
+            }
     }
 
     private var photographyTabs: some View {
@@ -900,7 +929,7 @@ private struct PhotographyIslandOverviewView: View {
                             Image(systemName: tab.icon)
                                 .font(.system(size: 13, weight: .medium))
                             Text(L10n.key(tab.titleKey))
-                                .font(.system(size: 13, weight: .medium, design: .serif))
+                                .font(.system(size: 13, weight: .medium, design: .rounded))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.72)
                         }
@@ -1034,13 +1063,10 @@ private struct PhotographyRootCard: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(L10n.key("island.photography.title"))
-                    .font(.system(size: 19, weight: .medium, design: .serif))
+                    .font(.system(size: 19, weight: .medium, design: .rounded))
                     .foregroundStyle(photographyBlue)
-                HStack(spacing: 14) {
-                    Text("Lv.3")
-                    Text("68%")
-                }
-                .font(.system(size: 14, weight: .medium, design: .serif))
+                Text("成長記録 26件")
+                .font(.system(size: 14, weight: .medium, design: .rounded))
                 .foregroundStyle(photographyBlue)
                 ProgressView(value: 0.68)
                     .tint(photographyAccent)
@@ -1072,7 +1098,7 @@ private struct PhotographySkillCard: View {
                 .background(Circle().fill(Color(red: 0.92, green: 0.96, blue: 0.985)))
 
             Text(L10n.key(titleKey))
-                .font(.system(size: 13, weight: .medium, design: .serif))
+                .font(.system(size: 13, weight: .medium, design: .rounded))
                 .foregroundStyle(photographyBlue)
                 .lineLimit(1)
                 .minimumScaleFactor(0.56)
@@ -1080,7 +1106,7 @@ private struct PhotographySkillCard: View {
                 .frame(height: 18, alignment: .center)
 
             Text(L10n.format("home.island.level", level))
-                .font(.system(size: 12, weight: .medium, design: .serif))
+                .font(.system(size: 12, weight: .medium, design: .rounded))
                 .foregroundStyle(photographyBlue)
                 .padding(.horizontal, 13)
                 .padding(.vertical, 5)
@@ -1149,20 +1175,20 @@ private struct PhotographyTreeLines: Shape {
 }
 
 private enum IslandTimelineRange: String, CaseIterable, Identifiable {
-    case month = "本月"
-    case threeMonths = "3个月"
+    case month = "今月"
+    case threeMonths = "3か月"
     case year = "今年"
-    case all = "全部"
+    case all = "すべて"
 
     var id: String { rawValue }
 }
 
 private enum EvidenceFilter: String, CaseIterable, Identifiable {
-    case all = "全部"
-    case learning = "学习"
-    case practice = "实践"
-    case project = "项目"
-    case output = "输出"
+    case all = "すべて"
+    case learning = "学習"
+    case practice = "実践"
+    case project = "プロジェクト"
+    case output = "アウトプット"
 
     var id: String { rawValue }
 }
@@ -1190,13 +1216,13 @@ private enum GrowthEventType {
 
     var label: String {
         switch self {
-        case .newSkill: return "新技能"
-        case .newSubskill: return "新分支"
-        case .evidence: return "新记录"
-        case .stageChange: return "阶段变化"
-        case .project: return "项目"
-        case .output: return "输出"
-        case .goal: return "目标进展"
+        case .newSkill: return "新スキル"
+        case .newSubskill: return "新しい分岐"
+        case .evidence: return "新記録"
+        case .stageChange: return "段階の変化"
+        case .project: return "プロジェクト"
+        case .output: return "アウトプット"
+        case .goal: return "目標の進捗"
         }
     }
 }
@@ -1239,45 +1265,45 @@ private enum IslandDetailMockData {
         switch domain.id {
         case "domain-photography":
             return [
-                event("photo-1", "8月30日", "夜景摄影练习", "布光", "lighting", "实践中", .project, "在低光环境里尝试补光，并保留了两张对比照片。"),
-                event("photo-2", "8月22日", "新增成长记录：街角构图", "构图", "composition", "新 Evidence", .evidence, "记录了一次街拍里的取景选择。"),
-                event("photo-3", "8月18日", "布光升级到 Lv.2", "布光", "lighting", "学习中 → 实践中", .stageChange, "布光开始从阅读笔记进入实际拍摄。"),
-                event("photo-4", "8月10日", "解锁新子技能：构图", "构图", "composition", "新分支", .newSubskill, "摄影岛上长出了一个更明确的构图分支。")
+                event("photo-1", "8月30日", "夜景撮影の練習", "ライティング", "lighting", "実践中", .project, "暗い環境で補助光を試し、比較用の写真を2枚残しました。"),
+                event("photo-2", "8月22日", "成長記録を追加：街角の構図", "構図", "composition", "新しい証拠", .evidence, "街撮りでのフレーミングの選択を記録しました。"),
+                event("photo-3", "8月18日", "ライティングが実践段階へ", "ライティング", "lighting", "学習中 → 実践中", .stageChange, "ライティングが読書メモから実際の撮影へ進み始めました。"),
+                event("photo-4", "8月10日", "新しいサブスキルを解放：構図", "構図", "composition", "新しい分岐", .newSubskill, "写真の島に、より明確な構図の分岐が育ちました。")
             ]
         case "domain-projects":
             return [
-                event("career-1", "8月30日", "更新产品路线图", "产品策略", "strategy", "输出", .output, "把接下来的实现顺序整理成更清楚的路径。"),
-                event("career-2", "8月26日", "完成数据复盘", "数据分析", "data-analysis", "学习中 → 实践中", .stageChange, "数据分析开始出现在真实项目里。"),
-                event("career-3", "8月18日", "主导需求整理", "项目推进", "product-management", "项目", .project, "把分散需求收束成可执行的下一步。"),
-                event("career-4", "8月12日", "完成 5 位用户访谈", "用户研究", "research", "实践", .evidence, "访谈记录成为产品判断的依据。")
+                event("career-1", "8月30日", "プロダクトロードマップを更新", "プロダクト戦略", "strategy", "アウトプット", .output, "次の実装順序を、より見通しのよい流れに整理しました。"),
+                event("career-2", "8月26日", "データの振り返りを完了", "データ分析", "data-analysis", "学習中 → 実践中", .stageChange, "データ分析が実際のプロジェクトに現れ始めました。"),
+                event("career-3", "8月18日", "要件整理をリード", "プロジェクト推進", "product-management", "プロジェクト", .project, "散らばっていた要件を、実行できる次の一歩にまとめました。"),
+                event("career-4", "8月12日", "5人のユーザーインタビューを完了", "ユーザーリサーチ", "research", "実践", .evidence, "インタビュー記録がプロダクト判断の根拠になりました。")
             ]
         case "domain-health":
             return [
-                event("health-1", "8月28日", "完成一次 5km 慢跑", "跑步", "running", "实践", .project, "用轻松配速完成训练，并记录恢复感受。"),
-                event("health-2", "8月21日", "新增恢复记录", "恢复", "recovery", "新 Evidence", .evidence, "睡眠和拉伸记录开始稳定出现。"),
-                event("health-3", "8月16日", "跑步进入学习中", "跑步", "running", "开始接触 → 学习中", .stageChange, "从偶尔运动变成有计划地记录。"),
-                event("health-4", "8月08日", "关注配速变化", "配速", "pace", "新分支", .newSubskill, "健康岛上出现了更具体的跑步观察点。")
+                event("health-1", "8月28日", "5kmの軽いランを完了", "ランニング", "running", "実践", .project, "無理のないペースで走り、回復の感覚も記録しました。"),
+                event("health-2", "8月21日", "回復記録を追加", "回復", "recovery", "新しい証拠", .evidence, "睡眠とストレッチの記録が安定して現れ始めました。"),
+                event("health-3", "8月16日", "ランニングが学習中へ", "ランニング", "running", "触れ始め → 学習中", .stageChange, "たまに運動する状態から、計画的に記録する状態へ変わりました。"),
+                event("health-4", "8月08日", "ペースの変化に注目", "ペース", "pace", "新しい分岐", .newSubskill, "健康の島に、より具体的なランニングの観察点が現れました。")
             ]
         case "domain-mind":
             return [
-                event("mind-1", "8月29日", "写下本周反思", "反思", "reflection", "输出", .output, "把零散感受整理成一段可以回看的记录。"),
-                event("mind-2", "8月20日", "反思进入实践中", "反思", "reflection", "学习中 → 实践中", .stageChange, "反思开始更稳定地出现在每周记录里。"),
-                event("mind-3", "8月14日", "阅读成长主题文章", "阅读", "reading", "学习", .evidence, "读完后保留了几个影响选择的小问题。"),
-                event("mind-4", "8月06日", "新的分支长出来了", "阅读", "reading", "新技能", .newSkill, "内心岛开始从记录扩展到阅读。")
+                event("mind-1", "8月29日", "今週の振り返りを書いた", "振り返り", "reflection", "アウトプット", .output, "散らばった感情を、後から見返せる記録に整理しました。"),
+                event("mind-2", "8月20日", "振り返りが実践中へ", "振り返り", "reflection", "学習中 → 実践中", .stageChange, "振り返りが毎週の記録に、より安定して現れ始めました。"),
+                event("mind-3", "8月14日", "成長テーマの記事を読んだ", "読書", "reading", "学習", .evidence, "読み終えたあと、選択に影響しそうな小さな問いをいくつか残しました。"),
+                event("mind-4", "8月06日", "新しい分岐が育ちました", "読書", "reading", "新スキル", .newSkill, "内面の島が、記録から読書へ広がり始めました。")
             ]
         case "domain-relationships":
             return [
-                event("rel-1", "8月27日", "帮朋友梳理项目想法", "支持他人", "helping-others", "实践", .project, "把对方分散的想法整理成可以继续推进的小步骤。"),
-                event("rel-2", "8月20日", "一次更清楚的沟通", "表达", "speaking", "实践中", .stageChange, "表达开始从临场反应变成有意识的组织。"),
-                event("rel-3", "8月15日", "做了一次小分享", "展示", "presentation", "输出", .output, "把自己的过程讲给别人听。"),
-                event("rel-4", "8月08日", "新增支持他人记录", "支持他人", "helping-others", "新 Evidence", .evidence, "关系岛上出现了更具体的陪伴记录。")
+                event("rel-1", "8月27日", "友人のプロジェクト案を整理", "他者サポート", "helping-others", "実践", .project, "相手の散らばった考えを、続けて進められる小さなステップに整理しました。"),
+                event("rel-2", "8月20日", "より明確なコミュニケーション", "表現", "speaking", "実践中", .stageChange, "表現がその場の反応から、意識的な組み立てへ変わり始めました。"),
+                event("rel-3", "8月15日", "小さな共有をした", "発表", "presentation", "アウトプット", .output, "自分のプロセスを人に話しました。"),
+                event("rel-4", "8月08日", "他者サポートの記録を追加", "他者サポート", "helping-others", "新しい証拠", .evidence, "関係性の島に、より具体的な伴走の記録が現れました。")
             ]
         default:
             return [
-                event("creative-1", "8月27日", "完成一版视觉 prototype", "视觉原型", "visual-prototyping", "输出", .output, "把想法变成可以真实查看的界面。"),
-                event("creative-2", "8月19日", "上传设计过程截图", "UX 设计", "ux-design", "新 Evidence", .evidence, "保留了从草图到页面结构的变化。"),
-                event("creative-3", "8月12日", "叙事表达开始变明显", "叙事", "photo-storytelling", "学习中 → 实践中", .stageChange, "记录里开始出现更多关于表达意图的判断。"),
-                event("creative-4", "8月04日", "新增创作方向", "构图", "composition", "新分支", .newSubskill, "创作岛上长出了一个更具体的构图方向。")
+                event("creative-1", "8月27日", "ビジュアルプロトタイプを1版完成", "ビジュアルプロトタイプ", "visual-prototyping", "アウトプット", .output, "アイデアを実際に見られる画面に変えました。"),
+                event("creative-2", "8月19日", "デザイン過程のスクリーンショットをアップロード", "UXデザイン", "ux-design", "新しい証拠", .evidence, "スケッチからページ構造までの変化を残しました。"),
+                event("creative-3", "8月12日", "物語としての表現が見え始めた", "物語表現", "photo-storytelling", "学習中 → 実践中", .stageChange, "記録の中に、表現意図についての判断が増え始めました。"),
+                event("creative-4", "8月04日", "創作の方向を追加", "構図", "composition", "新しい分岐", .newSubskill, "創作の島に、より具体的な構図の方向が育ちました。")
             ]
         }
     }
@@ -1286,79 +1312,79 @@ private enum IslandDetailMockData {
         switch domain.id {
         case "domain-photography":
             return [
-                evidence("photo-e1", .practice, "实践", "黄金时刻练习", "8月30日", [("布光", "lighting"), ("构图", "composition")], "第一次同时观察自然光、补光和画面重心。", "photo", true),
-                evidence("photo-e2", .learning, "学习", "阅读布光笔记", "8月18日", [("布光", "lighting")], "整理了窗边自然光和反光板的使用场景。", "book.closed", false),
-                evidence("photo-e3", .output, "输出", "完成一组街拍选择", "8月12日", [("构图", "composition"), ("叙事", "photo-storytelling")], "从 40 张照片里选出 6 张，形成一组小故事。", "rectangle.stack", false)
+                evidence("photo-e1", .practice, "実践", "ゴールデンアワーの練習", "8月30日", [("ライティング", "lighting"), ("構図", "composition")], "自然光、補助光、画面の重心を初めて同時に観察しました。", "photo", true),
+                evidence("photo-e2", .learning, "学習", "ライティングノートを読む", "8月18日", [("ライティング", "lighting")], "窓辺の自然光とレフ板を使う場面を整理しました。", "book.closed", false),
+                evidence("photo-e3", .output, "アウトプット", "街撮りのセレクトを完成", "8月12日", [("構図", "composition"), ("物語表現", "photo-storytelling")], "40枚の写真から6枚を選び、小さなストーリーにしました。", "rectangle.stack", false)
             ]
         case "domain-projects":
             return [
-                evidence("career-e1", .practice, "实践", "完成 Mimo iOS prototype", "8月26日", [("SwiftUI", "visual-prototyping"), ("Prototyping", "visual-prototyping"), ("Navigation", "product-management")], "第一次把想法做成一个真正可以点击操作的 iOS prototype。", "iphone", true),
-                evidence("career-e2", .learning, "学习", "阅读用户访谈文章", "8月18日", [("用户研究", "research")], "整理了如何设计访谈问题以及避免诱导性提问。", "person.2", false),
-                evidence("career-e3", .output, "输出", "做了一次产品方案 presentation", "8月12日", [("Presentation", "presentation"), ("Product Strategy", "strategy")], "向团队说明方案、优先级和下一步计划。", "display", false)
+                evidence("career-e1", .practice, "実践", "Mimo iOSプロトタイプを完成", "8月26日", [("SwiftUI", "visual-prototyping"), ("プロトタイピング", "visual-prototyping"), ("ナビゲーション", "product-management")], "初めてアイデアを実際にタップして操作できるiOSプロトタイプにしました。", "iphone", true),
+                evidence("career-e2", .learning, "学習", "ユーザーインタビューの記事を読む", "8月18日", [("ユーザーリサーチ", "research")], "インタビュー質問の設計と誘導的な質問を避ける方法を整理しました。", "person.2", false),
+                evidence("career-e3", .output, "アウトプット", "プロダクト案のプレゼンを実施", "8月12日", [("プレゼンテーション", "presentation"), ("プロダクト戦略", "strategy")], "チームに案、優先順位、次の計画を説明しました。", "display", false)
             ]
         case "domain-health":
             return [
-                evidence("health-e1", .practice, "实践", "完成 5km 慢跑", "8月28日", [("跑步", "running"), ("配速", "pace")], "保持轻松配速完成训练，结束后记录了呼吸和腿部状态。", "figure.run", true),
-                evidence("health-e2", .learning, "学习", "阅读恢复相关内容", "8月21日", [("恢复", "recovery")], "整理了训练后拉伸和睡眠对第二天状态的影响。", "leaf", false),
-                evidence("health-e3", .project, "项目", "制定 10km 小目标", "8月10日", [("跑步", "running")], "把目标拆成每周可以完成的小训练。", "scope", false)
+                evidence("health-e1", .practice, "実践", "5kmの軽いランを完了", "8月28日", [("ランニング", "running"), ("ペース", "pace")], "無理のないペースで走り、終わった後に呼吸と脚の状態を記録しました。", "figure.run", true),
+                evidence("health-e2", .learning, "学習", "回復に関する内容を読む", "8月21日", [("回復", "recovery")], "トレーニング後のストレッチと睡眠が翌日の状態に与える影響を整理しました。", "leaf", false),
+                evidence("health-e3", .project, "プロジェクト", "10kmの小さな目標を設定", "8月10日", [("ランニング", "running")], "目標を毎週できる小さな練習に分けました。", "scope", false)
             ]
         case "domain-mind":
             return [
-                evidence("mind-e1", .output, "输出", "写下本周反思", "8月29日", [("反思", "reflection")], "把最近反复出现的焦虑感和真正想推进的事分开记录。", "quote.bubble", true),
-                evidence("mind-e2", .learning, "学习", "阅读成长主题文章", "8月14日", [("阅读", "reading")], "留下了三个关于节奏和自我期待的问题。", "book.closed", false),
-                evidence("mind-e3", .practice, "实践", "睡前 10 分钟复盘", "8月08日", [("反思", "reflection")], "用很短的时间记录今天做成的一件小事。", "moon", false)
+                evidence("mind-e1", .output, "アウトプット", "今週の振り返りを書く", "8月29日", [("振り返り", "reflection")], "最近繰り返し出てきた不安と、本当に進めたいことを分けて記録しました。", "quote.bubble", true),
+                evidence("mind-e2", .learning, "学習", "成長テーマの記事を読む", "8月14日", [("読書", "reading")], "リズムと自分への期待について、3つの問いを残しました。", "book.closed", false),
+                evidence("mind-e3", .practice, "実践", "寝る前10分の振り返り", "8月08日", [("振り返り", "reflection")], "短い時間で、今日できた小さなことを記録しました。", "moon", false)
             ]
         case "domain-relationships":
             return [
-                evidence("rel-e1", .practice, "实践", "帮朋友梳理项目想法", "8月27日", [("支持他人", "helping-others"), ("表达", "speaking")], "把对方困住的部分拆成几个能马上行动的小步骤。", "heart", true),
-                evidence("rel-e2", .output, "输出", "做了一次小分享", "8月15日", [("展示", "presentation"), ("叙事", "storytelling")], "向朋友说明自己的制作过程，也听到了新的反馈。", "person.2", false),
-                evidence("rel-e3", .learning, "学习", "整理沟通笔记", "8月08日", [("表达", "speaking")], "记录了怎样提问更容易让对方继续说下去。", "bubble.left", false)
+                evidence("rel-e1", .practice, "実践", "友人のプロジェクト案を整理", "8月27日", [("他者サポート", "helping-others"), ("表現", "speaking")], "相手が詰まっていた部分を、すぐ動ける小さなステップに分けました。", "heart", true),
+                evidence("rel-e2", .output, "アウトプット", "小さな共有をした", "8月15日", [("発表", "presentation"), ("物語", "storytelling")], "自分の制作プロセスを友人に説明し、新しいフィードバックも受け取りました。", "person.2", false),
+                evidence("rel-e3", .learning, "学習", "コミュニケーションメモを整理", "8月08日", [("表現", "speaking")], "相手が話し続けやすい質問の仕方を記録しました。", "bubble.left", false)
             ]
         default:
             return [
-                evidence("creative-e1", .output, "输出", "完成一版视觉 prototype", "8月27日", [("视觉原型", "visual-prototyping"), ("UX 设计", "ux-design")], "把页面结构、插画和交互节奏放到同一个可演示版本里。", "square.on.square", true),
-                evidence("creative-e2", .practice, "实践", "调整首页岛屿布局", "8月19日", [("UX 设计", "ux-design")], "根据视觉参考修正层级和遮挡问题。", "rectangle.3.group", false),
-                evidence("creative-e3", .learning, "学习", "整理叙事参考", "8月12日", [("叙事", "photo-storytelling")], "观察如何让一个成长记录更像小世界变化。", "bubble.left.and.bubble.right", false)
+                evidence("creative-e1", .output, "アウトプット", "ビジュアルプロトタイプを1版完成", "8月27日", [("ビジュアルプロトタイプ", "visual-prototyping"), ("UXデザイン", "ux-design")], "ページ構造、イラスト、インタラクションのリズムを、1つの見せられる版にまとめました。", "square.on.square", true),
+                evidence("creative-e2", .practice, "実践", "ホームの島レイアウトを調整", "8月19日", [("UXデザイン", "ux-design")], "ビジュアル参考に合わせて、階層と重なりを修正しました。", "rectangle.3.group", false),
+                evidence("creative-e3", .learning, "学習", "物語表現の参考を整理", "8月12日", [("物語表現", "photo-storytelling")], "成長記録を小さな世界の変化として見せる方法を観察しました。", "bubble.left.and.bubble.right", false)
             ]
         }
     }
 
     static func insights(for domain: GrowthDomain) -> [IslandInsightItem] {
-        let firstSkill = domain.skills.first?.localizedTitle ?? "这个方向"
+        let firstSkill = domain.skills.first?.localizedTitle ?? "この方向"
         let firstID = domain.skills.first?.id ?? "composition"
         return [
             IslandInsightItem(
                 id: "active",
-                title: "最近更活跃的方向",
-                message: "过去一个月，你在「\(firstSkill)」相关的记录出现得比较多。",
-                why: "过去 30 天内，这个岛屿有 4 条相关记录，其中 3 条和真实练习或输出有关。",
+                title: "最近より活発な方向",
+                message: "この1か月、「\(firstSkill)」に関する記録が多く出ています。",
+                why: "過去30日間で、この島には関連記録が4件あり、そのうち3件は実際の練習やアウトプットに関係しています。",
                 icon: "chart.line.uptrend.xyaxis",
                 tint: Color(red: 0.40, green: 0.66, blue: 0.86),
                 relatedSkills: [(firstSkill, firstID)]
             ),
             IslandInsightItem(
                 id: "together",
-                title: "一起成长的技能",
-                message: "最近几次记录里，两个相邻技能经常同时出现，说明它们可能正在互相支撑。",
-                why: "最近 6 条 Evidence 里，有 3 条同时关联了两个以上 Skill。",
+                title: "一緒に育っているスキル",
+                message: "最近の記録では、隣り合う2つのスキルがよく同時に現れています。お互いを支え合っている可能性があります。",
+                why: "直近6件の証拠のうち、3件が2つ以上のスキルに関連しています。",
                 icon: "point.3.connected.trianglepath.dotted",
                 tint: Color(red: 0.48, green: 0.72, blue: 0.54),
                 relatedSkills: Array(domain.skills.prefix(2)).map { ($0.localizedTitle, $0.id) }
             ),
             IslandInsightItem(
                 id: "practice",
-                title: "开始真正用起来了",
-                message: "这段时间，学习记录开始转向真实项目或练习，这可能是一个值得留意的变化。",
-                why: "过去 3 次相关记录中，有 2 次来自真实练习、项目推进或作品输出。",
+                title: "実際に使い始めています",
+                message: "この期間、学習記録が実際のプロジェクトや練習へ移り始めています。注目してよい変化です。",
+                why: "過去3件の関連記録のうち、2件は実際の練習、プロジェクト推進、作品のアウトプットから来ています。",
                 icon: "arrow.triangle.branch",
                 tint: Color(red: 0.56, green: 0.50, blue: 0.82),
                 relatedSkills: [(firstSkill, firstID)]
             ),
             IslandInsightItem(
                 id: "next",
-                title: "下一个可以试试",
-                message: "下次如果愿意，可以试着记录一次：这次成长具体改变了你的哪个判断。",
-                why: "目前记录里已经有不少行动证据，补上一点判断变化，会让成长路径更容易回看。",
+                title: "次に試せること",
+                message: "次に余裕があれば、「この成長が具体的にどの判断を変えたか」を一度記録してみてもよさそうです。",
+                why: "すでに行動の証拠は十分にあります。判断の変化も少し足すと、成長の道筋をより振り返りやすくなります。",
                 icon: "lightbulb",
                 tint: Color(red: 0.88, green: 0.64, blue: 0.25),
                 relatedSkills: [(firstSkill, firstID)]
@@ -1828,7 +1854,7 @@ private struct InsightCard: View {
 
             Button(action: onToggle) {
                 HStack(spacing: 5) {
-                    Text("为什么这样说？")
+                    Text("なぜそう言える？")
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                 }
                 .font(.system(size: 12, weight: .semibold))

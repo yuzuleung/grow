@@ -218,6 +218,7 @@ struct GrowPreviewHost<Content: View>: View {
                 .growNavigationDestinations(path: $path)
         }
         .environmentObject(appState)
+        .environment(\.locale, GrowLocale.presentation)
         .tint(GrowColors.primary)
     }
 }

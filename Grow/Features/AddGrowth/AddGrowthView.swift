@@ -6,7 +6,7 @@ struct AddGrowthView: View {
     @Binding var path: [GrowRoute]
     var domainID: String?
 
-    @State private var selectedPrompt = AddPrompt.ai
+    @State private var selectedPrompt: AddPrompt?
     @State private var note = ""
 
     var body: some View {
@@ -53,7 +53,7 @@ struct AddGrowthView: View {
             HStack(spacing: 18) {
                 backButton
                 Text(L10n.key("add.mock.title"))
-                    .font(.system(size: 27, weight: .semibold, design: .serif))
+                    .font(.system(size: 27, weight: .semibold, design: .rounded))
                     .foregroundStyle(addBlue)
                     .shadow(color: Color.white.opacity(0.72), radius: 8, x: 0, y: 2)
                     .lineLimit(1)
@@ -112,15 +112,25 @@ struct AddGrowthView: View {
                     .background(Circle().fill(Color(red: 0.96, green: 0.93, blue: 0.86)))
 
                 Text(L10n.key("add.mock.question"))
-                    .font(.system(size: 23, weight: .semibold, design: .serif))
+                    .font(.system(size: 23, weight: .semibold, design: .rounded))
                     .foregroundStyle(addBlue)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
             }
 
-            promptGrid(width: max(0, width - 32))
-
+            Text("まずは、今日あったことを短く書いてみましょう。")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(addMuted)
+                .padding(.leading, 2)
             captureInput
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("任意：どのあたりに属しそうか Grow に伝える")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(addMuted)
+                    .padding(.leading, 2)
+                promptGrid(width: max(0, width - 32))
+            }
 
             HStack(alignment: .center, spacing: 9) {
                 BundlePNGImage(name: "growth_add_ai_assistant")
@@ -182,7 +192,7 @@ struct AddGrowthView: View {
             .padding(.horizontal, 4)
             .background(
                 Capsule()
-                    .fill(selectedPrompt == prompt ? prompt.tint.opacity(0.12) : Color.white.opacity(0.64))
+                    .fill(selectedPrompt == prompt ? prompt.tint.opacity(0.12) : Color.white.opacity(0.54))
                     .overlay(Capsule().stroke(selectedPrompt == prompt ? prompt.tint.opacity(0.30) : addLine, lineWidth: 1))
             )
         }
@@ -195,7 +205,7 @@ struct AddGrowthView: View {
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(addMuted)
 
-            TextField(L10n.string("add.mock.textPlaceholder"), text: $note)
+            TextField("例：初めてフィルムカメラで夜景を撮ってみた。", text: $note)
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(GrowColors.text)
 
@@ -231,14 +241,14 @@ struct AddGrowthView: View {
 
             VStack(spacing: 8) {
                 Button {
-                    path.append(.extraction(note.isEmpty ? L10n.string("add.mock.defaultGrowth") : note, selectedPrompt.category, domainID))
+                    path.append(.extraction(note.isEmpty ? L10n.string("add.mock.defaultGrowth") : note, selectedPrompt?.category ?? .other, domainID))
                 } label: {
                     HStack(spacing: 9) {
-                        Text(L10n.key("add.mock.plantButton"))
-                        Image(systemName: "sparkles")
+                        Text("整理して")
+                        Image(systemName: "leaf.fill")
                             .font(.system(size: 13, weight: .semibold))
                     }
-                    .font(.system(size: 22, weight: .semibold, design: .serif))
+                    .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 46)
                     .padding(.vertical, 16)

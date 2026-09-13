@@ -4,13 +4,121 @@
     "" : {
 
     },
-    "%lld%%" : {
-
+    "%@ → %@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ → %2$@ → %3$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ → %2$@ → %3$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ → %2$@ → %3$@"
+          }
+        }
+      }
+    },
+    "%lld 条成长记录" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld growth records"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件の成長記録"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条成长记录"
+          }
+        }
+      }
     },
     "↓" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↓"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↓"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↓"
+          }
+        }
+      }
+    },
+    "26 条成长记录" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "26 growth records"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "26 件の成長記録"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "26 条成长记录"
+          }
+        }
+      }
+    },
+    "48 条成长记录" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "48 growth records"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "48 件の成長記録"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "48 条成长记录"
+          }
+        }
+      }
     },
     "68%" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -106,7 +214,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ に記録します"
+            "value" : "Record to %@"
           }
         },
         "ja" : {
@@ -129,7 +237,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今日は初めて Spring Boot API を書いて、REST API の設計も学んだ。"
+            "value" : "Today I wrote my first Spring Boot API and learned about REST API design."
           }
         },
         "ja" : {
@@ -635,7 +743,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "記録"
+            "value" : "Record"
           }
         },
         "ja" : {
@@ -658,7 +766,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI に整理してもらう"
+            "value" : "Let AI organize it"
           }
         },
         "ja" : {
@@ -681,7 +789,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "一文だけでも大丈夫。AI は整理を手伝うだけで、最後に決めるのはあなたです。"
+            "value" : "One sentence is enough. AI only helps organize it, and you make the final call."
           }
         },
         "ja" : {
@@ -704,7 +812,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今日は何が少し育ちましたか？"
+            "value" : "What grew a little today?"
           }
         },
         "ja" : {
@@ -934,7 +1042,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "追加"
+            "value" : "Add"
           }
         },
         "ja" : {
@@ -980,7 +1088,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コミュニケーション"
+            "value" : "Communication"
           }
         },
         "ja" : {
@@ -1003,7 +1111,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "料理"
+            "value" : "Cooking"
           }
         },
         "ja" : {
@@ -1026,7 +1134,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "デザイン"
+            "value" : "Design"
           }
         },
         "ja" : {
@@ -1049,7 +1157,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "エンジニアリング"
+            "value" : "Engineering"
           }
         },
         "ja" : {
@@ -1072,7 +1180,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "英語"
+            "value" : "English"
           }
         },
         "ja" : {
@@ -1095,7 +1203,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フィットネス"
+            "value" : "Fitness"
           }
         },
         "ja" : {
@@ -1187,7 +1295,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "個人プロジェクト"
+            "value" : "Personal Project"
           }
         },
         "ja" : {
@@ -1210,7 +1318,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "写真"
+            "value" : "Photography"
           }
         },
         "ja" : {
@@ -1233,7 +1341,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロダクト"
+            "value" : "Product"
           }
         },
         "ja" : {
@@ -1302,7 +1410,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "エビデンス %d 件"
+            "value" : "%d evidence items"
           }
         },
         "ja" : {
@@ -1325,7 +1433,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "エビデンス %d 件以上"
+            "value" : "%d+ evidence items"
           }
         },
         "ja" : {
@@ -1348,7 +1456,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "芽が出始めたところ"
+            "value" : "Just starting to sprout"
           }
         },
         "ja" : {
@@ -1371,7 +1479,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI プロダクトマネージャー"
+            "value" : "AI Product Manager"
           }
         },
         "ja" : {
@@ -1389,7 +1497,27 @@
       }
     },
     "Grow 设置" : {
-
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grow Settings"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grow 設定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grow 设置"
+          }
+        }
+      }
     },
     "growth.add" : {
       "extractionState" : "stale",
@@ -1397,7 +1525,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今日の成長を記録する"
+            "value" : "Record today’s growth"
           }
         },
         "ja" : {
@@ -1420,7 +1548,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "直近 6 週間では、Photography と Backend Development がいちばん形になってきています。Film Photography には Exposure と Metering も見え始めました。"
+            "value" : "Over the past 6 weeks, Photography and Backend Development have taken the clearest shape. Exposure and Metering are also beginning to appear in Film Photography."
           }
         },
         "ja" : {
@@ -1466,7 +1594,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "6 つの島と新しい枝"
+            "value" : "6 islands and new branches"
           }
         },
         "ja" : {
@@ -1489,7 +1617,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3 つの小さな島"
+            "value" : "3 small islands"
           }
         },
         "ja" : {
@@ -1535,7 +1663,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "講座"
+            "value" : "Course"
           }
         },
         "ja" : {
@@ -1558,7 +1686,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "人を助けた"
+            "value" : "Helping others"
           }
         },
         "ja" : {
@@ -1581,7 +1709,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "学習"
+            "value" : "Learning"
           }
         },
         "ja" : {
@@ -1604,7 +1732,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "その他"
+            "value" : "Other"
           }
         },
         "ja" : {
@@ -1627,7 +1755,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アウトプット"
+            "value" : "Output"
           }
         },
         "ja" : {
@@ -1650,7 +1778,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロジェクト"
+            "value" : "Project"
           }
         },
         "ja" : {
@@ -1673,7 +1801,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "読書"
+            "value" : "Reading"
           }
         },
         "ja" : {
@@ -1696,7 +1824,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仕事での実践"
+            "value" : "Work practice"
           }
         },
         "ja" : {
@@ -1719,7 +1847,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今日は初めてフィルムカメラで夜景を撮って、測光と構図についても記録しました。"
+            "value" : "Today I used a film camera to shoot night scenes for the first time, and recorded notes about metering and composition."
           }
         },
         "ja" : {
@@ -1742,7 +1870,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ここ数か月を振り返る"
+            "value" : "Look back at the past few months"
           }
         },
         "ja" : {
@@ -1765,7 +1893,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3か月の変化を見る"
+            "value" : "View 3 months of change"
           }
         },
         "ja" : {
@@ -1788,7 +1916,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "6月は SwiftUI が触れ始めの点でした。今は Navigation、State、prototype の記録がつながり、作品として残り始めています。"
+            "value" : "In June, SwiftUI was just a point you had started touching. Now Navigation, State, and prototype records are connected and beginning to remain as real work."
           }
         },
         "ja" : {
@@ -2248,7 +2376,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "作品・証拠がある"
+            "value" : "Has work / evidence"
           }
         },
         "ja" : {
@@ -2271,7 +2399,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ひとりで使える"
+            "value" : "Can use independently"
           }
         },
         "ja" : {
@@ -2294,7 +2422,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "学習中"
+            "value" : "Learning"
           }
         },
         "ja" : {
@@ -2317,7 +2445,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "実践中"
+            "value" : "Practicing"
           }
         },
         "ja" : {
@@ -2340,7 +2468,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "触れ始めた"
+            "value" : "Just started"
           }
         },
         "ja" : {
@@ -2386,7 +2514,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spring Boot API を初めて作った"
+            "value" : "Built my first Spring Boot API"
           }
         },
         "ja" : {
@@ -2432,7 +2560,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Golden Hour の光を練習した"
+            "value" : "Practiced Golden Hour light"
           }
         },
         "ja" : {
@@ -2478,7 +2606,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "写真表現について読んだ"
+            "value" : "Read about photographic expression"
           }
         },
         "ja" : {
@@ -2524,7 +2652,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "月"
+            "value" : "Month"
           }
         },
         "ja" : {
@@ -2547,7 +2675,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "小さな積み重ねが、ちゃんと形になっています。"
+            "value" : "Small accumulations are taking shape."
           }
         },
         "ja" : {
@@ -2570,7 +2698,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今月、写真の枝から Night Photography と Metering が伸びました。"
+            "value" : "This month, Night Photography and Metering grew from the Photography branch."
           }
         },
         "ja" : {
@@ -2593,7 +2721,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "英語とフィットネスも、ひとつの職業目標に隠れず、横でゆっくり育っています。"
+            "value" : "English and Fitness are also growing slowly beside it, without being hidden by one career goal."
           }
         },
         "ja" : {
@@ -2616,7 +2744,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Goal はあくまで見るためのレンズ。Growth Map には、あなた全体が残っています。"
+            "value" : "Goals are just lenses. Your whole self remains in the Growth Map."
           }
         },
         "ja" : {
@@ -2628,7 +2756,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目标只是观察视角，成长地图仍然保留完整的你。"
+            "value" : "目标只是观察成长地图的镜头，成长地图里保留的是完整的你。"
           }
         }
       }
@@ -2639,7 +2767,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "7月には、AI・写真・フィットネスが少しずつ現れ始めました。"
+            "value" : "In July, AI, Photography, and Fitness began to appear little by little."
           }
         },
         "ja" : {
@@ -2651,7 +2779,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "七月，AI、摄影和体能开始冒出来。"
+            "value" : "7 月里，AI、摄影和体能开始慢慢出现。"
           }
         }
       }
@@ -2662,7 +2790,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "地図は仕事だけでなく、興味や身体の積み重ねも記録し始めました。"
+            "value" : "The map started recording not only work, but also interests and physical growth."
           }
         },
         "ja" : {
@@ -2674,7 +2802,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的地图不再只围绕工作，也开始记录兴趣和身体上的积累。"
+            "value" : "地图不再只记录工作，也开始记录兴趣和身体上的积累。"
           }
         }
       }
@@ -2685,7 +2813,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "6月の地図はまだ静かで、主にプロダクト、デザイン、少しの英語を中心に育っていました。"
+            "value" : "In June, the map was still quiet, centered mainly on Product, Design, and a little English."
           }
         },
         "ja" : {
@@ -2697,7 +2825,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "六月的地图还很安静，主要围绕产品、设计和一点英语生长。"
+            "value" : "6 月的地图还比较安静，主要围绕产品、设计和一点英语。"
           }
         }
       }
@@ -2708,7 +2836,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "写真やフィットネスはまだ見えておらず、成長方向にはなっていませんでした。"
+            "value" : "Photography and Fitness were not visible yet, and had not become growth directions."
           }
         },
         "ja" : {
@@ -2720,7 +2848,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这时还看不到摄影或体能，它们还没有成为你的地图方向。"
+            "value" : "摄影和体能还没有出现，也还不是明确的成长方向。"
           }
         }
       }
@@ -2731,7 +2859,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "成長の移り変わり"
+            "value" : "Growth Over Time"
           }
         },
         "ja" : {
@@ -2743,7 +2871,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "成长回看"
+            "value" : "成长的变化"
           }
         }
       }
@@ -2754,7 +2882,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "記録、気づき、月ごとの振り返りから、世界がどう育ったかを見返します。"
+            "value" : "Look back at how your world grew through records, insights, and monthly reflections."
           }
         },
         "ja" : {
@@ -2766,13 +2894,35 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通过记录、观察和月度回顾，回看这个世界是怎样长大的。"
+            "value" : "从记录、发现和每月回顾里，看见世界是怎么长大的。"
           }
         }
       }
     },
-    "Hi, Yuzu" : {
+    "Grow設定" : {
 
+    },
+    "Hi, Yuzu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hi, Yuzu"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こんにちは、Yuzu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hi, Yuzu"
+          }
+        }
+      }
     },
     "home.aiInsight.body" : {
       "extractionState" : "stale",
@@ -2780,7 +2930,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近、Photography と Reading に関する記録が増えています。小さな実践が少しずつ世界の形を変えています。"
+            "value" : "Recently, you have added more records about Photography and Reading. Small practices are slowly changing the shape of your world."
           }
         },
         "ja" : {
@@ -2792,7 +2942,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近你在摄影和阅读上留下的记录变多了。小小的实践正在慢慢改变这个世界的形状。"
+            "value" : "最近，Photography 和 Reading 相关的记录变多了。小小的实践正在慢慢改变世界的形状。"
           }
         }
       }
@@ -2826,7 +2976,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "お帰りなさい、%@。今日も頑張ったね！"
+            "value" : "Welcome back, %@. You did well today, too."
           }
         },
         "ja" : {
@@ -2849,7 +2999,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今日の\nエネルギー"
+            "value" : "Daily\nEnergy"
           }
         },
         "ja" : {
@@ -2861,7 +3011,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今日能量"
+            "value" : "今日\n能量"
           }
         }
       }
@@ -2872,7 +3022,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "こんにちは、%@。"
+            "value" : "Hello, %@."
           }
         },
         "ja" : {
@@ -2895,7 +3045,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キャリア"
+            "value" : "Career"
           }
         },
         "ja" : {
@@ -2918,7 +3068,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "創作"
+            "value" : "Creativity"
           }
         },
         "ja" : {
@@ -2941,7 +3091,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "健康"
+            "value" : "Health"
           }
         },
         "ja" : {
@@ -2987,7 +3137,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "こころ"
+            "value" : "Mind"
           }
         },
         "ja" : {
@@ -3010,7 +3160,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "写真"
+            "value" : "Photography"
           }
         },
         "ja" : {
@@ -3033,7 +3183,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "つながり"
+            "value" : "Relationships"
           }
         },
         "ja" : {
@@ -3056,7 +3206,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lighting の記録 %d 件"
+            "value" : "%d lighting records"
           }
         },
         "ja" : {
@@ -3068,7 +3218,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "布光有 %d 条证据"
+            "value" : "Lighting 的记录 %d 条"
           }
         }
       }
@@ -3079,7 +3229,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photography に新しい記録があります"
+            "value" : "New records in Photography"
           }
         },
         "ja" : {
@@ -3091,7 +3241,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "摄影最近有新的成长记录"
+            "value" : "Photography 有新的记录"
           }
         }
       }
@@ -3125,7 +3275,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "これは、あなたのまわりに育ちつつある Growth Map です。"
+            "value" : "This is the Growth Map growing around you."
           }
         },
         "ja" : {
@@ -3137,7 +3287,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这是你正在长出来的成长地图。"
+            "value" : "这是围绕你慢慢长出来的 Growth Map。"
           }
         }
       }
@@ -3148,7 +3298,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ワールド"
+            "value" : "World"
           }
         },
         "ja" : {
@@ -3171,7 +3321,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "世界を見る"
+            "value" : "View world"
           }
         },
         "ja" : {
@@ -3183,7 +3333,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "进入世界"
+            "value" : "看看世界"
           }
         }
       }
@@ -3194,7 +3344,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "これは、あなたが少しずつ育てている世界です。"
+            "value" : "This is the world you are growing little by little."
           }
         },
         "ja" : {
@@ -3206,7 +3356,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这是你正在慢慢长大的世界。"
+            "value" : "这是你一点点养大的世界。"
           }
         }
       }
@@ -3217,7 +3367,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "成長世界のプレビュー画像"
+            "value" : "Growth world preview image"
           }
         },
         "ja" : {
@@ -3263,7 +3413,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "成長を記録"
+            "value" : "Add growth"
           }
         },
         "ja" : {
@@ -3401,7 +3551,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近は Lighting と Film Photography の記録が増え、Photography の島が少し具体的になっています。"
+            "value" : "Recently, records about Lighting and Film Photography have increased, making the Photography island a little more concrete."
           }
         },
         "ja" : {
@@ -3413,7 +3563,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近布光和胶片摄影的记录增加了，摄影岛屿变得更具体了一点。"
+            "value" : "最近 Lighting 和 Film Photography 的记录变多了，Photography 岛变得更具体了一点。"
           }
         }
       }
@@ -3424,7 +3574,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "島の変化"
+            "value" : "Island changes"
           }
         },
         "ja" : {
@@ -3436,7 +3586,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "岛屿观察"
+            "value" : "岛屿变化"
           }
         }
       }
@@ -3447,7 +3597,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ここには、この島に関する観察や小さなメモを置けます。正式版では記録から自動で整理します。"
+            "value" : "Here you can keep observations and small notes about this island. In the full version, Grow will organize them from records automatically."
           }
         },
         "ja" : {
@@ -3459,7 +3609,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这里会放这个岛屿相关的观察和小笔记。正式版可以由成长记录自动整理。"
+            "value" : "这里可以放这个岛屿相关的观察和小笔记。正式版会从记录里自动整理。"
           }
         }
       }
@@ -3476,7 +3626,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notes placeholder"
+            "value" : "メモ"
           }
         },
         "zh-Hans" : {
@@ -3654,7 +3804,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Subskill %d 個"
+            "value" : "%d subskills"
           }
         },
         "ja" : {
@@ -3666,7 +3816,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%d 个子技能"
+            "value" : "%d 个 Subskill"
           }
         }
       }
@@ -3763,10 +3913,8 @@
         }
       }
     },
-    "Lv.%lld" : {
-
-    },
     "Lv.3" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3817,7 +3965,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Growth Map に戻る"
+            "value" : "Back to Growth Map"
           }
         },
         "ja" : {
@@ -3840,7 +3988,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Home に戻る"
+            "value" : "Back to Home"
           }
         },
         "ja" : {
@@ -3886,7 +4034,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "・%@"
+            "value" : "• %@"
           }
         },
         "ja" : {
@@ -3898,7 +4046,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "· %@"
+            "value" : "・%@"
           }
         }
       }
@@ -3909,7 +4057,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全体"
+            "value" : "Overview"
           }
         },
         "ja" : {
@@ -3921,7 +4069,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "概览"
+            "value" : "整体"
           }
         }
       }
@@ -3932,7 +4080,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Growth Domain を追加"
+            "value" : "Add Growth Domain"
           }
         },
         "ja" : {
@@ -3944,7 +4092,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新增成长领域"
+            "value" : "添加 Growth Domain"
           }
         }
       }
@@ -3955,7 +4103,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mock: 追加すると、Product や Photography、Fitness と同じ Level 1 Domain になります。"
+            "value" : "Mock: once added, it becomes a level-1 domain like Product, Photography, or Fitness."
           }
         },
         "ja" : {
@@ -3967,7 +4115,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mock：添加后会成为一级领域，和产品、摄影、体能一样。"
+            "value" : "Mock：添加后会成为和 Product、Photography、Fitness 同级的一级 Domain。"
           }
         }
       }
@@ -3978,7 +4126,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使わない Skill を削除"
+            "value" : "Delete unused skill"
           }
         },
         "ja" : {
@@ -3990,7 +4138,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除不想保留的技能"
+            "value" : "删除不使用的 Skill"
           }
         }
       }
@@ -4001,7 +4149,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mock: 削除は操作例のみです。実際のアプリでは確認し、evidence の移動先も選べるようにします。"
+            "value" : "Mock: deletion is only a prototype action. In the real app, you will confirm it and choose where the evidence should move."
           }
         },
         "ja" : {
@@ -4013,7 +4161,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mock: 删除只表达交互，不会真的移除当前地图数据。真实产品里会先确认，并保留 evidence 迁移选择。"
+            "value" : "Mock：删除只是操作示例。正式版会确认，并选择 evidence 的移动位置。"
           }
         }
       }
@@ -4024,7 +4172,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "残したくないノードを削除"
+            "value" : "Delete a node you no longer want to keep"
           }
         },
         "ja" : {
@@ -4047,7 +4195,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "例：料理 / 音楽 / 日本語"
+            "value" : "Example: Cooking / Music / Japanese"
           }
         },
         "ja" : {
@@ -4059,7 +4207,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "例如 烹饪 / 音乐 / 日语"
+            "value" : "例如：烹饪 / 音乐 / 日语"
           }
         }
       }
@@ -4070,7 +4218,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI は「%@」が既存の「%@」と同じ成長方向かもしれないと見ています。"
+            "value" : "AI thinks “%@” may be the same growth direction as “%@”."
           }
         },
         "ja" : {
@@ -4082,7 +4230,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI 发现“%@”可能和已有的“%@”是同一个成长方向。"
+            "value" : "AI 认为「%@」可能和已有的「%@」属于同一个成长方向。"
           }
         }
       }
@@ -4093,7 +4241,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "似ている Skill をまとめる"
+            "value" : "Merge similar skills"
           }
         },
         "ja" : {
@@ -4105,7 +4253,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "合并相似技能"
+            "value" : "合并相似 Skill"
           }
         }
       }
@@ -4116,7 +4264,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skill の名前変更・移動"
+            "value" : "Rename or move skill"
           }
         },
         "ja" : {
@@ -4128,7 +4276,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "修改 / 移动技能"
+            "value" : "重命名或移动 Skill"
           }
         }
       }
@@ -4139,7 +4287,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移動先"
+            "value" : "Move to"
           }
         },
         "ja" : {
@@ -4162,7 +4310,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skill 名"
+            "value" : "Skill name"
           }
         },
         "ja" : {
@@ -4174,7 +4322,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "技能名称"
+            "value" : "Skill 名称"
           }
         }
       }
@@ -4185,7 +4333,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この地図はシステムに決められたものではありません。どんな成長方向を持つか、どうつなぐかを決めるのはあなたです。"
+            "value" : "This map is not decided by the system. You decide what directions you grow in and how they connect."
           }
         },
         "ja" : {
@@ -4197,7 +4345,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这张地图不是系统规定的。你可以决定自己有哪些成长方向，以及它们之间怎么连接。"
+            "value" : "这张地图不是系统决定的。你可以决定自己有哪些成长方向，以及它们如何连接。"
           }
         }
       }
@@ -4208,7 +4356,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Growth Map を編集"
+            "value" : "Edit Growth Map"
           }
         },
         "ja" : {
@@ -4220,7 +4368,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "编辑成长地图"
+            "value" : "编辑 Growth Map"
           }
         }
       }
@@ -4231,7 +4379,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "枝"
+            "value" : "Branch"
           }
         },
         "ja" : {
@@ -4254,7 +4402,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "エビデンス"
+            "value" : "Evidence"
           }
         },
         "ja" : {
@@ -4300,7 +4448,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全体"
+            "value" : "Overview"
           }
         },
         "ja" : {
@@ -4312,7 +4460,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "概览"
+            "value" : "整体"
           }
         }
       }
@@ -4323,7 +4471,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@・%@"
+            "value" : "%@ • %@"
           }
         },
         "ja" : {
@@ -4335,7 +4483,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ · %@"
+            "value" : "%@・%@"
           }
         }
       }
@@ -4415,7 +4563,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今日加わったもの"
+            "value" : "Added today"
           }
         },
         "ja" : {
@@ -4427,7 +4575,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今天加入的内容"
+            "value" : "今天新增的内容"
           }
         }
       }
@@ -4576,7 +4724,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "写真の枝が少しはっきりしました。Film Photography から Night Photography と Metering が伸びています。"
+            "value" : "The Photography branch became a little clearer. Night Photography and Metering are growing from Film Photography."
           }
         },
         "ja" : {
@@ -4588,7 +4736,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "摄影这条分支更清晰了，胶片摄影长出了夜间摄影和测光。"
+            "value" : "摄影分支更清晰了一点。Film Photography 下长出了 Night Photography 和 Metering。"
           }
         }
       }
@@ -4599,7 +4747,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今日、また少し育ちました。"
+            "value" : "Today, a little more has grown."
           }
         },
         "ja" : {
@@ -4645,19 +4793,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Backend Development が Projects の島に加わりました。必要なら、項目をタップして詳しく見られます。"
+            "value" : "Photography has grown a new lighting practice. Tap it later to look back at this growth path."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Backend Development が Projects の島に加わりました。必要なら、項目をタップして詳しく見られます。"
+            "value" : "写真に新しいライティング練習が増えました。あとでタップすると成長の道のりを見返せます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "后端开发已加入项目岛屿。需要时点击条目查看成长轨迹。"
+            "value" : "摄影岛长出了一次新的布光练习。之后可以点击查看成长轨迹。"
           }
         }
       }
@@ -4760,19 +4908,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正式なキャラクター素材はあとで差し替えます。"
+            "value" : "Choose the companion who grows with you."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正式なキャラクター素材はあとで差し替えます。"
+            "value" : "一緒に成長するパートナーを選びます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正式角色素材后续可以替换这里。"
+            "value" : "选择陪你一起成长的伙伴。"
           }
         }
       }
@@ -4806,19 +4954,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "世界の設定、目標、言語の入口です。"
+            "value" : "Your Growth Map, goals, focus, and settings live here."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "世界の設定、目標、言語の入口です。"
+            "value" : "成長マップ、目標、重点、設定の入口です。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这里是世界设置、目标和语言入口。"
+            "value" : "这里是你的成长地图、目标、重点关注和设置入口。"
           }
         }
       }
@@ -4852,7 +5000,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "8月"
+            "value" : "August"
           }
         },
         "ja" : {
@@ -4864,7 +5012,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "八月"
+            "value" : "8月"
           }
         }
       }
@@ -4875,7 +5023,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "7月"
+            "value" : "July"
           }
         },
         "ja" : {
@@ -4887,7 +5035,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "七月"
+            "value" : "7月"
           }
         }
       }
@@ -4898,7 +5046,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "6月"
+            "value" : "June"
           }
         },
         "ja" : {
@@ -4910,7 +5058,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "六月"
+            "value" : "6月"
           }
         }
       }
@@ -4944,7 +5092,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI が提案し、最後の判断はユーザーに残す流れを試しました。"
+            "value" : "Designed a flow where AI suggests and the final decision stays with the user."
           }
         },
         "ja" : {
@@ -4956,7 +5104,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尝试让 AI 做建议，用户保留最终确认权。"
+            "value" : "设计了 AI 先建议、最终判断留给用户的流程。"
           }
         }
       }
@@ -4967,7 +5115,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI による整理フローを設計"
+            "value" : "Designed an AI organize flow"
           }
         },
         "ja" : {
@@ -4979,7 +5127,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设计 AI 辅助整理流程"
+            "value" : "设计 AI 整理流程"
           }
         }
       }
@@ -4990,7 +5138,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロジェクトの進捗を英語でクラスメイトに共有しました。"
+            "value" : "Shared project progress with classmates in English."
           }
         },
         "ja" : {
@@ -5002,7 +5150,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把项目进展用英文讲给同学听。"
+            "value" : "用英语向同学分享了项目进展。"
           }
         }
       }
@@ -5013,7 +5161,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "英語で短い共有をした"
+            "value" : "Did a short share in English"
           }
         },
         "ja" : {
@@ -5025,7 +5173,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "做了一次英文分享"
+            "value" : "用英语做了一次简短分享"
           }
         }
       }
@@ -5036,7 +5184,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フィルムごとの色や粒子の違いを意識し始めました。"
+            "value" : "Started noticing color and grain differences between film stocks."
           }
         },
         "ja" : {
@@ -5048,7 +5196,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开始留意不同胶片的颜色和颗粒。"
+            "value" : "开始注意不同胶卷的色彩和颗粒差异。"
           }
         }
       }
@@ -5059,7 +5207,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kodak Gold を試した"
+            "value" : "Tried Kodak Gold"
           }
         },
         "ja" : {
@@ -5071,7 +5219,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尝试胶片色彩"
+            "value" : "尝试 Kodak Gold"
           }
         }
       }
@@ -5082,7 +5230,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フィルムカメラで日常の街の風景を記録し始めました。"
+            "value" : "Started recording everyday street scenes with a film camera."
           }
         },
         "ja" : {
@@ -5105,7 +5253,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "初めてフィルムを装填した"
+            "value" : "Loaded film for the first time"
           }
         },
         "ja" : {
@@ -5117,7 +5265,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "第一次装入胶片"
+            "value" : "第一次装入胶卷"
           }
         }
       }
@@ -5128,7 +5276,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "暗い部分を少しだけ持ち上げる練習をした。"
+            "value" : "Practiced lifting the dark areas just a little."
           }
         },
         "ja" : {
@@ -5140,7 +5288,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "练习轻微提亮暗部。"
+            "value" : "练习把暗部稍微提亮。"
           }
         }
       }
@@ -5151,7 +5299,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "人工補光を使った"
+            "value" : "Used artificial fill light"
           }
         },
         "ja" : {
@@ -5174,7 +5322,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "窓から入る光の向きと柔らかさを記録した。"
+            "value" : "Recorded the direction and softness of window light."
           }
         },
         "ja" : {
@@ -5186,7 +5334,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "记录了窗边光线的方向和柔和度。"
+            "value" : "记录了窗光的方向和柔和度。"
           }
         }
       }
@@ -5197,7 +5345,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自然光を学び始めた"
+            "value" : "Started learning natural light"
           }
         },
         "ja" : {
@@ -5220,7 +5368,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "夕方の斜めの光で雰囲気の変化を見た。"
+            "value" : "Observed how angled evening light changes the mood."
           }
         },
         "ja" : {
@@ -5232,7 +5380,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "观察傍晚斜射光带来的氛围变化。"
+            "value" : "观察傍晚斜射光如何改变氛围。"
           }
         }
       }
@@ -5243,7 +5391,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Golden Hour を試した"
+            "value" : "Tried Golden Hour"
           }
         },
         "ja" : {
@@ -5255,7 +5403,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尝试黄金时刻"
+            "value" : "尝试 Golden Hour"
           }
         }
       }
@@ -5266,7 +5414,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "小物撮影で影の出方を比べた。"
+            "value" : "Compared how shadows appeared in small object photos."
           }
         },
         "ja" : {
@@ -5278,7 +5426,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用小物摄影比较了影子的变化。"
+            "value" : "在小物摄影中比较阴影效果。"
           }
         }
       }
@@ -5289,7 +5437,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "室内自然光を練習した"
+            "value" : "Practiced indoor natural light"
           }
         },
         "ja" : {
@@ -5301,7 +5449,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "室内自然光练习"
+            "value" : "练习室内自然光"
           }
         }
       }
@@ -5312,7 +5460,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "余計な画面を減らし、価値がすぐ伝わる導線にしました。"
+            "value" : "Reduced extra screens and made the core value easier to understand."
           }
         },
         "ja" : {
@@ -5324,7 +5472,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "减少非必要页面，让老师可以快速理解价值。"
+            "value" : "减少多余页面，让价值更快传达。"
           }
         }
       }
@@ -5335,7 +5483,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コア導線を検証した"
+            "value" : "Tested the core flow"
           }
         },
         "ja" : {
@@ -5347,7 +5495,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "验证核心演示路径"
+            "value" : "验证核心路径"
           }
         }
       }
@@ -5358,7 +5506,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ペースと回復を意識し始めました。"
+            "value" : "Started paying attention to pace and recovery."
           }
         },
         "ja" : {
@@ -5370,7 +5518,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开始关注配速和恢复。"
+            "value" : "开始注意配速和恢复。"
           }
         }
       }
@@ -5381,7 +5529,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3km を続けて走った"
+            "value" : "Ran 3 km continuously"
           }
         },
         "ja" : {
@@ -5393,7 +5541,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "连续跑完 3 公里"
+            "value" : "连续跑了 3km"
           }
         }
       }
@@ -5404,7 +5552,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "シャッター、絞り、感度が一緒に画を作ることに気づきました。"
+            "value" : "Noticed how shutter, aperture, and ISO work together to make an image."
           }
         },
         "ja" : {
@@ -5416,7 +5564,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发现快门、光圈和胶片感光度会一起影响画面。"
+            "value" : "意识到快门、光圈和感光度一起决定画面。"
           }
         }
       }
@@ -5427,7 +5575,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "夜景の露出を理解し始めた"
+            "value" : "Started understanding night exposure"
           }
         },
         "ja" : {
@@ -5450,7 +5598,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "測光、露出、夜の色の違いを記録しました。"
+            "value" : "Recorded notes about metering, exposure, and night colors."
           }
         },
         "ja" : {
@@ -5462,7 +5610,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "记录了测光、曝光和夜晚颜色的差异。"
+            "value" : "记录了测光、曝光和夜间色彩差异。"
           }
         }
       }
@@ -5473,7 +5621,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "初めてフィルムカメラで夜景を撮った"
+            "value" : "Shot night scenes with a film camera for the first time"
           }
         },
         "ja" : {
@@ -5496,7 +5644,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オートに頼らず光を判断してみました。"
+            "value" : "Tried judging light without relying on auto settings."
           }
         },
         "ja" : {
@@ -5508,7 +5656,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尝试不用自动模式判断光线。"
+            "value" : "尝试不依赖自动设置来判断光线。"
           }
         }
       }
@@ -5519,7 +5667,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "初めて手動で測光した"
+            "value" : "Metered manually for the first time"
           }
         },
         "ja" : {
@@ -5542,7 +5690,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "夜の街を小さな写真セットにしました。"
+            "value" : "Turned a night walk into a small photo set."
           }
         },
         "ja" : {
@@ -5554,7 +5702,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把夜晚街道拍成一组照片。"
+            "value" : "把夜晚街景整理成一组小照片。"
           }
         }
       }
@@ -5565,7 +5713,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "夜景撮影を一度やりきった"
+            "value" : "Completed one night photography session"
           }
         },
         "ja" : {
@@ -5588,7 +5736,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI プロダクト設計"
+            "value" : "AI Product Design"
           }
         },
         "ja" : {
@@ -5657,7 +5805,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "構図"
+            "value" : "Composition"
           }
         },
         "ja" : {
@@ -5726,7 +5874,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "これは、少しずつ育ってきた道のりです"
+            "value" : "This is the path that has been growing little by little"
           }
         },
         "ja" : {
@@ -5738,7 +5886,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它是这样一步一步长出来的"
+            "value" : "这是一步步长出来的路径"
           }
         }
       }
@@ -5749,7 +5897,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "はじまり"
+            "value" : "Beginning"
           }
         },
         "ja" : {
@@ -5761,7 +5909,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "种子"
+            "value" : "开始"
           }
         }
       }
@@ -5772,7 +5920,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今の位置"
+            "value" : "Current position"
           }
         },
         "ja" : {
@@ -5784,7 +5932,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "现在的位置"
+            "value" : "当前位置"
           }
         }
       }
@@ -5795,7 +5943,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "これは点数ではなく、あとから見返せるエビデンスの積み重ねです。"
+            "value" : "This is not a score, but a collection of evidence you can look back on."
           }
         },
         "ja" : {
@@ -5807,7 +5955,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个技能不是一个分数，而是一串可以回看的证据。"
+            "value" : "这不是分数，而是之后可以回看的证据积累。"
           }
         }
       }
@@ -5818,7 +5966,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ の成長パスを見る"
+            "value" : "View %@ growth path"
           }
         },
         "ja" : {
@@ -5830,7 +5978,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查看 %@ 的成长轨迹"
+            "value" : "查看 %@ 的成长路径"
           }
         }
       }
@@ -5841,7 +5989,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "編集"
+            "value" : "Editing"
           }
         },
         "ja" : {
@@ -5864,7 +6012,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "持久力"
+            "value" : "Endurance"
           }
         },
         "ja" : {
@@ -5887,7 +6035,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "露出"
+            "value" : "Exposure"
           }
         },
         "ja" : {
@@ -5979,7 +6127,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ほかの Skill を追加"
+            "value" : "Add another skill"
           }
         },
         "ja" : {
@@ -5991,7 +6139,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "添加一个新技能"
+            "value" : "添加其他 Skill"
           }
         }
       }
@@ -6048,7 +6196,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "確認して地図に追加"
+            "value" : "Confirm and add to map"
           }
         },
         "ja" : {
@@ -6060,7 +6208,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "确认加入地图"
+            "value" : "确认并加入地图"
           }
         }
       }
@@ -6117,7 +6265,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今回は %@ の中で整理します。"
+            "value" : "This time, Grow will organize it inside %@."
           }
         },
         "ja" : {
@@ -6129,7 +6277,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这次会整理到 %@ 里面。"
+            "value" : "这次会在 %@ 里整理。"
           }
         }
       }
@@ -6186,7 +6334,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「%@」は既存の「%@」と同じ Skill かもしれません。"
+            "value" : "“%@” may be the same skill as the existing “%@”."
           }
         },
         "ja" : {
@@ -6198,7 +6346,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@”可能和已有的「%@」是同一个技能。"
+            "value" : "「%@」可能和已有的「%@」是同一个 Skill。"
           }
         }
       }
@@ -6209,7 +6357,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "似ている Skill の確認"
+            "value" : "Check similar skill"
           }
         },
         "ja" : {
@@ -6221,7 +6369,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "相似技能检查"
+            "value" : "确认相似 Skill"
           }
         }
       }
@@ -6416,7 +6564,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近、API、Database、Server、Spring Boot の記録が続いています。Engineering の中に Backend Development を増やしますか？"
+            "value" : "Recently, records related to APIs, databases, servers, and Spring Boot have appeared several times. Add Backend Development under Engineering?"
           }
         },
         "ja" : {
@@ -6439,7 +6587,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新しい領域の提案"
+            "value" : "New domain suggestion"
           }
         },
         "ja" : {
@@ -6451,7 +6599,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新的领域提案"
+            "value" : "新领域建议"
           }
         }
       }
@@ -6554,7 +6702,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "既存 Skill にまとめる"
+            "value" : "Merge into existing skill"
           }
         },
         "ja" : {
@@ -6566,7 +6714,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "合并到已有技能"
+            "value" : "合并到已有 Skill"
           }
         }
       }
@@ -6577,7 +6725,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新しい Subskill"
+            "value" : "New subskill"
           }
         },
         "ja" : {
@@ -6589,7 +6737,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新的子技能"
+            "value" : "新的 Subskill"
           }
         }
       }
@@ -6600,7 +6748,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "おすすめの場所"
+            "value" : "Suggested place"
           }
         },
         "ja" : {
@@ -6612,7 +6760,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "建议位置"
+            "value" : "推荐位置"
           }
         }
       }
@@ -6623,7 +6771,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "既存 Subskill を更新"
+            "value" : "Update existing subskill"
           }
         },
         "ja" : {
@@ -6635,7 +6783,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新已有子技能"
+            "value" : "更新已有 Subskill"
           }
         }
       }
@@ -6715,7 +6863,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "どこに置けそうかだけ提案します。残すかどうかはあなたが決めます。"
+            "value" : "Grow only suggests where it might belong. You decide what to keep."
           }
         },
         "ja" : {
@@ -6727,7 +6875,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "我先帮你归类、合并相近说法；最后仍然由你确认。"
+            "value" : "AI 只建议可以放在哪里，是否保留由你决定。"
           }
         }
       }
@@ -6738,7 +6886,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この積み重ねには、こんな Skill が含まれていそうです。"
+            "value" : "This growth may include these skills."
           }
         },
         "ja" : {
@@ -6750,7 +6898,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这次积累里，可能有这些技能。"
+            "value" : "这次积累里可能包含这些 Skill。"
           }
         }
       }
@@ -6807,7 +6955,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フィルム写真"
+            "value" : "Film Photography"
           }
         },
         "ja" : {
@@ -6830,7 +6978,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フィルム選び"
+            "value" : "Film Stock"
           }
         },
         "ja" : {
@@ -6842,7 +6990,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "胶片选择"
+            "value" : "胶卷选择"
           }
         }
       }
@@ -6899,7 +7047,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "両方残す"
+            "value" : "Keep both"
           }
         },
         "ja" : {
@@ -6922,7 +7070,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新しい Skill として残す"
+            "value" : "Keep as new skill"
           }
         },
         "ja" : {
@@ -6934,7 +7082,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "作为新技能保留"
+            "value" : "作为新 Skill 保留"
           }
         }
       }
@@ -7037,7 +7185,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LLM 基礎"
+            "value" : "LLM Basics"
           }
         },
         "ja" : {
@@ -7060,7 +7208,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LLM 評価"
+            "value" : "LLM Evaluation"
           }
         },
         "ja" : {
@@ -7083,7 +7231,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "まとめる"
+            "value" : "Merge"
           }
         },
         "ja" : {
@@ -7106,7 +7254,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API Design にまとめる"
+            "value" : "Merge into API Design"
           }
         },
         "ja" : {
@@ -7129,7 +7277,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Night Photography にまとめる"
+            "value" : "Merge into Night Photography"
           }
         },
         "ja" : {
@@ -7141,7 +7289,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "合并到夜间摄影"
+            "value" : "合并到 Night Photography"
           }
         }
       }
@@ -7152,7 +7300,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "測光"
+            "value" : "Metering"
           }
         },
         "ja" : {
@@ -7198,7 +7346,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "夜の写真"
+            "value" : "Night Photos"
           }
         },
         "ja" : {
@@ -7210,7 +7358,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "夜景照片"
+            "value" : "夜间照片"
           }
         }
       }
@@ -7221,7 +7369,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "夜景写真"
+            "value" : "Night Photography"
           }
         },
         "ja" : {
@@ -7233,7 +7381,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "夜间摄影"
+            "value" : "夜景摄影"
           }
         }
       }
@@ -7244,7 +7392,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ペース"
+            "value" : "Pace"
           }
         },
         "ja" : {
@@ -7267,7 +7415,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プレゼン"
+            "value" : "Presentation"
           }
         },
         "ja" : {
@@ -7279,7 +7427,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "演示表达"
+            "value" : "展示"
           }
         }
       }
@@ -7290,7 +7438,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロダクト管理"
+            "value" : "Product Management"
           }
         },
         "ja" : {
@@ -7313,7 +7461,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロンプト設計"
+            "value" : "Prompt Design"
           }
         },
         "ja" : {
@@ -7325,7 +7473,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prompt 设计"
+            "value" : "提示词设计"
           }
         }
       }
@@ -7336,7 +7484,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プロトタイピング"
+            "value" : "Prototyping"
           }
         },
         "ja" : {
@@ -7382,7 +7530,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "回復"
+            "value" : "Recovery"
           }
         },
         "ja" : {
@@ -7428,7 +7576,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リサーチ"
+            "value" : "Research"
           }
         },
         "ja" : {
@@ -7440,7 +7588,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用户研究"
+            "value" : "研究"
           }
         }
       }
@@ -7474,7 +7622,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ランニング"
+            "value" : "Running"
           }
         },
         "ja" : {
@@ -7497,7 +7645,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スピーキング"
+            "value" : "Speaking"
           }
         },
         "ja" : {
@@ -7543,7 +7691,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ストーリーテリング"
+            "value" : "Storytelling"
           }
         },
         "ja" : {
@@ -7555,7 +7703,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "叙事"
+            "value" : "故事表达"
           }
         }
       }
@@ -7566,7 +7714,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "戦略"
+            "value" : "Strategy"
           }
         },
         "ja" : {
@@ -7578,7 +7726,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "产品策略"
+            "value" : "策略"
           }
         }
       }
@@ -7589,7 +7737,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "筋力"
+            "value" : "Strength"
           }
         },
         "ja" : {
@@ -7612,7 +7760,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ユーザーインタビュー"
+            "value" : "User Interview"
           }
         },
         "ja" : {
@@ -7635,7 +7783,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "UX デザイン"
+            "value" : "UX Design"
           }
         },
         "ja" : {
@@ -7658,7 +7806,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ビジュアルプロトタイピング"
+            "value" : "Visual Prototyping"
           }
         },
         "ja" : {
@@ -7681,7 +7829,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "追加"
+            "value" : "Add"
           }
         },
         "ja" : {
@@ -7693,7 +7841,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "记录"
+            "value" : "添加"
           }
         }
       }
@@ -7704,7 +7852,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "成長"
+            "value" : "Growth"
           }
         },
         "ja" : {
@@ -7727,7 +7875,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ホーム"
+            "value" : "Home"
           }
         },
         "ja" : {
@@ -7750,7 +7898,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自分"
+            "value" : "Me"
           }
         },
         "ja" : {
@@ -7773,7 +7921,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ワールド"
+            "value" : "World"
           }
         },
         "ja" : {
@@ -7796,7 +7944,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "表現、デザイン、プロトタイプが育つ場所"
+            "value" : "A place for expression, design, and prototypes to grow"
           }
         },
         "ja" : {
@@ -7808,7 +7956,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "创作、原型和视觉表达"
+            "value" : "让表达、设计和原型生长的地方"
           }
         }
       }
@@ -7819,7 +7967,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "体力と回復を整える場所"
+            "value" : "A place to build strength and recovery"
           }
         },
         "ja" : {
@@ -7831,7 +7979,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "身体、精力和恢复"
+            "value" : "整理体力和恢复的地方"
           }
         }
       }
@@ -7842,7 +7990,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "あなたの世界の中心"
+            "value" : "The center of your world"
           }
         },
         "ja" : {
@@ -7854,7 +8002,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "安放日常成长的地方"
+            "value" : "你的世界中心"
           }
         }
       }
@@ -7865,7 +8013,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "読書、内省、考えを育てる場所"
+            "value" : "A place to grow reading, reflection, and ideas"
           }
         },
         "ja" : {
@@ -7877,7 +8025,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "阅读、反思和情绪整理"
+            "value" : "让阅读、内省和想法生长的地方"
           }
         }
       }
@@ -7888,7 +8036,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "光、構図、物語が少しずつ育つ場所"
+            "value" : "A place where light, composition, and stories grow little by little"
           }
         },
         "ja" : {
@@ -7900,7 +8048,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "记录拍摄、布光和作品成长"
+            "value" : "让光线、构图和故事慢慢生长的地方"
           }
         }
       }
@@ -7911,7 +8059,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "作ったものと実践が集まる場所"
+            "value" : "A place for things you make and real practice"
           }
         },
         "ja" : {
@@ -7923,7 +8071,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "项目、代码和实践"
+            "value" : "收集作品和实践的地方"
           }
         }
       }
@@ -7934,7 +8082,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "人との関わりから育つ場所"
+            "value" : "A place that grows through relationships with people"
           }
         },
         "ja" : {
@@ -7946,7 +8094,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "连接、支持和协作"
+            "value" : "从人与人的连接中生长的地方"
           }
         }
       }
@@ -7957,7 +8105,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "記録 %d 件"
+            "value" : "%d records"
           }
         },
         "ja" : {
@@ -7980,7 +8128,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "島をドラッグして眺めたり、ピンチして近づいたりできます。島をタップすると、その領域の中に入れます。"
+            "value" : "Drag islands to look around, pinch to zoom in, and tap an island to enter that domain."
           }
         },
         "ja" : {
@@ -7992,7 +8140,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你可以拖拽浏览岛屿、双指缩放靠近某个区域，点击岛屿进入具体成长空间。"
+            "value" : "可以拖动岛屿查看，也可以双指缩放。点击岛屿可以进入对应领域。"
           }
         }
       }
@@ -8020,25 +8168,539 @@
         }
       }
     },
-    "为什么这样说？" : {
+    "あなたの写真の島が、少し豊かになりました。" : {
 
+    },
+    "これはあなたの成長マップです。" : {
+
+    },
+    "なぜそう言える？" : {
+
+    },
+    "まずは、今日あったことを短く書いてみましょう。" : {
+
+    },
+    "ライティング練習" : {
+
+    },
+    "为什么这样说？" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why does AI think so?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "なぜそう言えるの？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为什么这样说？"
+          }
+        }
+      }
+    },
+    "任意：どのあたりに属しそうか Grow に伝える" : {
+
+    },
+    "你的摄影岛又丰富了一点。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Photography island has grown a little richer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真の島が、また少し豊かになりました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的摄影岛又丰富了一点。"
+          }
+        }
+      }
+    },
+    "例：初めてフィルムカメラで夜景を撮ってみた。" : {
+
+    },
+    "先简单说说今天发生了什么。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First, briefly tell Grow what happened today."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まず、今日あったことを少しだけ教えてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先简单说说今天发生了什么。"
+          }
+        }
+      }
     },
     "最近 6 周，摄影和后端开发是成长最明显的两个方向。\n摄影中的「布光」增长最快，后端开发也开始形成新的分支。" : {
-
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over the past 6 weeks, Photography and Backend Development have shown the clearest growth. Lighting is growing fastest in Photography, and Backend Development is starting to form a new branch."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直近 6 週間では、写真とバックエンド開発の成長が特にはっきりしています。写真では「ライティング」が最も伸び、バックエンド開発にも新しい枝が見え始めています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 6 周，摄影和后端开发是成长最明显的两个方向。\n摄影中的「布光」增长最快，后端开发也开始形成新的分支。"
+          }
+        }
+      }
     },
     "最近，你主要在摄影、项目和健康这些方向继续积累。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recently, you have been growing mainly in Photography, Projects, and Health."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近は、写真・プロジェクト・健康を中心に少しずつ積み重ねています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近，你主要在摄影、项目和健康这些方向继续积累。"
+          }
+        }
+      }
+    },
+    "最近は、写真・プロジェクト・健康を中心に積み重ねています。" : {
 
     },
+    "写真" : {
+
+    },
+    "写真の島に、新しいライティング練習が育ちました。" : {
+
+    },
+    "可选：先告诉 Grow 这大概属于哪里" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional: tell Grow where this roughly belongs"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意：これはどの方向に近いか、先に Grow に伝える"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选：先告诉 Grow 这大概属于哪里"
+          }
+        }
+      }
+    },
+    "夜景摄影" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night Photography"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜景写真"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜景摄影"
+          }
+        }
+      }
+    },
+    "夜景撮影" : {
+
+    },
+    "布光练习" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lighting Practice"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライティング練習"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布光练习"
+          }
+        }
+      }
+    },
+    "帮我整理" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help me organize it"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理を手伝って"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "帮我整理"
+          }
+        }
+      }
+    },
+    "成長 Lv.%lld" : {
+
+    },
+    "成長 Lv.3" : {
+
+    },
+    "成長 Lv.10" : {
+
+    },
+    "成長マップを編集" : {
+
+    },
+    "成長記録 %lld件" : {
+
+    },
+    "成長記録 26件" : {
+
+    },
+    "成長記録 48件" : {
+
+    },
+    "成长 Lv.%lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Growth Lv.%lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成長 Lv.%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成长 Lv.%lld"
+          }
+        }
+      }
+    },
+    "成长 Lv.3" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Growth Lv.3"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成長 Lv.3"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成长 Lv.3"
+          }
+        }
+      }
+    },
+    "成长 Lv.10" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Growth Lv.10"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成長 Lv.10"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成长 Lv.10"
+          }
+        }
+      }
+    },
     "我的成长" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My Growth"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私の成長"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的成长"
+          }
+        }
+      }
+    },
+    "摄影" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photography"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摄影"
+          }
+        }
+      }
+    },
+    "摄影岛上长出了一次新的布光练习。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new lighting practice grew on your Photography island."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真の島に、新しいライティング練習が芽生えました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "摄影岛上长出了一次新的布光练习。"
+          }
+        }
+      }
+    },
+    "整理して" : {
+
+    },
+    "比如：第一次尝试用胶片机拍夜景。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example: tried shooting night scenes with a film camera for the first time."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "例：初めてフィルムカメラで夜景を撮ってみた。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比如：第一次尝试用胶片机拍夜景。"
+          }
+        }
+      }
+    },
+    "準備中" : {
+
+    },
+    "現在の表示" : {
+
+    },
+    "直近6週間では、写真とバックエンド開発がもっとも成長の見える方向です。\n写真の中では「ライティング」が一番伸びており、バックエンド開発にも新しい分岐が生まれ始めています。" : {
+
+    },
+    "私の成長" : {
 
     },
     "管理领域、技能、归属关系和首页优先显示方式。" : {
-
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage domains, skills, relationships, and what appears first on Home."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "領域・スキル・所属関係・ホームで優先表示する内容を管理します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理领域、技能、归属关系和首页优先显示方式。"
+          }
+        }
+      }
+    },
+    "细节里可以看到：3 条新的成长记录、2 个方向开始更清晰、1 个新分支出现。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the details: 3 new growth records, 2 clearer directions, and 1 new branch appeared."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳しく見ると、3 件の新しい成長記録、2 つのより明確な方向、1 つの新しい枝があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "细节里可以看到：3 条新的成长记录、2 个方向开始更清晰、1 个新分支出现。"
+          }
+        }
+      }
     },
     "编辑成长地图" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Growth Map"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成長マップを編集"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑成长地图"
+          }
+        }
+      }
+    },
+    "詳しく見ると、新しい成長記録が3件、より明確になった方向が2つ、新しい分岐が1つあります。" : {
 
     },
     "这是属于你的成长地图。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is your own Growth Map."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは、あなた自身の成長マップです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是属于你的成长地图。"
+          }
+        }
+      }
+    },
+    "領域、スキル、所属関係、ホームでの優先表示を管理します。" : {
 
     }
   },
