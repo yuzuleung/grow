@@ -5,6 +5,7 @@ struct HomeMapView: View {
     @EnvironmentObject private var appState: GrowAppState
     @Binding var selectedTab: GrowTab
     @Binding var path: [GrowRoute]
+    @State private var showsDailyPrompt = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -95,8 +96,35 @@ struct HomeMapView: View {
             }
             .frame(width: size.width, height: size.height)
             .ignoresSafeArea(.all)
+
+            if showsDailyPrompt {
+                DailyOpenPromptModal(
+                    directions: appState.recommendedRecordDirections
+                ) { note in
+                    appState.markDailyOpenPromptSeen()
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
+                        showsDailyPrompt = false
+                    }
+                    DispatchQueue.main.async {
+                        path.append(.extraction(note, .other, nil))
+                    }
+                } onSkip: {
+                    appState.markDailyOpenPromptSeen()
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
+                        showsDailyPrompt = false
+                    }
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            }
         }
         .navigationBarBackButtonHidden(true)
+        .onAppear {
+            if appState.shouldShowDailyOpenPrompt {
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.88).delay(0.25)) {
+                    showsDailyPrompt = true
+                }
+            }
+        }
     }
 
     private func island(
@@ -145,6 +173,148 @@ struct HomeMapView: View {
 
     private func isFocused(_ domainID: String) -> Bool {
         appState.focusDomainIDs.contains(domainID)
+    }
+}
+
+private struct DailyOpenPromptModal: View {
+    @State private var note = ""
+    @State private var selectedDirectionID: String?
+    let directions: [RecordDirectionSuggestion]
+    let onSubmit: (String) -> Void
+    let onSkip: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.18)
+                .ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("今日はどんな一日だった？")
+                        .font(.system(size: 23, weight: .semibold, design: .rounded))
+                        .foregroundStyle(GrowColors.text)
+                    Text("小さなことでも、うまくまとまっていなくても大丈夫。")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(GrowColors.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                DirectionChipRow(directions: directions, selectedID: $selectedDirectionID)
+
+                Button {
+                    onSubmit(submissionText(prefix: "音声で記録した内容"))
+                } label: {
+                    Label("話して記録", systemImage: "mic.fill")
+                        .font(.system(size: 18, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Color.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 17)
+                        .background(Capsule().fill(GrowColors.primary))
+                }
+                .buttonStyle(.plain)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    ZStack(alignment: .leading) {
+                        if note.isEmpty {
+                            Text("少しだけ文字で残す")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(GrowColors.secondaryText.opacity(0.62))
+                                .padding(.leading, 14)
+                        }
+                        TextField("", text: $note)
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(GrowColors.text)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .onSubmit {
+                                onSubmit(submissionText())
+                            }
+                    }
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(GrowColors.softBlue.opacity(0.28))
+                    )
+
+                    HStack {
+                        secondaryInputButton(icon: "photo", title: "画像を追加")
+                        Spacer()
+                        Button(action: onSkip) {
+                            Text("今日は記録しない")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(GrowColors.secondaryText)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: 340)
+            .background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(GrowColors.warmWhite)
+                    .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.86), lineWidth: 1))
+                    .shadow(color: Color.black.opacity(0.12), radius: 22, x: 0, y: 12)
+            )
+            .padding(.horizontal, 24)
+        }
+    }
+
+    private func secondaryInputButton(icon: String, title: String) -> some View {
+        Button {
+            onSubmit(submissionText(prefix: "画像を含む記録"))
+        } label: {
+            Label(title, systemImage: icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(GrowColors.text.opacity(0.72))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(Capsule().fill(Color.white.opacity(0.68)))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func submissionText(prefix: String? = nil) -> String {
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let direction = directions.first(where: { $0.id == selectedDirectionID })?.title
+        var parts: [String] = []
+        if let direction {
+            parts.append("方向: \(direction)")
+        }
+        if let prefix, trimmed.isEmpty {
+            parts.append(prefix)
+        } else if !trimmed.isEmpty {
+            parts.append(trimmed)
+        } else {
+            parts.append("今日はうまくまとまっていないけれど、少し記録しておきたい。")
+        }
+        return parts.joined(separator: "\n")
+    }
+}
+
+private struct DirectionChipRow: View {
+    let directions: [RecordDirectionSuggestion]
+    @Binding var selectedID: String?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(directions) { direction in
+                Button {
+                    selectedID = selectedID == direction.id ? nil : direction.id
+                } label: {
+                    Label(direction.title, systemImage: direction.icon)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(selectedID == direction.id ? GrowColors.text : GrowColors.secondaryText)
+                        .labelStyle(.titleAndIcon)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .background(
+                            Capsule()
+                                .fill(selectedID == direction.id ? GrowColors.primary.opacity(0.18) : GrowColors.softBlue.opacity(0.36))
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 }
 

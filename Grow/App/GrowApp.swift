@@ -47,6 +47,7 @@ struct ContentView: View {
         }
         .tint(GrowColors.primary)
         .ignoresSafeArea(.container, edges: .bottom)
+        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 
     private var shouldShowTabBar: Bool {
@@ -56,7 +57,7 @@ struct ContentView: View {
         case .world:
             return worldPath.isEmpty
         case .add:
-            return false
+            return addPath.isEmpty
         case .growth:
             return growthPath.isEmpty
         case .me:
@@ -89,8 +90,16 @@ struct ContentView: View {
     private var addStack: some View {
         NavigationStack(path: $addPath) {
             AddGrowthView(path: $addPath)
+                .toolbar(.hidden, for: .navigationBar)
+                .ignoresSafeArea(.all)
                 .growNavigationDestinations(path: $addPath)
         }
+        .background {
+            BundlePNGImage(name: "growth_home_sea_bg")
+                .scaledToFill()
+                .ignoresSafeArea(.all)
+        }
+        .ignoresSafeArea(.all)
     }
 
     private var growthStack: some View {

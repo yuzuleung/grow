@@ -43,6 +43,19 @@ struct GrowBackground: View {
     }
 }
 
+struct GrowSeaBackground: View {
+    var body: some View {
+        GeometryReader { proxy in
+            BundlePNGImage(name: "growth_home_sea_bg")
+                .scaledToFill()
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .clipped()
+                .ignoresSafeArea(.all)
+        }
+        .ignoresSafeArea(.all)
+    }
+}
+
 struct GrowCardBackground: ViewModifier {
     var radius: CGFloat = GrowMetrics.cardRadius
     var opacity: Double = 0.78

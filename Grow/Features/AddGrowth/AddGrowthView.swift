@@ -1,356 +1,447 @@
+import AVFoundation
+import PhotosUI
+import Speech
 import SwiftUI
 
 struct AddGrowthView: View {
-    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appState: GrowAppState
     @Binding var path: [GrowRoute]
     var domainID: String?
 
-    @State private var selectedPrompt: AddPrompt?
+    @StateObject private var speechController = AddGrowthSpeechController()
     @State private var note = ""
+    @State private var selectedDirectionID: String?
+    @State private var selectedPhoto: PhotosPickerItem?
+    @State private var hasSelectedPhoto = false
+    @FocusState private var isTextInputFocused: Bool
 
     var body: some View {
         GeometryReader { proxy in
-            let size = proxy.size
-            let cardWidth = max(0, size.width - GrowMetrics.pagePadding * 2)
-            let heroHeight = min(size.height * 0.38, 350)
+            let horizontalPadding = min(GrowMetrics.pagePadding, max(18, proxy.size.width * 0.06))
+            let contentWidth = max(0, proxy.size.width - horizontalPadding * 2)
+            let voiceButtonSize = min(126, max(104, proxy.size.width * 0.30))
 
             ZStack {
-                addBackground
+                addSeaBackground
 
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 0) {
-                        heroSection(width: size.width, height: heroHeight)
+                    VStack(alignment: .leading, spacing: 20) {
+                        header
+                            .frame(width: contentWidth, alignment: .leading)
 
-                        VStack(spacing: 16) {
-                            growthQuestionCard(width: cardWidth)
-                            bottomPlantArea(width: size.width)
-                        }
-                        .padding(.top, 18)
-                        .padding(.bottom, 0)
+                        AddDirectionChipRow(
+                            directions: appState.recommendedRecordDirections,
+                            selectedID: $selectedDirectionID
+                        )
+                        .frame(width: contentWidth, alignment: .leading)
+
+                        voiceRecordArea(buttonSize: voiceButtonSize)
+                            .frame(width: contentWidth)
+                            .padding(.top, 28)
+                            .padding(.bottom, 18)
+
+                        lowerInputArea
+                            .frame(width: contentWidth)
+
+                        aiOrganizeButton
+                            .frame(width: contentWidth)
                     }
-                    .frame(width: size.width)
+                    .frame(width: contentWidth, alignment: .leading)
+                    .padding(.horizontal, horizontalPadding)
+                    .padding(.top, max(84, proxy.safeAreaInsets.top + 28))
+                    .padding(.bottom, max(116, proxy.safeAreaInsets.bottom + 104))
                 }
-                .scrollContentBackground(.hidden)
-                .frame(width: size.width, height: size.height)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .scrollDismissesKeyboard(.interactively)
             }
-            .frame(width: size.width, height: size.height)
+            .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()
         }
-        .ignoresSafeArea(.container, edges: [.top, .bottom])
-        .navigationBarBackButtonHidden(true)
-        .navigationBarHidden(true)
+        .ignoresSafeArea(.all)
+        .navigationTitle("")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
-    }
-
-    private func heroSection(width: CGFloat, height: CGFloat) -> some View {
-        ZStack(alignment: .top) {
-            BundlePNGImage(name: "growth_add_hero_cat")
-                .scaledToFill()
-                .frame(width: width, height: height)
-                .clipped()
-
-            HStack(spacing: 18) {
-                backButton
-                Text(L10n.key("add.mock.title"))
-                    .font(.system(size: 27, weight: .semibold, design: .rounded))
-                    .foregroundStyle(addBlue)
-                    .shadow(color: Color.white.opacity(0.72), radius: 8, x: 0, y: 2)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.82)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-            }
-            .padding(.horizontal, GrowMetrics.pagePadding)
-            .padding(.top, 76)
-
-            Text(L10n.key("add.mock.heroSpeech"))
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(addBlue)
-                .lineSpacing(4)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 13)
-                .background(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(Color.white.opacity(0.70))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .stroke(Color(red: 0.91, green: 0.84, blue: 0.72).opacity(0.68), lineWidth: 1)
-                        )
-                        .shadow(color: GrowColors.shadow, radius: 10, x: 0, y: 5)
-                )
-                .frame(width: min(242, width * 0.58), alignment: .leading)
-                .offset(x: -width * 0.17, y: height * 0.44)
-        }
-        .frame(width: width, height: height)
-    }
-
-    private var backButton: some View {
-        Button {
-            if domainID == nil {
-                appState.selectedTab = .home
-            } else {
-                dismiss()
-            }
-        } label: {
-            Image(systemName: "chevron.left")
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(addBlue)
-                .frame(width: 50, height: 50)
-                .background(Circle().fill(Color.white.opacity(0.92)))
-                .shadow(color: Color.black.opacity(0.07), radius: 10, x: 0, y: 5)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func growthQuestionCard(width: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 15) {
-            HStack(spacing: 12) {
-                Image(systemName: "leaf.fill")
-                    .font(.system(size: 21, weight: .regular))
-                    .foregroundStyle(GrowColors.primary)
-                    .frame(width: 42, height: 42)
-                    .background(Circle().fill(Color(red: 0.96, green: 0.93, blue: 0.86)))
-
-                Text(L10n.key("add.mock.question"))
-                    .font(.system(size: 23, weight: .semibold, design: .rounded))
-                    .foregroundStyle(addBlue)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.78)
-            }
-
-            Text("まずは、今日あったことを短く書いてみましょう。")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(addMuted)
-                .padding(.leading, 2)
-            captureInput
-
-            VStack(alignment: .leading, spacing: 10) {
-                Text("任意：どのあたりに属しそうか Grow に伝える")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(addMuted)
-                    .padding(.leading, 2)
-                promptGrid(width: max(0, width - 32))
-            }
-
-            HStack(alignment: .center, spacing: 9) {
-                BundlePNGImage(name: "growth_add_ai_assistant")
-                    .scaledToFit()
-                    .frame(width: 25, height: 25)
-
-                Text(L10n.key("add.aiGentleHint"))
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(addMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .center)
-        }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(Color.white.opacity(0.80))
-                .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(addLine))
-                .shadow(color: GrowColors.shadow, radius: 16, x: 0, y: 7)
-        )
-        .frame(width: width)
-    }
-
-    private func promptGrid(width: CGFloat) -> some View {
-        let chipWidth = (width - 24) / 4
-
-        return VStack(spacing: 10) {
-            HStack(spacing: 8) {
-                ForEach(AddPrompt.firstRow) { prompt in
-                    promptChip(prompt)
-                        .frame(width: chipWidth)
-                }
-            }
-            HStack(spacing: 8) {
-                ForEach(AddPrompt.secondRow) { prompt in
-                    promptChip(prompt)
-                        .frame(width: chipWidth)
+                Button("完了") {
+                    isTextInputFocused = false
                 }
             }
         }
-    }
-
-    private func promptChip(_ prompt: AddPrompt) -> some View {
-        Button {
-            selectedPrompt = prompt
-        } label: {
-            VStack(spacing: 5) {
-                Image(systemName: prompt.icon)
-                .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(prompt.tint)
-                Text(L10n.key(prompt.titleKey))
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(prompt.textColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.62)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
-            .padding(.horizontal, 4)
-            .background(
-                Capsule()
-                    .fill(selectedPrompt == prompt ? prompt.tint.opacity(0.12) : Color.white.opacity(0.54))
-                    .overlay(Capsule().stroke(selectedPrompt == prompt ? prompt.tint.opacity(0.30) : addLine, lineWidth: 1))
-            )
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+        .onTapGesture {
+            isTextInputFocused = false
         }
-        .buttonStyle(.plain)
+        .onChange(of: speechController.transcript) { _, newValue in
+            note = newValue
+        }
+        .onDisappear {
+            speechController.cancelRecording()
+        }
     }
 
-    private var captureInput: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "pencil")
+    private var addSeaBackground: some View {
+        GrowSeaBackground()
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("今日はどうだった？")
+                .font(.system(size: 31, weight: .semibold, design: .rounded))
+                .foregroundStyle(GrowColors.text)
+                .lineLimit(2)
+                .minimumScaleFactor(0.82)
+
+            Text("今日あったこと、できたこと、気づいたことを自由に話してください。")
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(addMuted)
+                .foregroundStyle(GrowColors.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, 34)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
-            TextField("例：初めてフィルムカメラで夜景を撮ってみた。", text: $note)
-                .font(.system(size: 14, weight: .medium))
+    private func voiceRecordArea(buttonSize: CGFloat) -> some View {
+        VStack(spacing: 13) {
+            Button {
+                speechController.toggleRecording()
+            } label: {
+                ZStack {
+                    Circle()
+                        .fill(Color.white.opacity(0.86))
+                        .frame(width: buttonSize, height: buttonSize)
+                        .shadow(color: GrowColors.primary.opacity(speechController.isRecording ? 0.22 : 0.12), radius: speechController.isRecording ? 24 : 16, x: 0, y: 10)
+
+                    Circle()
+                        .stroke(speechController.isRecording ? GrowColors.primary : GrowColors.lineBlue, lineWidth: speechController.isRecording ? 4 : 1.5)
+                        .frame(width: buttonSize, height: buttonSize)
+
+                    Image(systemName: speechController.isRecording ? "stop.fill" : "mic.fill")
+                        .font(.system(size: buttonSize * 0.30, weight: .semibold))
+                        .foregroundStyle(speechController.isRecording ? GrowColors.primary : GrowColors.text.opacity(0.78))
+                }
+            }
+            .buttonStyle(.plain)
+
+            Text(speechController.isRecording ? "録音中…" : "話して記録")
+                .font(.system(size: 20, weight: .semibold, design: .rounded))
                 .foregroundStyle(GrowColors.text)
 
-            Button {} label: {
-                Image(systemName: "mic.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(addMuted)
+            if let message = speechController.statusMessage {
+                Text(message)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(GrowColors.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(.plain)
-
-            Button {} label: {
-                Image(systemName: "photo")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(addMuted)
-            }
-            .buttonStyle(.plain)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 13)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var lowerInputArea: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ZStack(alignment: .leading) {
+                if note.isEmpty {
+                    Text("文字でも少し残せます")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(GrowColors.secondaryText.opacity(0.62))
+                        .padding(.leading, 14)
+                }
+                TextField("", text: $note, axis: .vertical)
+                    .lineLimit(2...4)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(GrowColors.text)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 13)
+                    .focused($isTextInputFocused)
+                    .submitLabel(.done)
+                    .onSubmit {
+                        isTextInputFocused = false
+                    }
+            }
+            .background(
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .fill(Color.white.opacity(0.78))
+                    .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(GrowColors.line))
+            )
+
+            HStack(spacing: 10) {
+                PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                    Label(hasSelectedPhoto ? "画像を選択済み" : "画像を追加", systemImage: "photo")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(GrowColors.text.opacity(0.72))
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(Color.white.opacity(0.72)))
+                }
+                .onChange(of: selectedPhoto) { _, newValue in
+                    hasSelectedPhoto = newValue != nil
+                }
+
+                Spacer()
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity)
         .background(
             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Color.white.opacity(0.78))
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(addLine))
+                .fill(Color.white.opacity(0.52))
+                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.58), lineWidth: 1))
         )
     }
 
-    private func bottomPlantArea(width: CGFloat) -> some View {
-        ZStack(alignment: .top) {
-            BundlePNGImage(name: "growth_add_plant_island")
-                .scaledToFill()
-                .frame(width: width, height: 330)
-                .clipped()
-
-            VStack(spacing: 8) {
-                Button {
-                    path.append(.extraction(note.isEmpty ? L10n.string("add.mock.defaultGrowth") : note, selectedPrompt?.category ?? .other, domainID))
-                } label: {
-                    HStack(spacing: 9) {
-                        Text("整理して")
-                        Image(systemName: "leaf.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                    }
-                    .font(.system(size: 22, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color.white)
-                    .padding(.horizontal, 46)
-                    .padding(.vertical, 16)
-                    .background(
-                        Capsule()
-                            .fill(GrowColors.primary)
-                        .shadow(color: GrowColors.primary.opacity(0.24), radius: 12, x: 0, y: 6)
-                    )
-                }
-                .buttonStyle(.plain)
-
-                Text(L10n.key("add.mock.bottomHint"))
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(addMuted)
-            }
-            .padding(.top, 24)
+    private var aiOrganizeButton: some View {
+        Button {
+            isTextInputFocused = false
+            submitForAI()
+        } label: {
+            Text("AIに整理してもらう")
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .foregroundStyle(GrowColors.text.opacity(0.78))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(Capsule().fill(GrowColors.softBlue.opacity(0.72)))
         }
-        .frame(width: width, height: 330)
+        .buttonStyle(.plain)
+        .disabled(speechController.isRecording || speechController.isTranscribing)
+        .opacity(speechController.isRecording || speechController.isTranscribing ? 0.56 : 1)
     }
 
-    private var addBackground: some View {
-        LinearGradient(
-            colors: [
-                GrowColors.mist,
-                Color.white,
-                GrowColors.background
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .ignoresSafeArea()
-    }
+    private func submitForAI() {
+        guard !speechController.isRecording && !speechController.isTranscribing else { return }
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let direction = appState.recommendedRecordDirections.first(where: { $0.id == selectedDirectionID })?.title
+        var parts: [String] = []
 
-    private var addBlue: Color { GrowColors.text }
-    private var addMuted: Color { GrowColors.secondaryText }
-    private var addLine: Color { Color(red: 0.74, green: 0.69, blue: 0.61).opacity(0.26) }
+        if let direction {
+            parts.append("方向: \(direction)")
+        }
+        if !trimmed.isEmpty {
+            parts.append(trimmed)
+        } else if hasSelectedPhoto {
+            parts.append("画像を含む記録")
+        } else {
+            parts.append(L10n.string("add.mock.defaultGrowth"))
+        }
+
+        path.append(.extraction(parts.joined(separator: "\n"), .other, domainID))
+    }
 }
 
-private enum AddPrompt: Identifiable {
-    case ai
-    case frontend
-    case backend
-    case uiux
-    case photography
-    case fitness
-    case writing
-    case drawing
+private struct AddDirectionChipRow: View {
+    let directions: [RecordDirectionSuggestion]
+    @Binding var selectedID: String?
 
-    static let firstRow: [AddPrompt] = [.ai, .frontend, .backend, .uiux]
-    static let secondRow: [AddPrompt] = [.photography, .fitness, .writing, .drawing]
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(directions) { direction in
+                    Button {
+                        selectedID = selectedID == direction.id ? nil : direction.id
+                    } label: {
+                        Label(direction.title, systemImage: direction.icon)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(selectedID == direction.id ? GrowColors.text : GrowColors.secondaryText)
+                            .lineLimit(1)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 9)
+                            .background(
+                                Capsule()
+                                    .fill(selectedID == direction.id ? GrowColors.primary.opacity(0.18) : Color.white.opacity(0.66))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
 
-    var id: String { titleKey }
+@MainActor
+private final class AddGrowthSpeechController: NSObject, ObservableObject {
+    @Published var isRecording = false
+    @Published var isTranscribing = false
+    @Published var transcript = ""
+    @Published var statusMessage: String?
 
-    var titleKey: String {
-        switch self {
-        case .ai: return "add.topic.ai"
-        case .frontend: return "add.topic.frontend"
-        case .backend: return "add.topic.backend"
-        case .uiux: return "add.topic.uiux"
-        case .photography: return "add.topic.photography"
-        case .fitness: return "add.topic.fitness"
-        case .writing: return "add.topic.writing"
-        case .drawing: return "add.topic.drawing"
+    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "ja-JP"))
+    private var audioRecorder: AVAudioRecorder?
+    private var recordingURL: URL?
+    private var recognitionTask: SFSpeechRecognitionTask?
+    private var activeSessionID = UUID()
+
+    func toggleRecording() {
+        if isRecording {
+            stopRecording()
+        } else {
+            Task {
+                await startRecording()
+            }
         }
     }
 
-    var icon: String {
-        switch self {
-        case .ai: return "sparkles"
-        case .frontend: return "curlybraces"
-        case .backend: return "server.rack"
-        case .uiux: return "square.on.circle"
-        case .photography: return "camera"
-        case .fitness: return "figure.run"
-        case .writing: return "text.book.closed"
-        case .drawing: return "paintbrush"
+    func stopRecording() {
+        guard isRecording else { return }
+        audioRecorder?.stop()
+        audioRecorder = nil
+        isRecording = false
+        isTranscribing = true
+        statusMessage = "文字起こし中…"
+
+        guard let recordingURL else {
+            finishTranscription(message: "音声を保存できませんでした。文字で少し残せます。")
+            return
+        }
+
+        transcribeAudio(at: recordingURL)
+    }
+
+    func cancelRecording() {
+        activeSessionID = UUID()
+        audioRecorder?.stop()
+        audioRecorder = nil
+        recognitionTask?.cancel()
+        cleanupRecognition()
+    }
+
+    private func cleanupRecognition() {
+        recognitionTask = nil
+        isRecording = false
+        isTranscribing = false
+    }
+
+    private func startRecording() async {
+        guard !isRecording && !isTranscribing else { return }
+        guard await requestPermissions() else { return }
+        guard recognizer?.isAvailable == true else {
+            statusMessage = "音声認識を利用できません。少し時間をおいて試してください。"
+            return
+        }
+
+        do {
+            activeSessionID = UUID()
+            cancelPreviousRecognition()
+            transcript = ""
+            isTranscribing = false
+            statusMessage = "録音を準備しています…"
+
+            let audioSession = AVAudioSession.sharedInstance()
+            try audioSession.setCategory(.record, mode: .measurement, options: .duckOthers)
+            try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
+
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("grow-recording-\(UUID().uuidString)")
+                .appendingPathExtension("m4a")
+            let settings: [String: Any] = [
+                AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
+                AVSampleRateKey: 44_100,
+                AVNumberOfChannelsKey: 1,
+                AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
+            ]
+
+            let recorder = try AVAudioRecorder(url: url, settings: settings)
+            recorder.isMeteringEnabled = true
+            recorder.prepareToRecord()
+            guard recorder.record() else {
+                throw AddGrowthSpeechError.recordingDidNotStart
+            }
+
+            audioRecorder = recorder
+            recordingURL = url
+            isRecording = true
+            statusMessage = "録音中…"
+        } catch {
+            debugPrint("Grow voice recording failed:", error.localizedDescription)
+            failRecording("録音を開始できませんでした。マイク設定を確認するか、文字で少し残せます。")
         }
     }
 
-    var tint: Color {
-        switch self {
-        case .ai: return Color(red: 0.54, green: 0.48, blue: 0.70)
-        case .frontend, .backend: return GrowColors.seaBlue
-        case .uiux, .drawing: return Color(red: 0.85, green: 0.62, blue: 0.22)
-        case .photography: return Color(red: 0.08, green: 0.29, blue: 0.43)
-        case .fitness: return GrowColors.primary
-        case .writing: return Color(red: 0.64, green: 0.43, blue: 0.23)
+    private func cancelPreviousRecognition() {
+        audioRecorder?.stop()
+        audioRecorder = nil
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        isRecording = false
+        isTranscribing = false
+    }
+
+    private func transcribeAudio(at url: URL) {
+        let sessionID = activeSessionID
+        let request = SFSpeechURLRecognitionRequest(url: url)
+        request.shouldReportPartialResults = false
+
+        recognitionTask = recognizer?.recognitionTask(with: request) { [weak self] result, error in
+            Task { @MainActor in
+                guard let self, self.activeSessionID == sessionID else { return }
+                if let result {
+                    self.transcript = result.bestTranscription.formattedString
+                }
+
+                if result?.isFinal == true {
+                    self.finishTranscription(message: self.transcript.isEmpty ? "音声を文字にできませんでした。文字で少し残せます。" : "文字に起こしました。必要なら編集できます。")
+                } else if error != nil {
+                    self.finishTranscription(message: self.transcript.isEmpty ? "音声を文字にできませんでした。文字で少し残せます。" : "文字に起こしました。必要なら編集できます。")
+                }
+            }
+        }
+
+        finishTranscriptionIfNeededAfterDelay(sessionID: sessionID)
+    }
+
+    private func finishTranscriptionIfNeededAfterDelay(sessionID: UUID) {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            guard let self, self.activeSessionID == sessionID, self.isTranscribing else { return }
+            self.recognitionTask?.cancel()
+            self.finishTranscription(message: self.transcript.isEmpty ? "音声を文字にできませんでした。文字で少し残せます。" : "文字に起こしました。必要なら編集できます。")
         }
     }
 
-    var textColor: Color { tint.opacity(0.92) }
-
-    var category: GrowthCategory {
-        switch self {
-        case .backend, .frontend, .uiux, .photography, .drawing:
-            return .project
-        case .fitness:
-            return .work
-        case .ai, .writing:
-            return .learning
-        }
+    private func finishTranscription(message: String) {
+        recognitionTask = nil
+        isRecording = false
+        isTranscribing = false
+        statusMessage = message
     }
+
+    private func failRecording(_ message: String) {
+        activeSessionID = UUID()
+        audioRecorder?.stop()
+        audioRecorder = nil
+        recognitionTask?.cancel()
+        cleanupRecognition()
+        statusMessage = message
+    }
+
+    private func requestPermissions() async -> Bool {
+        let speechAllowed = await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { status in
+                continuation.resume(returning: status == .authorized)
+            }
+        }
+
+        guard speechAllowed else {
+            statusMessage = "音声認識の許可が必要です。"
+            return false
+        }
+
+        let microphoneAllowed = await withCheckedContinuation { continuation in
+            AVAudioSession.sharedInstance().requestRecordPermission { allowed in
+                continuation.resume(returning: allowed)
+            }
+        }
+
+        if !microphoneAllowed {
+            statusMessage = "マイクの許可が必要です。"
+        }
+        return microphoneAllowed
+    }
+}
+
+private enum AddGrowthSpeechError: Error {
+    case recordingDidNotStart
 }
 
 private struct AddGrowthView_Previews: PreviewProvider {

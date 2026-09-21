@@ -7,32 +7,49 @@ struct SkillExtractionView: View {
     let category: GrowthCategory
     var domainID: String?
 
-    @State private var step: AIConfirmStep = .recommendation
-
     var body: some View {
-        ZStack {
-            GrowBackground()
+        GeometryReader { proxy in
+            let horizontalPadding = min(GrowMetrics.pagePadding, max(18, proxy.size.width * 0.06))
+            let contentWidth = max(0, proxy.size.width - horizontalPadding * 2)
 
-            VStack(spacing: 0) {
+            ZStack {
+                GrowSeaBackground()
+
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 16) {
                         header
-                        stepIndicator
+                            .frame(width: contentWidth, alignment: .leading)
                         recordedText
-                        currentStepCard
+                            .frame(width: contentWidth, alignment: .leading)
+                        AIRecommendationStep(
+                            structure: recommendedStructure,
+                            onBack: {
+                                if !path.isEmpty {
+                                    path.removeLast()
+                                }
+                            },
+                            onConfirm: {
+                                appState.applyTodayGrowth()
+                                path.append(.updated)
+                            }
+                        )
+                        .frame(width: contentWidth, alignment: .leading)
                     }
-                    .padding(.horizontal, GrowMetrics.pagePadding)
-                    .padding(.top, 18)
+                    .frame(width: contentWidth, alignment: .leading)
+                    .padding(.horizontal, horizontalPadding)
+                    .padding(.top, max(84, proxy.safeAreaInsets.top + 28))
                     .padding(.bottom, 22)
                 }
-
-                if step == .proposal {
-                    bottomConfirmButton
-                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
             }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .clipped()
         }
+        .ignoresSafeArea(.all)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     private var header: some View {
@@ -40,12 +57,15 @@ struct SkillExtractionView: View {
             Text(L10n.key("skill.extract.gentleTitle"))
                 .font(.system(size: 30, weight: .semibold, design: .rounded))
                 .foregroundStyle(GrowColors.text)
+                .lineLimit(2)
+                .minimumScaleFactor(0.82)
 
             Text(L10n.key("skill.extract.gentleSubtitle"))
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(GrowColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var recordedText: some View {
@@ -70,100 +90,44 @@ struct SkillExtractionView: View {
         )
     }
 
-    private var stepIndicator: some View {
-        HStack(spacing: 8) {
-            ForEach(AIConfirmStep.allCases, id: \.self) { item in
-                Capsule()
-                    .fill(item == step ? GrowColors.seaBlue : GrowColors.seaBlue.opacity(0.18))
-                    .frame(width: item == step ? 28 : 8, height: 8)
-                    .animation(.spring(response: 0.25, dampingFraction: 0.8), value: step)
-            }
-
-            Text(L10n.key(step.captionKey))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(GrowColors.secondaryText)
-                .padding(.leading, 4)
-        }
-    }
-
-    @ViewBuilder
-    private var currentStepCard: some View {
-        switch step {
-        case .recommendation:
-            AIRecommendationStep(structure: recommendedStructure) {
-                withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
-                    step = .proposal
-                }
-            }
-        case .proposal:
-            AINewDomainStep(suggestion: recommendedStructure.newSuggestion)
-        }
-    }
-
     private var recommendedStructure: RecommendedGrowthStructure {
         if domainID == "domain-photography" || appState.focusDomainIDs.contains("domain-photography") {
             return RecommendedGrowthStructure(
-                message: "この成長は、まず写真の島に置くのがよさそうです。",
+                message: "AIが、方向・スキル・記録を一度に整理しました。新しい分岐が必要な場合も、ここに含めています。",
                 rows: [
-                    GrowthStructureRow(title: "写真", level: 0, icon: "camera.fill"),
-                    GrowthStructureRow(title: "夜景撮影", level: 1, icon: "moon.stars.fill"),
-                    GrowthStructureRow(title: "ライティング練習", level: 1, icon: "lightbulb.fill")
-                ],
-                newSuggestion: "新しい方向として「夜景撮影」も見つかりました。一緒に追加しても、今は追加しなくても大丈夫です。"
+                    GrowthStructureRow(title: "方向: 写真", level: 0, icon: "camera.fill"),
+                    GrowthStructureRow(title: "スキル: 夜景撮影", level: 1, icon: "moon.stars.fill"),
+                    GrowthStructureRow(title: "記録: ライティング練習", level: 1, icon: "lightbulb.fill")
+                ]
             )
         }
 
         if appState.focusDomainIDs.contains("domain-health") {
             return RecommendedGrowthStructure(
-                message: "この成長は、まず健康の島に置くのがよさそうです。",
+                message: "AIが、方向・スキル・記録を一度に整理しました。新しい分岐が必要な場合も、ここに含めています。",
                 rows: [
-                    GrowthStructureRow(title: "健康", level: 0, icon: "figure.run"),
-                    GrowthStructureRow(title: "ランニング", level: 1, icon: "shoeprints.fill"),
-                    GrowthStructureRow(title: "ペース", level: 1, icon: "speedometer")
-                ],
-                newSuggestion: "新しい方向として「回復」も見つかりました。一緒に追加しても、今は追加しなくても大丈夫です。"
+                    GrowthStructureRow(title: "方向: 健康", level: 0, icon: "figure.run"),
+                    GrowthStructureRow(title: "スキル: ランニング", level: 1, icon: "shoeprints.fill"),
+                    GrowthStructureRow(title: "記録: ペースの記録", level: 1, icon: "speedometer")
+                ]
             )
         }
 
         return RecommendedGrowthStructure(
-            message: "この成長は、まずプロジェクトの島に置くのがよさそうです。",
+            message: "AIが、方向・スキル・記録を一度に整理しました。新しい分岐が必要な場合も、ここに含めています。",
             rows: [
-                GrowthStructureRow(title: "バックエンド開発", level: 0, icon: "square.stack.3d.up.fill"),
-                GrowthStructureRow(title: "Spring Boot", level: 1, icon: "leaf.fill"),
-                GrowthStructureRow(title: "API設計", level: 1, icon: "point.3.connected.trianglepath.dotted")
-            ],
-            newSuggestion: "新しい方向として「データベース」も見つかりました。一緒に追加しても、今は追加しなくても大丈夫です。"
+                GrowthStructureRow(title: "方向: 仕事", level: 0, icon: "briefcase"),
+                GrowthStructureRow(title: "スキル: Spring Boot", level: 1, icon: "leaf.fill"),
+                GrowthStructureRow(title: "記録: API設計", level: 1, icon: "point.3.connected.trianglepath.dotted")
+            ]
         )
     }
 
-    private var bottomConfirmButton: some View {
-        VStack(spacing: 0) {
-            GrowButton(titleKey: "skill.extract.confirmToMap", icon: "leaf.fill") {
-                appState.applyTodayGrowth()
-                path.append(.updated)
-            }
-            .padding(.horizontal, GrowMetrics.pagePadding)
-            .padding(.top, 12)
-            .padding(.bottom, 14)
-        }
-        .background(Color.white.opacity(0.72).ignoresSafeArea(edges: .bottom))
-    }
-}
-
-private enum AIConfirmStep: CaseIterable {
-    case recommendation
-    case proposal
-
-    var captionKey: String {
-        switch self {
-        case .recommendation: return "skill.extract.step.recommendation"
-        case .proposal: return "skill.extract.step.proposal"
-        }
-    }
 }
 
 private struct AIRecommendationStep: View {
     let structure: RecommendedGrowthStructure
+    let onBack: () -> Void
     let onConfirm: () -> Void
 
     var body: some View {
@@ -172,6 +136,7 @@ private struct AIRecommendationStep: View {
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(GrowColors.text)
                 .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
 
             SimpleGrowthStructure(rows: structure.rows)
                 .padding(.top, 4)
@@ -179,43 +144,9 @@ private struct AIRecommendationStep: View {
             HStack(spacing: 10) {
                 smallChoiceButton("skill.extract.confirmSmall", icon: "checkmark", isSelected: true, action: onConfirm)
                 smallChoiceButton("skill.extract.adjustSmall", icon: "slider.horizontal.3", isSelected: false, action: {})
+                smallChoiceButton("戻る", icon: "arrow.left", isSelected: false, isVerbatim: true, action: onBack)
             }
-        }
-    }
-}
-
-private struct AIDuplicateStep: View {
-    let onConfirm: () -> Void
-
-    var body: some View {
-        AIGentleCard(icon: "square.stack.3d.down.right", title: L10n.string("skill.extract.duplicateGentle.title")) {
-            Text(L10n.key("skill.extract.duplicateGentle.body"))
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(GrowColors.text)
-                .lineSpacing(4)
-
-            HStack(spacing: 10) {
-                smallChoiceButton("skill.extract.mergeSmall", icon: "arrow.triangle.merge", isSelected: true, action: onConfirm)
-                smallChoiceButton("skill.extract.keepBothSmall", icon: "square.on.square", isSelected: false, action: onConfirm)
-            }
-        }
-    }
-}
-
-private struct AINewDomainStep: View {
-    let suggestion: String
-
-    var body: some View {
-        AIGentleCard(icon: "leaf.circle", title: "新しい分岐の候補") {
-            Text(suggestion)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(GrowColors.text)
-                .lineSpacing(4)
-
-            HStack(spacing: 10) {
-                smallChoiceButton("skill.extract.addSmall", icon: "plus", isSelected: true, action: {})
-                smallChoiceButton("skill.extract.laterSmall", icon: "clock", isSelected: false, action: {})
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -249,8 +180,12 @@ private struct SimpleGrowthStructure: View {
             Text(title)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(GrowColors.text)
+                .lineLimit(2)
+                .minimumScaleFactor(0.82)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -271,6 +206,8 @@ private struct AIGentleCard<Content: View>: View {
                 Text(title)
                     .font(.system(size: 19, weight: .semibold, design: .rounded))
                     .foregroundStyle(GrowColors.text)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.82)
             }
 
             content
@@ -281,14 +218,22 @@ private struct AIGentleCard<Content: View>: View {
     }
 }
 
-private func smallChoiceButton(_ titleKey: String, icon: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+private func smallChoiceButton(_ titleKey: String, icon: String, isSelected: Bool, isVerbatim: Bool = false, action: @escaping () -> Void) -> some View {
     Button(action: action) {
         HStack(spacing: 6) {
             Image(systemName: icon)
                 .font(.system(size: 11, weight: .semibold))
-            Text(L10n.key(titleKey))
-                .font(.system(size: 12, weight: .semibold))
-                .lineLimit(1)
+            if isVerbatim {
+                Text(verbatim: titleKey)
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
+            } else {
+                Text(L10n.key(titleKey))
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
+            }
         }
         .foregroundStyle(isSelected ? Color.white : GrowColors.text.opacity(0.72))
         .padding(.horizontal, 12)
@@ -305,7 +250,6 @@ private func smallChoiceButton(_ titleKey: String, icon: String, isSelected: Boo
 private struct RecommendedGrowthStructure {
     let message: String
     let rows: [GrowthStructureRow]
-    let newSuggestion: String
 }
 
 private struct GrowthStructureRow: Identifiable {

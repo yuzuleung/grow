@@ -1,6 +1,8 @@
 import SwiftUI
 
 final class GrowAppState: ObservableObject {
+    private let dailyPromptSeenDateKey = "grow.dailyPromptSeenDate"
+
     @Published var selectedTab: GrowTab = .home
     @Published var skills: [SkillNode] = MockGrowthData.initialSkills
     @Published var records: [GrowthRecord] = MockGrowthData.initialRecords
@@ -19,6 +21,25 @@ final class GrowAppState: ObservableObject {
 
     var visibleMapSkills: [SkillNode] {
         skills
+    }
+
+    var recommendedRecordDirections: [RecordDirectionSuggestion] {
+        let priority = ["domain-photography", "domain-projects", "domain-health", "domain-mind"]
+        let focused = focusDomainIDs
+            .sorted { lhs, rhs in
+                (priority.firstIndex(of: lhs) ?? priority.count) < (priority.firstIndex(of: rhs) ?? priority.count)
+            }
+            .compactMap(Self.recordDirectionSuggestion)
+        let fallback = priority.compactMap(Self.recordDirectionSuggestion)
+        return Array((focused + fallback).uniquedByID().prefix(4))
+    }
+
+    var shouldShowDailyOpenPrompt: Bool {
+        UserDefaults.standard.string(forKey: dailyPromptSeenDateKey) != Self.todayKey
+    }
+
+    func markDailyOpenPromptSeen() {
+        UserDefaults.standard.set(Self.todayKey, forKey: dailyPromptSeenDateKey)
     }
 
     func toggleExtraction(_ id: String) {
@@ -126,5 +147,41 @@ final class GrowAppState: ObservableObject {
         return records
             .filter { skillIDs.contains($0.skillID) }
             .sorted { $0.date > $1.date }
+    }
+
+    private static var todayKey: String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: Date())
+    }
+
+    private static func recordDirectionSuggestion(for domainID: String) -> RecordDirectionSuggestion? {
+        switch domainID {
+        case "domain-projects":
+            return RecordDirectionSuggestion(id: domainID, title: "仕事", icon: "briefcase")
+        case "domain-photography":
+            return RecordDirectionSuggestion(id: domainID, title: "写真", icon: "camera")
+        case "domain-health":
+            return RecordDirectionSuggestion(id: domainID, title: "健康", icon: "figure.run")
+        case "domain-mind":
+            return RecordDirectionSuggestion(id: domainID, title: "学習", icon: "book.closed")
+        default:
+            return nil
+        }
+    }
+}
+
+struct RecordDirectionSuggestion: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let icon: String
+}
+
+private extension Array where Element == RecordDirectionSuggestion {
+    func uniquedByID() -> [RecordDirectionSuggestion] {
+        var seen = Set<String>()
+        return filter { seen.insert($0.id).inserted }
     }
 }
