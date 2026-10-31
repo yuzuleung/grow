@@ -1,274 +1,290 @@
 import SwiftUI
+import UIKit
 
 struct SkillExtractionView: View {
+    private enum EditableCandidateField: Hashable {
+        case island
+        case experience
+        case detail
+    }
+
     @EnvironmentObject private var appState: GrowAppState
     @Binding var path: [GrowRoute]
     let inputText: String
-    let category: GrowthCategory
     var domainID: String?
+    var manualMode: Bool = false
+    var photoData: [Data]
+    @State private var draft: GrowthDraft
+    @State private var isWorking: Bool
+    @State private var editingField: EditableCandidateField?
+    @State private var usedFallback: Bool
+    @State private var errorMessage: String?
+    @State private var confirmed = false
+
+    init(
+        path: Binding<[GrowRoute]>,
+        inputText: String,
+        domainID: String? = nil,
+        manualMode: Bool = false,
+        photoData: [Data] = []
+    ) {
+        self._path = path
+        self.inputText = inputText
+        self.domainID = domainID
+        self.manualMode = manualMode
+        self.photoData = photoData
+        self._draft = State(initialValue: GrowthDraft(evidenceText: inputText, photoCount: photoData.count))
+        self._isWorking = State(initialValue: !manualMode)
+        self._editingField = State(initialValue: manualMode ? .experience : nil)
+        self._usedFallback = State(initialValue: false)
+    }
 
     var body: some View {
-        GeometryReader { proxy in
-            let horizontalPadding = min(GrowMetrics.pagePadding, max(18, proxy.size.width * 0.06))
-            let contentWidth = max(0, proxy.size.width - horizontalPadding * 2)
-
-            ZStack {
-                GrowSeaBackground()
-
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 16) {
-                        header
-                            .frame(width: contentWidth, alignment: .leading)
-                        recordedText
-                            .frame(width: contentWidth, alignment: .leading)
-                        AIRecommendationStep(
-                            structure: recommendedStructure,
-                            onBack: {
-                                if !path.isEmpty {
-                                    path.removeLast()
-                                }
-                            },
-                            onConfirm: {
-                                appState.applyTodayGrowth()
-                                path.append(.updated)
-                            }
-                        )
-                        .frame(width: contentWidth, alignment: .leading)
-                    }
-                    .frame(width: contentWidth, alignment: .leading)
-                    .padding(.horizontal, horizontalPadding)
-                    .padding(.top, max(84, proxy.safeAreaInsets.top + 28))
-                    .padding(.bottom, 22)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Text(L10n.key(isWorking ? "phase1.ai.working" : "phase1.ai.review"))
+                    .font(.system(size: 28, weight: .semibold))
+                if isWorking {
+                    Text(verbatim: inputText)
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(width: proxy.size.width, height: proxy.size.height)
+                if !photoData.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(Array(photoData.enumerated()), id: \.offset) { _, data in
+                                if let image = UIImage(data: data) {
+                                    Image(uiImage: image)
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: 86, height: 86)
+                                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                        .accessibilityLabel(L10n.string("phase1.photo.selected"))
+                                }
+                            }
+                        }
+                    }
+                }
+                if isWorking {
+                    ProgressView().frame(maxWidth: .infinity).padding(32)
+                    Button(L10n.string("phase1.back")) {
+                        if !path.isEmpty { path.removeLast() }
+                    }
+                    .foregroundStyle(.secondary)
+                } else {
+                    if usedFallback {
+                        Text(L10n.key("phase1.ai.unavailable"))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Text(usedFallback
+                         ? "記録の言葉をもとに、端末内で作った草案です。必要なら直せます。"
+                         : "AIは候補を整理します。最後に決めるのはあなたです。")
+                        .font(.caption)
+                        .foregroundStyle(GrowColors.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    summary
+                    if let errorMessage { Text(errorMessage).foregroundStyle(.red).font(.subheadline) }
+                    if draft.domainId == nil && appState.world.domains.count >= GrowthWorld.islandLimit {
+                        Text(L10n.key("phase1.error.islandLimit")).font(.subheadline)
+                    }
+                    GrowButton(titleKey: "phase1.confirm", icon: "checkmark") {
+                        do {
+                            try appState.confirm(draft)
+                            confirmed = true
+                            path.append(.updated)
+                        } catch { errorMessage = growthErrorMessage(error) }
+                    }
+                    .disabled(!canConfirm || confirmed)
+                    HStack {
+                        Spacer(minLength: 0)
+                        Button {
+                            if !path.isEmpty { path.removeLast() }
+                        } label: {
+                            Label(L10n.string("phase1.back"), systemImage: "arrow.left")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(minHeight: 44)
+                }
             }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-            .clipped()
+            .padding(22)
         }
-        .ignoresSafeArea(.all)
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        .foregroundStyle(GrowColors.text)
+        .background { GrowSeaBackground() }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L10n.key("skill.extract.gentleTitle"))
-                .font(.system(size: 30, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.text)
-                .lineLimit(2)
-                .minimumScaleFactor(0.82)
-
-            Text(L10n.key("skill.extract.gentleSubtitle"))
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(GrowColors.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var recordedText: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "quote.opening")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(GrowColors.primary)
-                .padding(.top, 2)
-
-            Text(verbatim: inputText)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(GrowColors.text.opacity(0.78))
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color.white.opacity(0.56))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(GrowColors.line))
-        )
-    }
-
-    private var recommendedStructure: RecommendedGrowthStructure {
-        if domainID == "domain-photography" || appState.focusDomainIDs.contains("domain-photography") {
-            return RecommendedGrowthStructure(
-                message: "AIが、方向・スキル・記録を一度に整理しました。新しい分岐が必要な場合も、ここに含めています。",
-                rows: [
-                    GrowthStructureRow(title: "方向: 写真", level: 0, icon: "camera.fill"),
-                    GrowthStructureRow(title: "スキル: 夜景撮影", level: 1, icon: "moon.stars.fill"),
-                    GrowthStructureRow(title: "記録: ライティング練習", level: 1, icon: "lightbulb.fill")
-                ]
-            )
-        }
-
-        if appState.focusDomainIDs.contains("domain-health") {
-            return RecommendedGrowthStructure(
-                message: "AIが、方向・スキル・記録を一度に整理しました。新しい分岐が必要な場合も、ここに含めています。",
-                rows: [
-                    GrowthStructureRow(title: "方向: 健康", level: 0, icon: "figure.run"),
-                    GrowthStructureRow(title: "スキル: ランニング", level: 1, icon: "shoeprints.fill"),
-                    GrowthStructureRow(title: "記録: ペースの記録", level: 1, icon: "speedometer")
-                ]
-            )
-        }
-
-        return RecommendedGrowthStructure(
-            message: "AIが、方向・スキル・記録を一度に整理しました。新しい分岐が必要な場合も、ここに含めています。",
-            rows: [
-                GrowthStructureRow(title: "方向: 仕事", level: 0, icon: "briefcase"),
-                GrowthStructureRow(title: "スキル: Spring Boot", level: 1, icon: "leaf.fill"),
-                GrowthStructureRow(title: "記録: API設計", level: 1, icon: "point.3.connected.trianglepath.dotted")
-            ]
-        )
-    }
-
-}
-
-private struct AIRecommendationStep: View {
-    let structure: RecommendedGrowthStructure
-    let onBack: () -> Void
-    let onConfirm: () -> Void
-
-    var body: some View {
-        AIGentleCard(icon: "sparkles", title: "AIおすすめ分類") {
-            Text(structure.message)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(GrowColors.text)
-                .lineSpacing(4)
-                .fixedSize(horizontal: false, vertical: true)
-
-            SimpleGrowthStructure(rows: structure.rows)
-                .padding(.top, 4)
-
-            HStack(spacing: 10) {
-                smallChoiceButton("skill.extract.confirmSmall", icon: "checkmark", isSelected: true, action: onConfirm)
-                smallChoiceButton("skill.extract.adjustSmall", icon: "slider.horizontal.3", isSelected: false, action: {})
-                smallChoiceButton("戻る", icon: "arrow.left", isSelected: false, isVerbatim: true, action: onBack)
+        .task {
+            if manualMode {
+                prepareManualDraft()
+                return
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            guard isWorking else { return }
+            let result = await GrowthOrganizer.organize(
+                text: inputText,
+                domainID: domainID,
+                world: appState.world,
+                outputLanguagePreference: appState.profile.aiOutputLanguage
+            )
+            guard !Task.isCancelled else { return }
+            var organizedDraft = result.draft
+            organizedDraft.photoCount = photoData.count
+            draft = organizedDraft
+            usedFallback = result.isFallback
+            editingField = nil
+            isWorking = false
         }
-    }
-}
-
-private struct SimpleGrowthStructure: View {
-    let rows: [GrowthStructureRow]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(rows) { row in
-                structureRow(row.title, level: row.level, icon: row.icon)
-            }
-        }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(GrowColors.softBlue.opacity(0.58))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(GrowColors.lineBlue))
-        )
+        .scrollDismissesKeyboard(.interactively)
     }
 
-    private func structureRow(_ title: String, level: Int, icon: String) -> some View {
-        HStack(spacing: 10) {
-            Spacer()
-                .frame(width: CGFloat(level) * 22)
-            Image(systemName: icon)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(GrowColors.seaBlue)
-                .frame(width: 24, height: 24)
-                .background(Circle().fill(Color.white.opacity(0.86)))
-            Text(title)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(GrowColors.text)
-                .lineLimit(2)
-                .minimumScaleFactor(0.82)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    private func prepareManualDraft() {
+        guard !draft.evidenceText.isEmpty else { draft.evidenceText = inputText; return }
+        guard let domainID, let domain = appState.world.domain(id: domainID) else { return }
+        draft.domainId = domain.id
+        draft.domainName = domain.name
+        draft.islandStyle = domain.islandStyle
     }
-}
 
-private struct AIGentleCard<Content: View>: View {
-    let icon: String
-    let title: String
-    @ViewBuilder var content: Content
+    private var canConfirm: Bool {
+        !draft.skillName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        !draft.evidenceText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        (draft.domainId != nil || (!draft.domainName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            (appState.world.domains.count < GrowthWorld.islandLimit || appState.world.domains.contains { GrowthWorld.matches($0.name, draft.domainName) })))
+    }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 15, weight: .semibold))
+                Image(systemName: "sparkles")
                     .foregroundStyle(GrowColors.seaBlue)
-                    .frame(width: 34, height: 34)
+                    .frame(width: 30, height: 30)
                     .background(Circle().fill(GrowColors.softBlue.opacity(0.72)))
-
-                Text(title)
-                    .font(.system(size: 19, weight: .semibold, design: .rounded))
-                    .foregroundStyle(GrowColors.text)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.82)
+                Text(usedFallback ? "整理の草案" : "AIからの候補")
+                    .font(.title3.weight(.semibold))
             }
-
-            content
+            candidateRow(.island, label: "島", value: draft.domainName)
+            candidateRow(.experience, label: "経験", value: draft.skillName)
+            candidateRow(.detail, label: "詳細", value: draft.evidenceText)
         }
-        .padding(18)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .growCard(radius: GrowMetrics.cardRadius, opacity: 0.74, stroke: GrowColors.lineBlue, shadowOpacity: 0.045)
+        .background(.white.opacity(0.86), in: RoundedRectangle(cornerRadius: 8))
     }
-}
 
-private func smallChoiceButton(_ titleKey: String, icon: String, isSelected: Bool, isVerbatim: Bool = false, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-        HStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(size: 11, weight: .semibold))
-            if isVerbatim {
-                Text(verbatim: titleKey)
-                    .font(.system(size: 12, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.76)
-            } else {
-                Text(L10n.key(titleKey))
-                    .font(.system(size: 12, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.76)
+    @ViewBuilder
+    private func candidateRow(_ field: EditableCandidateField, label: String, value: String) -> some View {
+        if editingField == field {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text(verbatim: label)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 8)
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.18)) { editingField = nil }
+                    } label: {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 21, weight: .semibold))
+                            .foregroundStyle(GrowColors.primary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(label)の編集を完了")
+                }
+
+                switch field {
+                case .island:
+                    islandInlineEditor
+                case .experience:
+                    TextField("経験", text: $draft.skillName, axis: .vertical)
+                        .lineLimit(1...3)
+                        .padding(12)
+                        .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                case .detail:
+                    TextEditor(text: $draft.evidenceText)
+                        .frame(minHeight: 96)
+                        .padding(8)
+                        .scrollContentBackground(.hidden)
+                        .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+            }
+            .padding(12)
+            .background(GrowColors.softBlue.opacity(0.24), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(GrowColors.seaBlue.opacity(0.30)))
+            .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
+        } else {
+            GrowthSummaryRow(label: label, value: value) {
+                withAnimation(.easeInOut(duration: 0.18)) { editingField = field }
             }
         }
-        .foregroundStyle(isSelected ? Color.white : GrowColors.text.opacity(0.72))
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(
-            Capsule()
-                .fill(isSelected ? GrowColors.seaBlue : Color.white.opacity(0.70))
-                .overlay(Capsule().stroke(isSelected ? Color.clear : GrowColors.line))
-        )
     }
-    .buttonStyle(.plain)
-}
 
-private struct RecommendedGrowthStructure {
-    let message: String
-    let rows: [GrowthStructureRow]
-}
-
-private struct GrowthStructureRow: Identifiable {
-    let id = UUID()
-    let title: String
-    let level: Int
-    let icon: String
-}
-
-private struct SkillExtractionView_Previews: PreviewProvider {
-    static var previews: some View {
-        GrowPreviewHost { path in
-            SkillExtractionView(
-                path: path,
-                inputText: "今日は初めて Spring Boot API を書いて、REST API の設計も学びました。",
-                category: .project,
-                domainID: nil
-            )
+    private var islandInlineEditor: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker(L10n.string("phase1.island"), selection: $draft.domainId) {
+                Text(L10n.key("phase1.island.new")).tag(nil as String?)
+                ForEach(appState.world.orderedDomains) { domain in
+                    Text(verbatim: domain.name).tag(Optional(domain.id))
+                }
+            }
+            .pickerStyle(.menu)
+            .onChange(of: draft.domainId) { _, id in
+                if let id, let domain = appState.world.domain(id: id) {
+                    draft.domainName = domain.name
+                    draft.islandStyle = domain.islandStyle
+                }
+            }
+            if draft.domainId == nil {
+                inlineTextField("島の名前", text: $draft.domainName)
+                    .onChange(of: draft.domainName) { _, name in draft.islandStyle = .suggested(for: name) }
+                Picker(L10n.string("phase1.island.appearance"), selection: $draft.islandStyle) {
+                    ForEach(IslandStyle.allCases) { style in Text(L10n.key(style.titleKey)).tag(style) }
+                }
+                .pickerStyle(.menu)
+            }
         }
-        .previewDisplayName("AI Skill Extraction")
+    }
+
+    private func inlineTextField(_ placeholder: String, text: Binding<String>) -> some View {
+        TextField(placeholder, text: text, axis: .vertical)
+            .lineLimit(1...3)
+            .padding(12)
+            .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+struct GrowthSummaryRow: View {
+    let label: String
+    let value: String
+    let onEdit: () -> Void
+
+    var body: some View {
+        Button(action: onEdit) {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: label).font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: value).font(.title3.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "pencil.circle.fill")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(GrowColors.seaBlue.opacity(0.82))
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(label)を編集")
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+#Preview("AI organization candidate") {
+    GrowPreviewHost { path in
+        SkillExtractionView(
+            path: path,
+            inputText: "夕方の光で同じ景色を、露出を変えながら撮ってみた。",
+            domainID: GrowthWorld.canvas.orderedDomains[0].id,
+            manualMode: true
+        )
     }
 }

@@ -67,3 +67,18 @@ struct SoftChip: View {
         }
     }
 }
+
+#Preview("Grow controls") {
+    ZStack {
+        GrowSeaBackground()
+        VStack(spacing: 16) {
+            GrowButton(titleKey: "phase1.organize", icon: "sparkles") {}
+            HStack(spacing: 10) {
+                SoftChip(titleKey: "写真", isSelected: true, isVerbatim: true)
+                SoftChip(titleKey: "健康", isSelected: false, isVerbatim: true)
+            }
+        }
+        .padding(24)
+    }
+    .environment(\.locale, GrowLocale.presentation)
+}

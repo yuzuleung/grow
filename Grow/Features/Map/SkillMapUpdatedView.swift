@@ -4,155 +4,129 @@ struct SkillMapUpdatedView: View {
     @EnvironmentObject private var appState: GrowAppState
     @Binding var path: [GrowRoute]
 
+    private var evidence: GrowthEvidence? {
+        appState.world.evidence.first { $0.id == appState.lastEvidenceID }
+    }
+
+    private var skill: GrowthSkill? {
+        evidence.flatMap { appState.world.skill(id: $0.skillId) }
+    }
+
+    private var domain: GrowthDomain? {
+        skill.flatMap { appState.world.domain(id: $0.domainId) }
+    }
+
     var body: some View {
-        GeometryReader { proxy in
-            let horizontalPadding = min(GrowMetrics.pagePadding, max(18, proxy.size.width * 0.06))
-            let contentWidth = max(0, proxy.size.width - horizontalPadding * 2)
+        ScrollView {
+            VStack(spacing: 25) {
+                if let evidence, let skill, let domain {
+                    let energy = appState.world.energyState(for: domain.id)
+                    let didLevelUp = energy.crossedLevel(byAdding: evidence.energyValue)
 
-            ZStack {
-                GrowSeaBackground()
-
-                VStack(spacing: 0) {
-                    VStack(spacing: 22) {
-                        Text(L10n.key("map.updated.growthPlantedTitle"))
-                            .font(.system(size: 29, weight: .semibold, design: .rounded))
-                            .foregroundStyle(GrowColors.text)
+                    VStack(spacing: 6) {
+                        Text(feedbackTitle(energy: energy, didLevelUp: didLevelUp, skill: skill))
+                            .font(.system(size: 27, weight: .semibold, design: .rounded))
                             .multilineTextAlignment(.center)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.82)
-                            .frame(width: contentWidth, alignment: .center)
-
-                        GrowthResultSummaryCard()
-                            .frame(width: contentWidth)
-
-                        Text("今日の経験が、写真の島に新しい成長として追加されました。")
-                            .font(.system(size: 14, weight: .semibold))
+                        Text(didLevelUp ? "この島は Level \(energy.level) になりました。" : "Energy が少し増えました。")
+                            .font(.system(size: 14, weight: .medium, design: .rounded))
                             .foregroundStyle(GrowColors.secondaryText)
                             .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 10)
-                            .frame(width: contentWidth, alignment: .center)
                     }
-                    .frame(width: contentWidth)
-                    .padding(.horizontal, horizontalPadding)
-                    .padding(.top, max(94, proxy.safeAreaInsets.top + 42))
+                    .padding(.top, 14)
 
-                    Color.clear
-                        .frame(height: 24)
+                    ResultIslandScene(
+                        domain: domain,
+                        energy: energy,
+                        didLevelUp: didLevelUp
+                    )
 
-                    WorldUpdatePreview()
-                        .frame(width: contentWidth, height: 154)
-
-                    Color.clear
-                        .frame(height: 20)
-
-                    VStack(spacing: 10) {
-                        GrowButton(titleKey: "ワールドを見る", icon: "globe.asia.australia", isVerbatim: true) {
-                            appState.selectedTab = .world
-                            path.removeAll()
-                        }
-
-                        Button {
-                            path.removeAll()
-                        } label: {
-                            Text(L10n.key("map.updated.recordAgain"))
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(GrowColors.text.opacity(0.68))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                        }
-                        .buttonStyle(.plain)
+                    VStack(alignment: .leading, spacing: 9) {
+                        GrowthEnergyBar(state: energy)
                     }
-                    .frame(width: contentWidth)
-                    .padding(.horizontal, horizontalPadding)
-                    .padding(.bottom, 14)
+
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "quote.opening")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(GrowColors.seaBlue)
+                            .padding(.top, 2)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(verbatim: skill.name)
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .foregroundStyle(GrowColors.seaBlue)
+                            Text(verbatim: evidence.text)
+                                .font(.system(size: 14, weight: .medium, design: .rounded))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8)
+                }
+
+                VStack(spacing: 10) {
+                    GrowButton(titleKey: "phase1.result.world", icon: "globe.asia.australia") {
+                        path.removeAll()
+                    }
+                    Button(L10n.string("map.updated.recordAgain")) {
+                        path.removeAll()
+                        path.append(.addGrowth())
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
                 }
             }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-            .clipped()
+            .padding(22)
+            .frame(maxWidth: .infinity)
         }
-        .ignoresSafeArea(.all)
+        .foregroundStyle(GrowColors.text)
+        .background { GrowSeaBackground() }
         .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
     }
-}
 
-private struct GrowthResultSummaryCard: View {
-    var body: some View {
-        VStack(spacing: 11) {
-            GrowthResultRow(label: "Domain", value: "写真", icon: "camera")
-            Divider()
-                .overlay(GrowColors.line.opacity(0.8))
-            GrowthResultRow(label: "Skill", value: "夜景撮影", icon: "moon.stars")
-            Divider()
-                .overlay(GrowColors.line.opacity(0.8))
-            GrowthResultRow(label: "Growth Evidence", value: "夜景撮影でライティングを練習した", icon: "lightbulb")
+    private func feedbackTitle(energy: IslandEnergyState, didLevelUp: Bool, skill: GrowthSkill) -> String {
+        if didLevelUp {
+            return "Level \(energy.level) になりました"
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 16)
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Color.white.opacity(0.78))
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(GrowColors.line))
-                .shadow(color: GrowColors.shadow.opacity(0.75), radius: 14, x: 0, y: 6)
-        )
+        return "「\(skill.name)」を記録しました"
     }
 }
 
-private struct GrowthResultRow: View {
-    let label: String
-    let value: String
-    let icon: String
+private struct ResultIslandScene: View {
+    let domain: GrowthDomain
+    let energy: IslandEnergyState
+    let didLevelUp: Bool
+    @State private var appeared = false
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(GrowColors.primary)
-                .frame(width: 28, height: 28)
-                .background(Circle().fill(GrowColors.primary.opacity(0.12)))
+        ZStack {
+            BundlePNGImage(name: domain.islandStyle.imageName)
+                .scaledToFit()
+                .frame(height: 210)
+                .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(label)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(GrowColors.secondaryText)
-                Text(value)
-                    .font(.system(size: 18, weight: .semibold, design: .rounded))
-                    .foregroundStyle(GrowColors.text)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.82)
-                    .fixedSize(horizontal: false, vertical: true)
+            if didLevelUp {
+                Text("Lv. \(energy.level)")
+                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .foregroundStyle(GrowColors.seaBlue)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 7)
+                    .background(Color.white.opacity(0.76), in: Capsule())
+                    .offset(x: 72, y: -66)
+                    .scaleEffect(appeared ? 1 : 0.7)
+                    .opacity(appeared ? 1 : 0)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Spacer(minLength: 8)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct WorldUpdatePreview: View {
-    var body: some View {
-        GeometryReader { proxy in
-            BundlePNGImage(name: "growth_add_plant_island")
-                .scaledToFill()
-                .frame(width: proxy.size.width, height: proxy.size.height)
-                .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(Color.white.opacity(0.18))
-                )
-                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.72), lineWidth: 1))
-                .shadow(color: GrowColors.shadow.opacity(0.72), radius: 12, x: 0, y: 5)
+        .frame(maxWidth: .infinity)
+        .shadow(color: GrowColors.primary.opacity(appeared ? 0.28 : 0.08), radius: appeared ? 18 : 6, y: 8)
+        .onAppear {
+            withAnimation(.spring(response: 0.65, dampingFraction: 0.66).delay(0.12)) {
+                appeared = true
+            }
         }
     }
 }
 
-private struct SkillMapUpdatedView_Previews: PreviewProvider {
-    static var previews: some View {
-        GrowPreviewHost { path in
-            SkillMapUpdatedView(path: path)
-        }
-        .previewDisplayName("World Updated")
+#Preview("Growth recorded") {
+    GrowPreviewHost { path in
+        SkillMapUpdatedView(path: path)
     }
 }

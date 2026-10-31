@@ -5,11 +5,16 @@ enum GrowColors {
     static let surface = Color.white.opacity(0.76)
     static let surfaceStrong = Color(red: 1.0, green: 0.992, blue: 0.972)
     static let text = Color(red: 0.07, green: 0.27, blue: 0.40)
-    static let secondaryText = Color(red: 0.48, green: 0.49, blue: 0.43)
-    static let primary = Color(red: 0.49, green: 0.68, blue: 0.48)
     static let seaBlue = Color(red: 0.33, green: 0.62, blue: 0.78)
+    // Blue is the world-wide accent. Keeping this alias means onboarding,
+    // selection, growth and calls to action all share one visual language.
+    static let primary = seaBlue
+    // Energy keeps its own established palette. It is feedback about a
+    // growing island, not a general app selection/control color.
+    static let energyStart = Color(red: 0.49, green: 0.68, blue: 0.48)
+    static let secondaryText = Color(red: 0.36, green: 0.47, blue: 0.55)
     static let softBlue = Color(red: 0.86, green: 0.95, blue: 0.99)
-    static let line = Color(red: 0.70, green: 0.68, blue: 0.61).opacity(0.24)
+    static let line = Color(red: 0.48, green: 0.68, blue: 0.77).opacity(0.24)
     static let lineBlue = Color(red: 0.33, green: 0.62, blue: 0.78).opacity(0.24)
     static let mist = Color(red: 0.87, green: 0.95, blue: 0.98)
     static let sand = Color(red: 0.95, green: 0.89, blue: 0.78)

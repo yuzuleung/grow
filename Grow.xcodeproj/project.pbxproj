@@ -9,94 +9,70 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* GrowApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* GrowApp.swift */; };
 		A10000000000000000000002 /* GrowAppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* GrowAppState.swift */; };
-		A10000000000000000000003 /* Skill.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* Skill.swift */; };
-		A10000000000000000000004 /* GrowthRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* GrowthRecord.swift */; };
-		A10000000000000000000005 /* MockGrowthData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* MockGrowthData.swift */; };
+		D10000000000000000000001 /* PreviewSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000001 /* PreviewSupport.swift */; };
 		A10000000000000000000006 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* DesignTokens.swift */; };
 		A10000000000000000000007 /* GrowButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* GrowButton.swift */; };
-		A10000000000000000000008 /* SkillMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* SkillMapView.swift */; };
 		A10000000000000000000009 /* HomeMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009 /* HomeMapView.swift */; };
 		A1000000000000000000000A /* SkillMapUpdatedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* SkillMapUpdatedView.swift */; };
 		A1000000000000000000000B /* AddGrowthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000B /* AddGrowthView.swift */; };
 		A1000000000000000000000C /* SkillExtractionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000C /* SkillExtractionView.swift */; };
-		A1000000000000000000000D /* SkillDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000D /* SkillDetailView.swift */; };
 		A1000000000000000000000E /* GrowthOverTimeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000E /* GrowthOverTimeView.swift */; };
-		A1000000000000000000000F /* SkillVisualizationStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000F /* SkillVisualizationStyle.swift */; };
-		A10000000000000000000010 /* SkillMapZoomState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* SkillMapZoomState.swift */; };
-		A10000000000000000000011 /* SkillMapLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* SkillMapLayout.swift */; };
-		A10000000000000000000012 /* SkillBranchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* SkillBranchView.swift */; };
-		A10000000000000000000013 /* SkillNodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013 /* SkillNodeView.swift */; };
-		A10000000000000000000014 /* SkillMapCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* SkillMapCanvas.swift */; };
-		A10000000000000000000015 /* SkillGrowthBranch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* SkillGrowthBranch.swift */; };
-		A10000000000000000000016 /* EditGrowthMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* EditGrowthMapView.swift */; };
 		A10000000000000000000017 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000017 /* Localization.swift */; };
 		A10000000000000000000018 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* Localizable.xcstrings */; };
 		A10000000000000000000019 /* GrowthWorld.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* GrowthWorld.swift */; };
 		A1000000000000000000001A /* WorldView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001A /* WorldView.swift */; };
 		A1000000000000000000001B /* IslandOverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001B /* IslandOverviewView.swift */; };
-		A1000000000000000000001C /* MeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001C /* MeView.swift */; };
-		A1000000000000000000001D /* growth_01_home.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001D /* growth_01_home.png */; };
+		F10000000000000000000001 /* ReflectionChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* ReflectionChatView.swift */; };
 		A1000000000000000000001F /* growth_home_sea_bg.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001F /* growth_home_sea_bg.png */; };
 		A10000000000000000000020 /* growth_island_mind.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000020 /* growth_island_mind.png */; };
 		A10000000000000000000021 /* growth_island_health.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* growth_island_health.png */; };
 		A10000000000000000000022 /* growth_island_career.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000022 /* growth_island_career.png */; };
 		A10000000000000000000023 /* growth_island_relationships.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000023 /* growth_island_relationships.png */; };
 		A10000000000000000000024 /* growth_island_creativity.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000024 /* growth_island_creativity.png */; };
-		A10000000000000000000025 /* growth_mascot_cat.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000025 /* growth_mascot_cat.png */; };
 		A10000000000000000000026 /* growth_island_photography.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000026 /* growth_island_photography.png */; };
-		A10000000000000000000027 /* growth_photography_island.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000027 /* growth_photography_island.png */; };
-		A10000000000000000000028 /* growth_add_ai_assistant.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000028 /* growth_add_ai_assistant.png */; };
-		A10000000000000000000029 /* growth_add_camera.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000029 /* growth_add_camera.png */; };
-		A1000000000000000000002A /* growth_add_hero_cat.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000002A /* growth_add_hero_cat.png */; };
-		A1000000000000000000002B /* growth_add_plant_island.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000002B /* growth_add_plant_island.png */; };
-		A1000000000000000000002C /* growth_career_island.png in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000002C /* growth_career_island.png */; };
+		A10000000000000000000027 /* kraft_letter_paper.png in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000027 /* kraft_letter_paper.png */; };
+		E10000000000000000000001 /* growth_homeSeaBg.png in Resources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* growth_homeSeaBg.png */; };
+		E10000000000000000000002 /* growth_homeDiary.png in Resources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000002 /* growth_homeDiary.png */; };
+		E10000000000000000000003 /* growth_homeLetter.png in Resources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000003 /* growth_homeLetter.png */; };
+		E10000000000000000000004 /* growth_homeLamp.png in Resources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000004 /* growth_homeLamp.png */; };
+		E10000000000000000000005 /* growth_homeChest.png in Resources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000005 /* growth_homeChest.png */; };
+		B10000000000000000000001 /* GrowthOrganizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000001 /* GrowthOrganizer.swift */; };
+		C10000000000000000000001 /* MeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000001 /* MeView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A20000000000000000000000 /* Grow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Grow.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000001 /* GrowApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowApp.swift; sourceTree = "<group>"; };
 		A20000000000000000000002 /* GrowAppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowAppState.swift; sourceTree = "<group>"; };
-		A20000000000000000000003 /* Skill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Skill.swift; sourceTree = "<group>"; };
-		A20000000000000000000004 /* GrowthRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthRecord.swift; sourceTree = "<group>"; };
-		A20000000000000000000005 /* MockGrowthData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockGrowthData.swift; sourceTree = "<group>"; };
+		D20000000000000000000001 /* PreviewSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSupport.swift; sourceTree = "<group>"; };
 		A20000000000000000000006 /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
 		A20000000000000000000007 /* GrowButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowButton.swift; sourceTree = "<group>"; };
-		A20000000000000000000008 /* SkillMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillMapView.swift; sourceTree = "<group>"; };
 		A20000000000000000000009 /* HomeMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeMapView.swift; sourceTree = "<group>"; };
 		A2000000000000000000000A /* SkillMapUpdatedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillMapUpdatedView.swift; sourceTree = "<group>"; };
 		A2000000000000000000000B /* AddGrowthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddGrowthView.swift; sourceTree = "<group>"; };
 		A2000000000000000000000C /* SkillExtractionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillExtractionView.swift; sourceTree = "<group>"; };
-		A2000000000000000000000D /* SkillDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillDetailView.swift; sourceTree = "<group>"; };
 		A2000000000000000000000E /* GrowthOverTimeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthOverTimeView.swift; sourceTree = "<group>"; };
-		A2000000000000000000000F /* SkillVisualizationStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillVisualizationStyle.swift; sourceTree = "<group>"; };
-		A20000000000000000000010 /* SkillMapZoomState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillMapZoomState.swift; sourceTree = "<group>"; };
-		A20000000000000000000011 /* SkillMapLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillMapLayout.swift; sourceTree = "<group>"; };
-		A20000000000000000000012 /* SkillBranchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillBranchView.swift; sourceTree = "<group>"; };
-		A20000000000000000000013 /* SkillNodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillNodeView.swift; sourceTree = "<group>"; };
-		A20000000000000000000014 /* SkillMapCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillMapCanvas.swift; sourceTree = "<group>"; };
-		A20000000000000000000015 /* SkillGrowthBranch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillGrowthBranch.swift; sourceTree = "<group>"; };
-		A20000000000000000000016 /* EditGrowthMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditGrowthMapView.swift; sourceTree = "<group>"; };
 		A20000000000000000000017 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		A20000000000000000000018 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		A20000000000000000000019 /* GrowthWorld.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthWorld.swift; sourceTree = "<group>"; };
 		A2000000000000000000001A /* WorldView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldView.swift; sourceTree = "<group>"; };
 		A2000000000000000000001B /* IslandOverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandOverviewView.swift; sourceTree = "<group>"; };
-		A2000000000000000000001C /* MeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeView.swift; sourceTree = "<group>"; };
-		A2000000000000000000001D /* growth_01_home.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_01_home.png; sourceTree = "<group>"; };
+		F20000000000000000000001 /* ReflectionChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReflectionChatView.swift; sourceTree = "<group>"; };
 		A2000000000000000000001F /* growth_home_sea_bg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_home_sea_bg.png; sourceTree = "<group>"; };
 		A20000000000000000000020 /* growth_island_mind.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_island_mind.png; sourceTree = "<group>"; };
 		A20000000000000000000021 /* growth_island_health.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_island_health.png; sourceTree = "<group>"; };
 		A20000000000000000000022 /* growth_island_career.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_island_career.png; sourceTree = "<group>"; };
 		A20000000000000000000023 /* growth_island_relationships.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_island_relationships.png; sourceTree = "<group>"; };
 		A20000000000000000000024 /* growth_island_creativity.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_island_creativity.png; sourceTree = "<group>"; };
-		A20000000000000000000025 /* growth_mascot_cat.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_mascot_cat.png; sourceTree = "<group>"; };
 		A20000000000000000000026 /* growth_island_photography.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_island_photography.png; sourceTree = "<group>"; };
-		A20000000000000000000027 /* growth_photography_island.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_photography_island.png; sourceTree = "<group>"; };
-		A20000000000000000000028 /* growth_add_ai_assistant.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_add_ai_assistant.png; sourceTree = "<group>"; };
-		A20000000000000000000029 /* growth_add_camera.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_add_camera.png; sourceTree = "<group>"; };
-		A2000000000000000000002A /* growth_add_hero_cat.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_add_hero_cat.png; sourceTree = "<group>"; };
-		A2000000000000000000002B /* growth_add_plant_island.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_add_plant_island.png; sourceTree = "<group>"; };
-		A2000000000000000000002C /* growth_career_island.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_career_island.png; sourceTree = "<group>"; };
+		A20000000000000000000027 /* kraft_letter_paper.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = kraft_letter_paper.png; sourceTree = "<group>"; };
+		E20000000000000000000001 /* growth_homeSeaBg.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_homeSeaBg.png; sourceTree = "<group>"; };
+		E20000000000000000000002 /* growth_homeDiary.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_homeDiary.png; sourceTree = "<group>"; };
+		E20000000000000000000003 /* growth_homeLetter.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_homeLetter.png; sourceTree = "<group>"; };
+		E20000000000000000000004 /* growth_homeLamp.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_homeLamp.png; sourceTree = "<group>"; };
+		E20000000000000000000005 /* growth_homeChest.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = growth_homeChest.png; sourceTree = "<group>"; };
+		B20000000000000000000001 /* GrowthOrganizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowthOrganizer.swift; sourceTree = "<group>"; };
+		C20000000000000000000001 /* MeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -123,7 +99,6 @@
 			children = (
 				A40000000000000000000003 /* App */,
 				A40000000000000000000004 /* Models */,
-				A40000000000000000000005 /* MockData */,
 				A40000000000000000000006 /* Resources */,
 				A40000000000000000000007 /* Components */,
 				A40000000000000000000008 /* Features */,
@@ -144,6 +119,7 @@
 			children = (
 				A20000000000000000000001 /* GrowApp.swift */,
 				A20000000000000000000002 /* GrowAppState.swift */,
+				D20000000000000000000001 /* PreviewSupport.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -151,26 +127,15 @@
 		A40000000000000000000004 /* Models */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000003 /* Skill.swift */,
-				A20000000000000000000004 /* GrowthRecord.swift */,
 				A20000000000000000000019 /* GrowthWorld.swift */,
 			);
 			path = Models;
-			sourceTree = "<group>";
-		};
-		A40000000000000000000005 /* MockData */ = {
-			isa = PBXGroup;
-			children = (
-				A20000000000000000000005 /* MockGrowthData.swift */,
-			);
-			path = MockData;
 			sourceTree = "<group>";
 		};
 		A40000000000000000000006 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000006 /* DesignTokens.swift */,
-				A2000000000000000000000F /* SkillVisualizationStyle.swift */,
 				A20000000000000000000017 /* Localization.swift */,
 				A20000000000000000000018 /* Localizable.xcstrings */,
 				A4000000000000000000000D /* Images */,
@@ -182,7 +147,6 @@
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000007 /* GrowButton.swift */,
-				A20000000000000000000008 /* SkillMapView.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -192,7 +156,6 @@
 			children = (
 				A40000000000000000000009 /* Map */,
 				A4000000000000000000000A /* AddGrowth */,
-				A4000000000000000000000B /* SkillDetail */,
 				A4000000000000000000000C /* GrowthHistory */,
 			);
 			path = Features;
@@ -204,14 +167,9 @@
 				A20000000000000000000009 /* HomeMapView.swift */,
 				A2000000000000000000001A /* WorldView.swift */,
 				A2000000000000000000001B /* IslandOverviewView.swift */,
-				A2000000000000000000001C /* MeView.swift */,
+				F20000000000000000000001 /* ReflectionChatView.swift */,
 				A2000000000000000000000A /* SkillMapUpdatedView.swift */,
-				A20000000000000000000016 /* EditGrowthMapView.swift */,
-				A20000000000000000000014 /* SkillMapCanvas.swift */,
-				A20000000000000000000013 /* SkillNodeView.swift */,
-				A20000000000000000000012 /* SkillBranchView.swift */,
-				A20000000000000000000011 /* SkillMapLayout.swift */,
-				A20000000000000000000010 /* SkillMapZoomState.swift */,
+				C20000000000000000000001 /* MeView.swift */,
 			);
 			path = Map;
 			sourceTree = "<group>";
@@ -221,17 +179,9 @@
 			children = (
 				A2000000000000000000000B /* AddGrowthView.swift */,
 				A2000000000000000000000C /* SkillExtractionView.swift */,
+				B20000000000000000000001 /* GrowthOrganizer.swift */,
 			);
 			path = AddGrowth;
-			sourceTree = "<group>";
-		};
-		A4000000000000000000000B /* SkillDetail */ = {
-			isa = PBXGroup;
-			children = (
-				A2000000000000000000000D /* SkillDetailView.swift */,
-				A20000000000000000000015 /* SkillGrowthBranch.swift */,
-			);
-			path = SkillDetail;
 			sourceTree = "<group>";
 		};
 		A4000000000000000000000C /* GrowthHistory */ = {
@@ -245,21 +195,19 @@
 		A4000000000000000000000D /* Images */ = {
 			isa = PBXGroup;
 			children = (
-				A2000000000000000000001D /* growth_01_home.png */,
 				A2000000000000000000001F /* growth_home_sea_bg.png */,
 				A20000000000000000000020 /* growth_island_mind.png */,
 				A20000000000000000000021 /* growth_island_health.png */,
 				A20000000000000000000022 /* growth_island_career.png */,
 				A20000000000000000000023 /* growth_island_relationships.png */,
 				A20000000000000000000024 /* growth_island_creativity.png */,
-				A20000000000000000000025 /* growth_mascot_cat.png */,
 				A20000000000000000000026 /* growth_island_photography.png */,
-				A20000000000000000000027 /* growth_photography_island.png */,
-				A20000000000000000000028 /* growth_add_ai_assistant.png */,
-				A20000000000000000000029 /* growth_add_camera.png */,
-				A2000000000000000000002A /* growth_add_hero_cat.png */,
-				A2000000000000000000002B /* growth_add_plant_island.png */,
-				A2000000000000000000002C /* growth_career_island.png */,
+				A20000000000000000000027 /* kraft_letter_paper.png */,
+				E20000000000000000000001 /* growth_homeSeaBg.png */,
+				E20000000000000000000002 /* growth_homeDiary.png */,
+				E20000000000000000000003 /* growth_homeLetter.png */,
+				E20000000000000000000004 /* growth_homeLamp.png */,
+				E20000000000000000000005 /* growth_homeChest.png */,
 			);
 			path = Images;
 			sourceTree = "<group>";
@@ -325,21 +273,19 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000018 /* Localizable.xcstrings in Resources */,
-				A1000000000000000000001D /* growth_01_home.png in Resources */,
 				A1000000000000000000001F /* growth_home_sea_bg.png in Resources */,
 				A10000000000000000000020 /* growth_island_mind.png in Resources */,
 				A10000000000000000000021 /* growth_island_health.png in Resources */,
 				A10000000000000000000022 /* growth_island_career.png in Resources */,
 				A10000000000000000000023 /* growth_island_relationships.png in Resources */,
 				A10000000000000000000024 /* growth_island_creativity.png in Resources */,
-				A10000000000000000000025 /* growth_mascot_cat.png in Resources */,
 				A10000000000000000000026 /* growth_island_photography.png in Resources */,
-				A10000000000000000000027 /* growth_photography_island.png in Resources */,
-				A10000000000000000000028 /* growth_add_ai_assistant.png in Resources */,
-				A10000000000000000000029 /* growth_add_camera.png in Resources */,
-				A1000000000000000000002A /* growth_add_hero_cat.png in Resources */,
-				A1000000000000000000002B /* growth_add_plant_island.png in Resources */,
-				A1000000000000000000002C /* growth_career_island.png in Resources */,
+				A10000000000000000000027 /* kraft_letter_paper.png in Resources */,
+				E10000000000000000000001 /* growth_homeSeaBg.png in Resources */,
+				E10000000000000000000002 /* growth_homeDiary.png in Resources */,
+				E10000000000000000000003 /* growth_homeLetter.png in Resources */,
+				E10000000000000000000004 /* growth_homeLamp.png in Resources */,
+				E10000000000000000000005 /* growth_homeChest.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -352,31 +298,21 @@
 			files = (
 				A10000000000000000000001 /* GrowApp.swift in Sources */,
 				A10000000000000000000002 /* GrowAppState.swift in Sources */,
-				A10000000000000000000003 /* Skill.swift in Sources */,
-				A10000000000000000000004 /* GrowthRecord.swift in Sources */,
-				A10000000000000000000005 /* MockGrowthData.swift in Sources */,
+				D10000000000000000000001 /* PreviewSupport.swift in Sources */,
 				A10000000000000000000006 /* DesignTokens.swift in Sources */,
 				A10000000000000000000007 /* GrowButton.swift in Sources */,
-				A10000000000000000000008 /* SkillMapView.swift in Sources */,
 				A10000000000000000000009 /* HomeMapView.swift in Sources */,
 				A1000000000000000000000A /* SkillMapUpdatedView.swift in Sources */,
 				A1000000000000000000000B /* AddGrowthView.swift in Sources */,
 				A1000000000000000000000C /* SkillExtractionView.swift in Sources */,
-				A1000000000000000000000D /* SkillDetailView.swift in Sources */,
+				B10000000000000000000001 /* GrowthOrganizer.swift in Sources */,
 				A1000000000000000000000E /* GrowthOverTimeView.swift in Sources */,
-				A1000000000000000000000F /* SkillVisualizationStyle.swift in Sources */,
-				A10000000000000000000010 /* SkillMapZoomState.swift in Sources */,
-				A10000000000000000000011 /* SkillMapLayout.swift in Sources */,
-				A10000000000000000000012 /* SkillBranchView.swift in Sources */,
-				A10000000000000000000013 /* SkillNodeView.swift in Sources */,
-				A10000000000000000000014 /* SkillMapCanvas.swift in Sources */,
-				A10000000000000000000015 /* SkillGrowthBranch.swift in Sources */,
-				A10000000000000000000016 /* EditGrowthMapView.swift in Sources */,
 				A10000000000000000000017 /* Localization.swift in Sources */,
 				A10000000000000000000019 /* GrowthWorld.swift in Sources */,
 				A1000000000000000000001A /* WorldView.swift in Sources */,
 				A1000000000000000000001B /* IslandOverviewView.swift in Sources */,
-				A1000000000000000000001C /* MeView.swift in Sources */,
+				F10000000000000000000001 /* ReflectionChatView.swift in Sources */,
+				C10000000000000000000001 /* MeView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -504,7 +440,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = FM6D6WPK46;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Grow;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
@@ -515,7 +451,7 @@
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -539,7 +475,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = FM6D6WPK46;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Grow;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
@@ -550,7 +486,7 @@
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

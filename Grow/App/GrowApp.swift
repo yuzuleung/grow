@@ -1,7 +1,30 @@
 import SwiftUI
+import UIKit
+import UserNotifications
+
+/// Keeps the 8:00 reminder visible even when Grow happens to be open. The
+/// content itself remains entirely local and is scheduled by GrowAppState.
+final class GrowNotificationDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound])
+    }
+}
 
 @main
 struct GrowApp: App {
+    @UIApplicationDelegateAdaptor(GrowNotificationDelegate.self) private var notificationDelegate
     @StateObject private var appState = GrowAppState()
 
     var body: some Scene {
@@ -15,159 +38,527 @@ struct GrowApp: App {
 
 struct ContentView: View {
     @EnvironmentObject private var appState: GrowAppState
-    @State private var homePath: [GrowRoute] = []
-    @State private var worldPath: [GrowRoute] = []
-    @State private var addPath: [GrowRoute] = []
-    @State private var growthPath: [GrowRoute] = []
-    @State private var mePath: [GrowRoute] = []
+    @State private var path: [GrowRoute] = []
+    @State private var didFinishStarterOnboarding = false
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        NavigationStack(path: $path) {
             Group {
-                switch appState.selectedTab {
-                case .home:
-                    homeStack
-                case .world:
-                    worldStack
-                case .add:
-                    addStack
-                case .growth:
-                    growthStack
-                case .me:
-                    meStack
+                if appState.shouldShowStarterOnboarding && !didFinishStarterOnboarding {
+                    if appState.shouldShowFirstUsePersonalization {
+                        FirstUsePersonalizationOnboardingView()
+                    } else {
+                        StarterIslandsOnboardingView {
+                            didFinishStarterOnboarding = true
+                            path.removeAll()
+                        }
+                    }
+                } else {
+                    WorldView(path: $path)
+                        .toolbar(.hidden, for: .navigationBar)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            if shouldShowTabBar {
-                GrowCustomTabBar(selectedTab: $appState.selectedTab)
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 8)
-            }
+            .growNavigationDestinations(path: $path)
         }
         .tint(GrowColors.primary)
-        .ignoresSafeArea(.container, edges: .bottom)
-        .ignoresSafeArea(.keyboard, edges: .bottom)
-    }
-
-    private var shouldShowTabBar: Bool {
-        switch appState.selectedTab {
-        case .home:
-            return homePath.isEmpty
-        case .world:
-            return worldPath.isEmpty
-        case .add:
-            return addPath.isEmpty
-        case .growth:
-            return growthPath.isEmpty
-        case .me:
-            return mePath.isEmpty
-        }
-    }
-
-    private var homeStack: some View {
-        NavigationStack(path: $homePath) {
-            HomeMapView(selectedTab: $appState.selectedTab, path: $homePath)
-                .toolbar(.hidden, for: .navigationBar)
-                .ignoresSafeArea(.all)
-                .growNavigationDestinations(path: $homePath)
-        }
-        .background {
-            BundlePNGImage(name: "growth_home_sea_bg")
-                .scaledToFill()
-                .ignoresSafeArea(.all)
-        }
-        .ignoresSafeArea(.all)
-    }
-
-    private var worldStack: some View {
-        NavigationStack(path: $worldPath) {
-            WorldView(path: $worldPath)
-                .growNavigationDestinations(path: $worldPath)
-        }
-    }
-
-    private var addStack: some View {
-        NavigationStack(path: $addPath) {
-            AddGrowthView(path: $addPath)
-                .toolbar(.hidden, for: .navigationBar)
-                .ignoresSafeArea(.all)
-                .growNavigationDestinations(path: $addPath)
-        }
-        .background {
-            BundlePNGImage(name: "growth_home_sea_bg")
-                .scaledToFill()
-                .ignoresSafeArea(.all)
-        }
-        .ignoresSafeArea(.all)
-    }
-
-    private var growthStack: some View {
-        NavigationStack(path: $growthPath) {
-            GrowthOverTimeView()
-                .growNavigationDestinations(path: $growthPath)
-        }
-    }
-
-    private var meStack: some View {
-        NavigationStack(path: $mePath) {
-            MeView(path: $mePath)
-                .growNavigationDestinations(path: $mePath)
+        .background { GrowSeaBackground() }
+        .alert(L10n.string("phase1.error.title"), isPresented: Binding(
+            get: { appState.storageError != nil },
+            set: { if !$0 { appState.storageError = nil } }
+        )) {
+            Button(L10n.string("phase1.done"), role: .cancel) {}
+        } message: {
+            Text(appState.storageError ?? "")
         }
     }
 }
 
-enum GrowTab: Hashable {
-    case home
-    case world
-    case add
-    case growth
-    case me
-}
+private struct FirstUsePersonalizationOnboardingView: View {
+    private enum Step {
+        case nickname
+        case purpose
+    }
 
-private struct GrowCustomTabBar: View {
-    @Binding var selectedTab: GrowTab
+    @EnvironmentObject private var appState: GrowAppState
+    @FocusState private var nicknameFocused: Bool
+    @State private var step: Step = .nickname
+    @State private var nickname = ""
+    @State private var selectedPurposes: Set<GrowPurpose> = []
+
+    private var trimmedNickname: String {
+        nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     var body: some View {
-        HStack(spacing: 0) {
-            tab(.home, "tab.home", "house")
-            tab(.world, "tab.world", "globe.asia.australia")
-            tab(.add, "tab.add", "plus.circle.fill")
-            tab(.growth, "tab.growth", "clock.arrow.circlepath")
-            tab(.me, "tab.me", "person")
+        ZStack {
+            GrowSeaBackground()
+
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text(step == .nickname ? "1 / 3" : "2 / 3")
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .foregroundStyle(GrowColors.secondaryText)
+                    Spacer()
+                }
+                .padding(.bottom, 28)
+
+                switch step {
+                case .nickname:
+                    nicknameStep
+                case .purpose:
+                    purposeStep
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 34)
+            .padding(.bottom, 28)
+            .frame(maxWidth: 520, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 34, style: .continuous)
-                .fill(Color.white.opacity(0.66))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 34, style: .continuous)
-                        .stroke(Color.white.opacity(0.58), lineWidth: 1)
-                )
-                .shadow(color: Color.black.opacity(0.08), radius: 18, x: 0, y: 8)
-        )
+        .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            nicknameFocused = true
+        }
     }
 
-    private func tab(_ tab: GrowTab, _ titleKey: String, _ icon: String) -> some View {
-        Button {
-            selectedTab = tab
-        } label: {
-            VStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.system(size: tab == .add ? 28 : 22, weight: .regular))
-                Text(L10n.key(titleKey))
-                    .font(.system(size: 11, weight: .medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.76)
+    private var nicknameStep: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("はじめまして")
+                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .foregroundStyle(GrowColors.text)
+
+            Text("なんと呼べばいい？")
+                .font(.system(size: 20, weight: .semibold, design: .rounded))
+                .foregroundStyle(GrowColors.text.opacity(0.84))
+
+            TextField("ニックネーム", text: $nickname)
+                .font(.system(size: 18, weight: .medium, design: .rounded))
+                .focused($nicknameFocused)
+                .submitLabel(.next)
+                .onSubmit(showPurposeStep)
+                .padding(.horizontal, 17)
+                .frame(height: 56)
+                .background(Color.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).stroke(GrowColors.lineBlue, lineWidth: 1))
+
+            Text("この名前は、あなたの世界の中だけで使います。")
+                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .foregroundStyle(GrowColors.secondaryText)
+
+            Spacer(minLength: 0)
+
+            Button(action: showPurposeStep) {
+                Label("つぎへ", systemImage: "arrow.right")
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(
+                        trimmedNickname.isEmpty ? GrowColors.primary.opacity(0.34) : GrowColors.primary,
+                        in: Capsule()
+                    )
             }
-            .foregroundStyle(selectedTab == tab ? GrowColors.primary : GrowColors.text.opacity(0.78))
-            .frame(maxWidth: .infinity)
-            .frame(height: 46)
+            .buttonStyle(.plain)
+            .disabled(trimmedNickname.isEmpty)
+        }
+    }
+
+    private var purposeStep: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Growで、何を見つけたい？")
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .foregroundStyle(GrowColors.text)
+
+            Text("いくつでも選べます。あとから変えられます。")
+                .font(.system(size: 14, weight: .medium, design: .rounded))
+                .foregroundStyle(GrowColors.secondaryText)
+
+            ScrollView(showsIndicators: false) {
+                LazyVStack(spacing: 10) {
+                    ForEach(GrowPurpose.allCases) { purpose in
+                        Button {
+                            toggle(purpose)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Text(purpose.title)
+                                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                    .multilineTextAlignment(.leading)
+                                Spacer(minLength: 8)
+                                Image(systemName: selectedPurposes.contains(purpose) ? "checkmark.circle.fill" : "circle")
+                                    .font(.system(size: 21, weight: .semibold))
+                            }
+                            .foregroundStyle(selectedPurposes.contains(purpose) ? GrowColors.primary : GrowColors.text.opacity(0.80))
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(
+                                selectedPurposes.contains(purpose) ? GrowColors.primary.opacity(0.15) : Color.white.opacity(0.64),
+                                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .stroke(selectedPurposes.contains(purpose) ? GrowColors.primary.opacity(0.58) : GrowColors.line, lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(selectedPurposes.contains(purpose) ? .isSelected : [])
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+
+            Button(action: finishPersonalization) {
+                Label("世界を選ぶ", systemImage: "arrow.right")
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(GrowColors.primary, in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func showPurposeStep() {
+        guard !trimmedNickname.isEmpty else { return }
+        nicknameFocused = false
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+            step = .purpose
+        }
+    }
+
+    private func toggle(_ purpose: GrowPurpose) {
+        if selectedPurposes.contains(purpose) {
+            selectedPurposes.remove(purpose)
+        } else {
+            selectedPurposes.insert(purpose)
+        }
+    }
+
+    private func finishPersonalization() {
+        appState.completeFirstUsePersonalization(
+            nickname: trimmedNickname,
+            purposes: GrowPurpose.allCases.filter(selectedPurposes.contains)
+        )
+    }
+}
+
+struct StarterIslandSeed: Identifiable, Equatable {
+    let id: String
+    let name: String
+    let style: IslandStyle
+    let icon: String
+
+    static let recommended: [StarterIslandSeed] = [
+        StarterIslandSeed(id: "learning", name: "学び", style: .learning, icon: "book.closed"),
+        StarterIslandSeed(id: "work", name: "仕事", style: .work, icon: "briefcase"),
+        StarterIslandSeed(id: "health", name: "健康", style: .health, icon: "figure.run"),
+        StarterIslandSeed(id: "mind", name: "こころ", style: .nature, icon: "heart.fill"),
+        StarterIslandSeed(id: "hobby", name: "趣味", style: .studio, icon: "sparkles"),
+        StarterIslandSeed(id: "creative", name: "創作", style: .creative, icon: "paintpalette"),
+        StarterIslandSeed(id: "connection", name: "人とのつながり", style: .home, icon: "person.2.fill")
+    ]
+
+    static let defaultIDs: Set<String> = ["learning", "work", "health", "mind"]
+
+    static func recommendedIDs(for purposes: [GrowPurpose]) -> Set<String> {
+        guard !purposes.isEmpty else { return defaultIDs }
+
+        var ids: [String] = []
+        func include(_ id: String) {
+            guard !ids.contains(id), ids.count < 4 else { return }
+            ids.append(id)
+        }
+
+        for purpose in purposes {
+            switch purpose {
+            case .noticeGrowth:
+                include("health")
+                include("mind")
+            case .regainConfidence:
+                include("mind")
+            case .preserveLearning:
+                include("learning")
+            case .reflectCareer:
+                include("work")
+            case .growHobbies:
+                include("hobby")
+                include("creative")
+            case .keepGoing:
+                include("health")
+                include("learning")
+            case .other:
+                break
+            }
+        }
+
+        // Keep the first World welcoming rather than sparse, while still
+        // letting the selected purposes decide which islands come first.
+        for fallback in ["learning", "health", "mind", "hobby", "work"] {
+            include(fallback)
+        }
+        return Set(ids)
+    }
+}
+
+struct StarterIslandsOnboardingView: View {
+    @EnvironmentObject private var appState: GrowAppState
+    @FocusState private var customFieldFocused: Bool
+
+    let onComplete: () -> Void
+    @State private var selectedIDs: Set<String>
+    @State private var customName = ""
+    @State private var showsCustomInput = false
+    @State private var errorMessage: String?
+    @State private var appliedPurposeRecommendations = false
+
+    init(onComplete: @escaping () -> Void) {
+        self.onComplete = onComplete
+        _selectedIDs = State(initialValue: StarterIslandSeed.defaultIDs)
+    }
+
+    private var trimmedCustomName: String {
+        customName.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var selectedSeeds: [StarterIslandSeed] {
+        var seeds = StarterIslandSeed.recommended.filter { selectedIDs.contains($0.id) }
+        guard selectedIDs.contains("custom"), !trimmedCustomName.isEmpty else { return seeds }
+        seeds.append(StarterIslandSeed(
+            id: "custom",
+            name: trimmedCustomName,
+            style: IslandStyle.suggested(for: trimmedCustomName),
+            icon: "plus"
+        ))
+        return seeds
+    }
+
+    private var hasDuplicateNames: Bool {
+        var names: [String] = []
+        for seed in selectedSeeds {
+            guard !names.contains(where: { GrowthWorld.matches($0, seed.name) }) else { return true }
+            names.append(seed.name)
+        }
+        return false
+    }
+
+    private var canStart: Bool {
+        !selectedSeeds.isEmpty && !hasDuplicateNames
+    }
+
+    var body: some View {
+        ZStack {
+            GrowSeaBackground()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    VStack(alignment: .leading, spacing: 9) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(GrowColors.primary)
+                            Text("はじめの一歩")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(GrowColors.secondaryText)
+                        }
+
+                        Text("あなたの世界に、まず何を置きたい？")
+                            .font(.system(size: 29, weight: .bold, design: .rounded))
+                            .foregroundStyle(GrowColors.text)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text("気になる島を選ぶと、すぐにあなたの World が始まります。")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(GrowColors.text.opacity(0.72))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    LazyVGrid(columns: [
+                        GridItem(.flexible(), spacing: 12),
+                        GridItem(.flexible(), spacing: 12)
+                    ], spacing: 12) {
+                        ForEach(StarterIslandSeed.recommended) { seed in
+                            StarterIslandChoiceTile(
+                                seed: seed,
+                                isSelected: selectedIDs.contains(seed.id)
+                            ) {
+                                toggle(seed.id)
+                            }
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        Button {
+                            showsCustomInput.toggle()
+                            if showsCustomInput {
+                                selectedIDs.insert("custom")
+                                DispatchQueue.main.async {
+                                    customFieldFocused = true
+                                }
+                            } else {
+                                selectedIDs.remove("custom")
+                                customFieldFocused = false
+                            }
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "plus.circle.fill")
+                                    .font(.system(size: 21, weight: .semibold))
+                                Text("自分でつくる")
+                                    .font(.system(size: 16, weight: .semibold))
+                                Spacer()
+                                Image(systemName: showsCustomInput ? "chevron.up" : "chevron.down")
+                                    .font(.system(size: 12, weight: .bold))
+                            }
+                            .foregroundStyle(GrowColors.text)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 15)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.white.opacity(0.66), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                    .stroke(showsCustomInput ? GrowColors.primary.opacity(0.7) : GrowColors.line, lineWidth: 1.2)
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        if showsCustomInput {
+                            HStack(spacing: 10) {
+                                Image(systemName: "pencil.line")
+                                    .foregroundStyle(GrowColors.secondaryText)
+                                TextField("島の名前", text: $customName)
+                                    .focused($customFieldFocused)
+                                    .textInputAutocapitalization(.never)
+                                    .submitLabel(.done)
+                                    .onChange(of: customName) { _, value in
+                                        if value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                            selectedIDs.remove("custom")
+                                        } else {
+                                            selectedIDs.insert("custom")
+                                        }
+                                    }
+                            }
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(GrowColors.text)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 13)
+                            .background(Color.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        }
+                    }
+
+                    if !selectedSeeds.isEmpty {
+                        Text("\(selectedSeeds.count)つの島からはじめます")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(GrowColors.secondaryText)
+                    } else {
+                        Text("島を1つ以上選んでください")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(GrowColors.secondaryText)
+                    }
+
+                    if hasDuplicateNames {
+                        Text("同じ名前の島は選べません")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(Color.red.opacity(0.78))
+                    }
+
+                    Button(action: startWorld) {
+                        HStack(spacing: 8) {
+                            Text("この世界ではじめる")
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 14, weight: .bold))
+                        }
+                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 54)
+                        .background(canStart ? GrowColors.primary : GrowColors.primary.opacity(0.35), in: Capsule())
+                    }
+                    .disabled(!canStart)
+                    .buttonStyle(.plain)
+
+                    Text("島はあとから「＋ Island」でいつでも増やせます。")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(GrowColors.text.opacity(0.60))
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.bottom, 12)
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 24)
+                .padding(.bottom, 24)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            guard !appliedPurposeRecommendations else { return }
+            selectedIDs = StarterIslandSeed.recommendedIDs(for: appState.profile.purposes)
+            appliedPurposeRecommendations = true
+        }
+        .alert("島を作成できませんでした", isPresented: Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )) {
+            Button("閉じる", role: .cancel) {}
+        } message: {
+            Text(errorMessage ?? "もう一度お試しください。")
+        }
+    }
+
+    private func toggle(_ id: String) {
+        if selectedIDs.contains(id) {
+            guard selectedSeeds.count > 1 else { return }
+            selectedIDs.remove(id)
+        } else {
+            selectedIDs.insert(id)
+        }
+    }
+
+    private func startWorld() {
+        do {
+            try appState.completeStarterOnboarding(with: selectedSeeds)
+            onComplete()
+        } catch let error as WorldError {
+            errorMessage = L10n.string(error.messageKey)
+        } catch {
+            errorMessage = "もう一度お試しください。"
+        }
+    }
+}
+
+private struct StarterIslandChoiceTile: View {
+    let seed: StarterIslandSeed
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: seed.icon)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(isSelected ? GrowColors.primary : GrowColors.text.opacity(0.72))
+                    .frame(width: 31, height: 31)
+                    .background(Color.white.opacity(0.72), in: Circle())
+
+                Text(seed.name)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(GrowColors.text)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.82)
+
+                Spacer(minLength: 0)
+
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(isSelected ? GrowColors.primary : GrowColors.text.opacity(0.24))
+            }
+            .padding(.horizontal, 13)
+            .padding(.vertical, 13)
+            .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
             .background(
-                Capsule()
-                    .fill(selectedTab == tab ? GrowColors.primary.opacity(0.13) : Color.clear)
+                isSelected ? GrowColors.primary.opacity(0.15) : Color.white.opacity(0.64),
+                in: RoundedRectangle(cornerRadius: 19, style: .continuous)
             )
+            .overlay {
+                RoundedRectangle(cornerRadius: 19, style: .continuous)
+                    .stroke(isSelected ? GrowColors.primary.opacity(0.68) : GrowColors.line, lineWidth: isSelected ? 1.4 : 1)
+            }
         }
         .buttonStyle(.plain)
     }
@@ -179,24 +570,34 @@ private extension View {
             switch route {
             case let .addGrowth(domainID):
                 AddGrowthView(path: path, domainID: domainID)
-            case let .extraction(text, category, domainID):
-                SkillExtractionView(path: path, inputText: text, category: category, domainID: domainID)
+            case let .extraction(text, domainID, manualMode, photoData):
+                SkillExtractionView(
+                    path: path,
+                    inputText: text,
+                    domainID: domainID,
+                    manualMode: manualMode,
+                    photoData: photoData
+                )
             case .updated:
                 SkillMapUpdatedView(path: path)
-            case let .detail(skillID):
-                SkillDetailView(skillID: skillID)
-            case .growthOverTime:
-                GrowthOverTimeView()
-            case .editGrowthMap:
-                EditGrowthMapView()
-            case .goals:
-                GoalsView()
-            case .focusAreas:
-                FocusAreasView()
-            case let .meSetting(kind):
-                MeSettingDetailView(kind: kind)
             case let .island(domainID):
                 IslandOverviewView(domainID: domainID, path: path)
+            case .home:
+                HomeIslandDetailView(path: path)
+            case .homeChat:
+                HomeChatView()
+            case let .aiLetters(domainID):
+                AILettersView(domainID: domainID)
+            case .history:
+                RecordHistoryView(path: path)
+            case .reflection:
+                GrowthOverTimeView(path: path)
+            case .me:
+                MeView(path: path)
+            case .profile:
+                ProfileEditorView()
+            case let .meSetting(kind):
+                MeSettingDetailView(kind: kind)
             }
         }
         .tint(GrowColors.primary)
@@ -204,22 +605,34 @@ private extension View {
 }
 
 enum GrowRoute: Hashable {
+    case home
+    case homeChat
+    case aiLetters(domainID: String? = nil)
     case addGrowth(domainID: String? = nil)
-    case extraction(String, GrowthCategory, String? = nil)
+    case extraction(String, String? = nil, Bool = false, [Data] = [])
     case updated
-    case detail(String)
-    case growthOverTime
-    case editGrowthMap
-    case goals
-    case focusAreas
-    case meSetting(String)
     case island(String)
+    case history
+    case reflection
+    case me
+    case profile
+    case meSetting(String)
 }
 
 struct GrowPreviewHost<Content: View>: View {
     @State private var path: [GrowRoute] = []
-    @StateObject private var appState = GrowAppState()
+    @StateObject private var appState: GrowAppState
     let content: (Binding<[GrowRoute]>) -> Content
+
+    init(@ViewBuilder content: @escaping (Binding<[GrowRoute]>) -> Content) {
+        _appState = StateObject(
+            wrappedValue: GrowAppState(
+                previewWorld: .canvas,
+                previewProfile: .canvas
+            )
+        )
+        self.content = content
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -232,10 +645,20 @@ struct GrowPreviewHost<Content: View>: View {
     }
 }
 
-private struct GrowApp_Previews: PreviewProvider {
-    static var previews: some View {
+#Preview("World") {
+    GrowPreviewHost { _ in
         ContentView()
-            .environmentObject(GrowAppState())
-            .previewDisplayName("Grow App")
+    }
+}
+
+#Preview("First use — nickname") {
+    GrowPreviewHost { _ in
+        FirstUsePersonalizationOnboardingView()
+    }
+}
+
+#Preview("Starter Islands") {
+    GrowPreviewHost { _ in
+        StarterIslandsOnboardingView {}
     }
 }

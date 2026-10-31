@@ -1,568 +1,547 @@
+import PhotosUI
 import SwiftUI
+import UIKit
 
 struct MeView: View {
     @EnvironmentObject private var appState: GrowAppState
     @Binding var path: [GrowRoute]
+    @State private var avatarPickerItem: PhotosPickerItem?
 
     var body: some View {
-        ZStack {
-            GrowBackground()
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
-                    profileHeader
-                    growthSection
-                    settingsSection
-                }
-                .padding(.horizontal, GrowMetrics.pagePadding)
-                .padding(.top, 18)
-                .padding(.bottom, 118)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                profileCard
+                settingsSection
             }
+            .padding(.horizontal, GrowMetrics.pagePadding)
+            .padding(.top, 18)
+            .padding(.bottom, 110)
         }
-        .navigationTitle("")
+        .foregroundStyle(GrowColors.text)
+        .background { GrowSeaBackground() }
+        .toolbar(.visible, for: .navigationBar)
+        .navigationTitle(L10n.string("phase1.me.settings"))
         .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: avatarPickerItem) { _, item in
+            loadAvatar(from: item)
+        }
     }
 
-    private var profileHeader: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: "person.crop.circle.fill")
-                    .font(.system(size: 42, weight: .regular))
-                    .foregroundStyle(GrowColors.primary)
-                    .frame(width: 58, height: 58)
-                    .background(Circle().fill(Color.white.opacity(0.82)))
-                    .shadow(color: GrowColors.shadow.opacity(0.22), radius: 12, x: 0, y: 7)
-
-                VStack(alignment: .leading, spacing: 7) {
-                    Text("Hi, Yuzu")
-                        .font(.system(size: 31, weight: .semibold, design: .rounded))
-                        .foregroundStyle(GrowColors.text)
-                    Text("これはあなたの成長マップです。")
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(GrowColors.text.opacity(0.82))
-                    Text("最近は、写真・プロジェクト・健康を中心に積み重ねています。")
-                        .font(.system(size: 14))
-                        .foregroundStyle(GrowColors.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+    private var profileCard: some View {
+        // Capture the value before entering PhotosPicker's Sendable label
+        // closure; the app state itself remains main-actor isolated.
+        let avatarData = appState.profile.avatarData
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 14) {
+                PhotosPicker(selection: $avatarPickerItem, matching: .images) {
+                    ProfileAvatarImage(data: avatarData, size: 62)
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "pencil.circle.fill")
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundStyle(GrowColors.seaBlue)
+                                .background(Color.white, in: Circle())
+                        }
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("プロフィール写真を変更")
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(verbatim: appState.profile.name)
+                        .font(.system(size: 29, weight: .semibold, design: .rounded))
+                }
+
+                Spacer(minLength: 0)
             }
 
-            HStack(spacing: 8) {
-                summaryChip("6つの成長領域")
-                summaryChip("24個のスキル")
-                summaryChip("今月の新記録 5件")
+            if !appState.profile.bio.isEmpty {
+                Text(verbatim: appState.profile.bio)
+                    .font(.system(size: 14))
+                    .foregroundStyle(GrowColors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.leading, 2)
+
+            Button {
+                path.append(.profile)
+            } label: {
+                Label(L10n.string("phase1.me.editProfile"), systemImage: "pencil")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(GrowColors.text)
+                    .frame(maxWidth: .infinity, minHeight: 42)
+                    .background(Color.white.opacity(0.68), in: Capsule())
+            }
+            .buttonStyle(.plain)
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.88),
-                            GrowColors.softBlue.opacity(0.48),
-                            GrowColors.surface.opacity(0.78)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .shadow(color: GrowColors.shadow.opacity(0.14), radius: 18, x: 0, y: 10)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .stroke(Color.white.opacity(0.72), lineWidth: 1)
-        )
-    }
-
-    private func summaryChip(_ title: String) -> some View {
-        Text(title)
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(GrowColors.text.opacity(0.74))
-            .lineLimit(1)
-            .minimumScaleFactor(0.72)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(Capsule().fill(Color.white.opacity(0.68)))
-    }
-
-    private var growthSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("私の成長")
-                .font(.system(size: 22, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.text)
-
-            VStack(spacing: 12) {
-                primaryGrowthRow(
-                    title: "成長マップを編集",
-                    subtitle: "領域、スキル、マップの表示方法を管理します。",
-                    icon: "slider.horizontal.3",
-                    tint: GrowColors.seaBlue
-                ) {
-                    path.append(.editGrowthMap)
-                }
-
-                primaryGrowthRow(
-                    title: "私の目標",
-                    subtitle: "さまざまな目標を成長マップにつなげます。",
-                    icon: "scope",
-                    tint: GrowColors.primary
-                ) {
-                    path.append(.goals)
-                }
-
-                primaryGrowthRow(
-                    title: "重点フォーカス",
-                    subtitle: "最近いちばん伸ばしたい方向を選びます。",
-                    icon: "pin.circle",
-                    tint: Color(red: 0.55, green: 0.70, blue: 0.50)
-                ) {
-                    path.append(.focusAreas)
-                }
-            }
-        }
-    }
-
-    private func primaryGrowthRow(
-        title: String,
-        subtitle: String,
-        icon: String,
-        tint: Color,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 14) {
-                Image(systemName: icon)
-                    .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(tint)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(tint.opacity(0.14)))
-
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(title)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(GrowColors.text)
-                    Text(subtitle)
-                        .font(.system(size: 13))
-                        .foregroundStyle(GrowColors.secondaryText)
-                        .lineLimit(2)
-                }
-
-                Spacer(minLength: 8)
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(GrowColors.secondaryText.opacity(0.72))
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 15)
-            .background(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color.white.opacity(0.84))
-                    .shadow(color: GrowColors.shadow.opacity(0.10), radius: 14, x: 0, y: 8)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .stroke(Color.white.opacity(0.76), lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
+        .background(Color.white.opacity(0.58), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.76)))
     }
 
     private var settingsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Grow設定")
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.text.opacity(0.78))
+            Text(L10n.key("phase1.me.settings"))
+                .font(.system(size: 19, weight: .semibold, design: .rounded))
+                .foregroundStyle(GrowColors.text.opacity(0.82))
 
             VStack(spacing: 0) {
-                settingRow("成長パートナー", "一緒に成長を見守るパートナーを選びます。", "cat") {
-                    path.append(.meSetting("companion"))
+                settingRow("phase1.me.world", "globe.asia.australia") {
+                    path.removeAll()
                 }
-                settingDivider
-                settingRow("言語", "現在の表示：日本語", "globe") {
-                    path.append(.meSetting("language"))
+                divider
+                settingRow("phase1.me.personalization", "paintpalette") {
+                    path.append(.meSetting("personalization"))
                 }
-                settingDivider
-                settingRow("通知", "成長リマインダーを調整します。", "bell") {
+                divider
+                settingRowText("島を管理", "square.grid.2x2") {
+                    path.append(.meSetting("islands"))
+                }
+                divider
+                settingRow("phase1.me.notifications", "bell") {
                     path.append(.meSetting("notifications"))
                 }
-                settingDivider
-                settingRow("データとプライバシー", "成長記録を管理します。", "lock.shield") {
-                    path.append(.meSetting("privacy"))
+                divider
+                settingRow("phase1.me.language", "globe") {
+                    path.append(.meSetting("language"))
                 }
-                settingDivider
-                settingRow("Growについて", "Personal Growth World prototype", "info.circle") {
+                divider
+                settingRow("phase1.me.about", "info.circle") {
                     path.append(.meSetting("about"))
                 }
             }
             .padding(.vertical, 4)
-            .background(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(Color.white.opacity(0.56))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(GrowColors.line.opacity(0.7), lineWidth: 1)
-            )
+            .background(Color.white.opacity(0.48), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(GrowColors.line))
         }
     }
 
-    private func settingRow(_ title: String, _ subtitle: String, _ icon: String, action: @escaping () -> Void) -> some View {
+    private func settingRow(_ key: String, _ icon: String, action: @escaping () -> Void) -> some View {
+        settingRowText(L10n.string(key), icon, action: action)
+    }
+
+    private func settingRowText(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
                 Image(systemName: icon)
                     .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(GrowColors.text.opacity(0.62))
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(GrowColors.softBlue.opacity(0.34)))
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(GrowColors.text.opacity(0.86))
-                    Text(subtitle)
-                        .font(.system(size: 12))
-                        .foregroundStyle(GrowColors.secondaryText.opacity(0.82))
-                        .lineLimit(1)
-                }
-
+                    .foregroundStyle(GrowColors.text.opacity(0.66))
+                    .frame(width: 32, height: 32)
+                    .background(GrowColors.softBlue.opacity(0.34), in: Circle())
+                Text(verbatim: title)
+                    .font(.system(size: 15, weight: .semibold))
                 Spacer()
-
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(GrowColors.secondaryText.opacity(0.58))
+                    .foregroundStyle(GrowColors.secondaryText.opacity(0.64))
             }
             .padding(.horizontal, 15)
-            .padding(.vertical, 11)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
-    private var settingDivider: some View {
+    private var divider: some View {
         Rectangle()
-            .fill(GrowColors.line.opacity(0.62))
+            .fill(GrowColors.line.opacity(0.7))
             .frame(height: 1)
-            .padding(.leading, 57)
+            .padding(.leading, 59)
     }
-}
 
-struct GoalsView: View {
-    var body: some View {
-        ProfileMockPage(
-            title: "私の目標",
-            subtitle: "目標は成長マップを見るためのレンズです。他の成長方向を削除したり隠したりはしません。",
-            icon: "scope",
-            items: [
-                ProfileMockItem(title: "卒業制作を完成させる", detail: "接続：デザイン、写真、プロジェクト"),
-                ProfileMockItem(title: "写真スキルを伸ばす", detail: "接続：写真、ライティング、構図"),
-                ProfileMockItem(title: "10kmを走りきる", detail: "接続：健康、ランニング、回復"),
-                ProfileMockItem(title: "英語表現を伸ばす", detail: "接続：英語、表現、発表"),
-                ProfileMockItem(title: "AIプロダクトマネージャー", detail: "接続：Product、AI、UX、Data、Engineering")
-            ]
-        )
-    }
-}
-
-struct FocusAreasView: View {
-    @EnvironmentObject private var appState: GrowAppState
-
-    private let areas: [(title: String, id: String)] = [
-        ("写真", "domain-photography"),
-        ("健康", "domain-health"),
-        ("プロジェクト", "domain-projects"),
-        ("英語", "domain-english"),
-        ("AI", "domain-ai"),
-        ("デザイン", "domain-design"),
-        ("内面", "domain-mind"),
-        ("創作", "domain-design")
-    ]
-
-    var body: some View {
-        ZStack {
-            GrowBackground()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    ProfilePageHeader(
-                        title: "重点フォーカス",
-                        subtitle: "最近いちばん伸ばしたい方向を選びます。ホーム、サマリー、AI整理の優先度だけを調整し、他の領域は隠しません。",
-                        icon: "pin.circle"
-                    )
-
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: 12)], spacing: 12) {
-                        ForEach(areas, id: \.title) { area in
-                            let isSelected = appState.focusDomainIDs.contains(area.id)
-                            Button {
-                                if isSelected {
-                                    appState.focusDomainIDs.remove(area.id)
-                                } else {
-                                    appState.focusDomainIDs.insert(area.id)
-                                }
-                            } label: {
-                                HStack(spacing: 8) {
-                                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                                        .font(.system(size: 15, weight: .semibold))
-                                    Text(area.title)
-                                        .font(.system(size: 15, weight: .semibold))
-                                }
-                                .foregroundStyle(isSelected ? GrowColors.primary : GrowColors.text.opacity(0.72))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                        .fill(isSelected ? GrowColors.primary.opacity(0.13) : Color.white.opacity(0.62))
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                        .stroke(isSelected ? GrowColors.primary.opacity(0.24) : GrowColors.line, lineWidth: 1)
-                                )
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .padding(GrowMetrics.pagePadding)
-                .padding(.bottom, 44)
+    private func loadAvatar(from item: PhotosPickerItem?) {
+        guard let item else { return }
+        Task {
+            guard let data = try? await item.loadTransferable(type: Data.self) else { return }
+            await MainActor.run {
+                appState.updateAvatar(data: data)
+                avatarPickerItem = nil
             }
         }
-        .navigationTitle("")
+    }
+}
+
+struct ProfileAvatarImage: View {
+    let data: Data?
+    var size: CGFloat
+
+    var body: some View {
+        Group {
+            if let data, let image = UIImage(data: data) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Image(systemName: "person.fill")
+                    .font(.system(size: size * 0.42, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(GrowColors.seaBlue)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .overlay(Circle().stroke(Color.white.opacity(0.86), lineWidth: 2))
+        .shadow(color: GrowColors.seaBlue.opacity(0.14), radius: 7, y: 3)
+    }
+}
+
+struct ProfileEditorView: View {
+    @EnvironmentObject private var appState: GrowAppState
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var bio = ""
+    @State private var age = ""
+    @State private var gender = ""
+    @State private var interests = ""
+    @State private var occupation = ""
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(L10n.key("phase1.profile.title"))
+                    .font(.system(size: 28, weight: .semibold, design: .rounded))
+                Text(L10n.key("phase1.profile.subtitle"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                labeledField("phase1.profile.name", text: $name)
+                labeledField("phase1.profile.bio", text: $bio)
+                labeledField(title: "年齢", placeholder: "例：28", text: $age, keyboardType: .numberPad)
+                labeledField(title: "性別", placeholder: "答えたくない場合は空欄のままで大丈夫です", text: $gender)
+                labeledField(title: "興味・関心", placeholder: "例：写真、ランニング、読書", text: $interests)
+                labeledField(title: "いまの仕事", placeholder: "例：デザイナー", text: $occupation)
+                GrowButton(titleKey: "phase1.save", icon: "checkmark") {
+                    appState.updateProfile(
+                        name: name,
+                        bio: bio,
+                        age: age,
+                        gender: gender,
+                        interests: interests,
+                        occupation: occupation
+                    )
+                    dismiss()
+                }
+            }
+            .padding(22)
+        }
+        .foregroundStyle(GrowColors.text)
+        .background { GrowSeaBackground() }
+        .toolbar(.visible, for: .navigationBar)
+        .navigationTitle(L10n.string("phase1.profile.title"))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            name = appState.profile.name
+            bio = appState.profile.bio
+            age = appState.profile.age.map { String($0) } ?? ""
+            gender = appState.profile.gender ?? ""
+            interests = appState.profile.interests ?? ""
+            occupation = appState.profile.occupation ?? ""
+        }
+    }
+
+    private func labeledField(_ key: String, text: Binding<String>) -> some View {
+        labeledField(title: L10n.string(key), placeholder: L10n.string(key), text: text)
+    }
+
+    private func labeledField(
+        title: String,
+        placeholder: String,
+        text: Binding<String>,
+        keyboardType: UIKeyboardType = .default
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(verbatim: title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            TextField(placeholder, text: text, axis: .vertical)
+                .lineLimit(1...5)
+                .keyboardType(keyboardType)
+                .padding(14)
+                .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
     }
 }
 
 struct MeSettingDetailView: View {
+    @EnvironmentObject private var appState: GrowAppState
     let kind: String
 
     @ViewBuilder
     var body: some View {
-        if kind == "language" {
+        switch kind {
+        case "personalization":
+            PersonalizationSettingsView()
+        case "notifications":
+            NotificationSettingsView()
+        case "language":
             LanguageSettingsView()
-        } else {
-            let content = settingContent
-            ProfileMockPage(
-                title: content.title,
-                subtitle: content.subtitle,
-                icon: content.icon,
-                items: content.items
-            )
+        case "islands":
+            IslandManagementSettingsView()
+        default:
+            AboutGrowView()
         }
     }
+}
 
-    private var settingContent: (title: String, subtitle: String, icon: String, items: [ProfileMockItem]) {
-        switch kind {
-        case "companion":
-            return (
-                "成長パートナー",
-                "一緒に成長を見守るパートナーを選びます。",
-                "cat",
-                [
-                    ProfileMockItem(title: "現在のパートナー", detail: "やさしくリマインドするタイプ"),
-                    ProfileMockItem(title: "Coming soon", detail: "今後、別の寄り添い方も選べます")
-                ]
-            )
-        case "language":
-            return (
-                "言語",
-                "三言語構成を保持：中国語、日本語、英語。",
-                "globe",
-                [
-                    ProfileMockItem(title: "現在の表示", detail: "日本語"),
-                    ProfileMockItem(title: "中国語", detail: "準備中"),
-                    ProfileMockItem(title: "英語", detail: "準備中")
-                ]
-            )
-        case "notifications":
-            return (
-                "通知",
-                "軽い成長リマインダーを設定します。",
-                "bell",
-                [
-                    ProfileMockItem(title: "毎日の軽いリマインダー", detail: "Coming soon"),
-                    ProfileMockItem(title: "毎月の成長振り返り", detail: "Coming soon")
-                ]
-            )
-        case "privacy":
-            return (
-                "データとプライバシー",
-                "成長記録とエクスポート方法を管理します。",
-                "lock.shield",
-                [
-                    ProfileMockItem(title: "ローカルのプロトタイプデータ", detail: "現在はモックデータを使用中"),
-                    ProfileMockItem(title: "成長記録を書き出す", detail: "Coming soon")
-                ]
-            )
-        default:
-            return (
-                "Growについて",
-                "個人の成長を記録し、整理し、見えるようにする成長マップのプロトタイプです。",
-                "info.circle",
-                [
-                    ProfileMockItem(title: "Grow", detail: "Personal Growth World"),
-                    ProfileMockItem(title: "現在の段階", detail: "iOSプロトタイプ")
-                ]
-            )
+private struct IslandManagementSettingsView: View {
+    @EnvironmentObject private var appState: GrowAppState
+    @State private var editingDomain: GrowthDomain?
+    @State private var deletingDomain: GrowthDomain?
+    @State private var errorMessage: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("島を管理")
+                    .font(.system(size: 27, weight: .semibold, design: .rounded))
+                Text("名前や風景を整えたり、不要になった島をここで管理できます。")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(GrowColors.secondaryText)
+
+                VStack(spacing: 10) {
+                    ForEach(appState.world.orderedDomains) { domain in
+                        HStack(spacing: 12) {
+                            Image(systemName: domain.islandStyle.icon)
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(GrowColors.primary)
+                                .frame(width: 40, height: 40)
+                                .background(Color.white.opacity(0.66), in: Circle())
+
+                            Text(verbatim: domain.name)
+                                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                            Spacer(minLength: 0)
+
+                            Button {
+                                editingDomain = domain
+                            } label: {
+                                Image(systemName: "pencil")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .frame(width: 36, height: 36)
+                                    .background(Color.white.opacity(0.62), in: Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("\(domain.name)を編集")
+
+                            Button(role: .destructive) {
+                                deletingDomain = domain
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .frame(width: 36, height: 36)
+                                    .background(Color.white.opacity(0.62), in: Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("\(domain.name)を削除")
+                        }
+                        .padding(13)
+                        .background(Color.white.opacity(0.48), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    }
+                }
+            }
+            .padding(22)
+            .padding(.bottom, 80)
+        }
+        .foregroundStyle(GrowColors.text)
+        .background { GrowSeaBackground() }
+        .navigationTitle("島を管理")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $editingDomain) { domain in
+            IslandEditor(domain: domain)
+        }
+        .confirmationDialog(
+            L10n.string("phase1.island.deleteQuestion"),
+            isPresented: Binding(
+                get: { deletingDomain != nil },
+                set: { if !$0 { deletingDomain = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(L10n.string("phase1.island.delete"), role: .destructive) {
+                guard let domain = deletingDomain else { return }
+                do {
+                    try appState.deleteDomain(id: domain.id)
+                } catch {
+                    errorMessage = growthErrorMessage(error)
+                }
+                deletingDomain = nil
+            }
+        } message: {
+            Text(L10n.key("phase1.island.deleteWarning"))
+        }
+        .alert(L10n.string("phase1.error.title"), isPresented: Binding(
+            get: { errorMessage != nil },
+            set: { if !$0 { errorMessage = nil } }
+        )) {
+            Button(L10n.string("phase1.done"), role: .cancel) {}
+        } message: {
+            Text(errorMessage ?? "")
+        }
+    }
+}
+
+private struct PersonalizationSettingsView: View {
+    @EnvironmentObject private var appState: GrowAppState
+    @State private var style: IslandStyle = .generic
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(L10n.key("phase1.personalization.title"))
+                    .font(.system(size: 28, weight: .semibold, design: .rounded))
+                Text(L10n.key("phase1.personalization.subtitle"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Picker(L10n.string("phase1.personalization.defaultStyle"), selection: $style) {
+                    ForEach(IslandStyle.allCases) { candidate in
+                        Text(L10n.key(candidate.titleKey)).tag(candidate)
+                    }
+                }
+                .pickerStyle(.inline)
+                .padding(14)
+                .background(Color.white.opacity(0.64), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            .padding(22)
+        }
+        .foregroundStyle(GrowColors.text)
+        .background { GrowSeaBackground() }
+        .navigationTitle(L10n.string("phase1.personalization.title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { style = appState.profile.defaultIslandStyle }
+        .onChange(of: style) { _, value in appState.updatePersonalization(defaultIslandStyle: value) }
+    }
+}
+
+private struct NotificationSettingsView: View {
+    @EnvironmentObject private var appState: GrowAppState
+    @State private var todayOneGoal = ""
+
+    var body: some View {
+        Form {
+            Toggle(L10n.string("phase1.notifications.daily"), isOn: Binding(
+                get: { appState.profile.dailyPromptEnabled },
+                set: { appState.setDailyPromptEnabled($0) }
+            ))
+
+            Section("今日のひとつ") {
+                TextField("例：web designを1時間勉強", text: $todayOneGoal)
+                    .textInputAutocapitalization(.never)
+                    .onSubmit { appState.setTodayOneGoal(todayOneGoal) }
+                Text("設定すると、毎朝8:00ごろの通知と最初の声かけに表示されます。")
+                    .font(.footnote)
+                    .foregroundStyle(GrowColors.secondaryText)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background { GrowSeaBackground() }
+        .foregroundStyle(GrowColors.text)
+        .navigationTitle(L10n.string("phase1.me.notifications"))
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { todayOneGoal = appState.profile.todayOneGoal ?? "" }
+        .onChange(of: todayOneGoal) { _, value in
+            appState.setTodayOneGoal(value)
         }
     }
 }
 
 private struct LanguageSettingsView: View {
+    @EnvironmentObject private var appState: GrowAppState
+
     var body: some View {
-        ZStack {
-            GrowBackground()
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    ProfilePageHeader(
-                        title: "言語",
-                        subtitle: "デモの現在の表示言語を選びます。日本語、英語、中国語はすべて保持されます。",
-                        icon: "globe"
-                    )
-
-                    VStack(spacing: 12) {
-                        ForEach(GrowLanguage.allCases) { language in
-                            languageRow(language)
-                        }
-                    }
-                }
-                .padding(GrowMetrics.pagePadding)
-                .padding(.bottom, 44)
-            }
-        }
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func languageRow(_ language: GrowLanguage) -> some View {
-        let isSelected = language == .japanese
-
-        return HStack(spacing: 14) {
-            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(isSelected ? GrowColors.primary : GrowColors.secondaryText.opacity(0.58))
-                .frame(width: 34, height: 34)
-                .background(Circle().fill((isSelected ? GrowColors.primary : GrowColors.softBlue).opacity(0.12)))
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(language.displayName)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(GrowColors.text)
-                Text(isSelected ? "現在の表示" : "準備中")
-                    .font(.system(size: 13, weight: .medium))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("AIの出力言語")
+                    .font(.system(size: 28, weight: .semibold, design: .rounded))
+                Text("「入力に合わせる」を選ぶと、記録や会話の言語を見て、AIも同じ言語で整理・返信します。短すぎる入力など、言語を判断しにくいときは日本語を使います。")
+                    .font(.system(size: 14, weight: .medium, design: .rounded))
                     .foregroundStyle(GrowColors.secondaryText)
-            }
+                    .fixedSize(horizontal: false, vertical: true)
 
-            Spacer()
-        }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(isSelected ? Color.white.opacity(0.86) : Color.white.opacity(0.64))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(isSelected ? GrowColors.primary.opacity(0.24) : GrowColors.line, lineWidth: 1)
-        )
-        .shadow(color: GrowColors.shadow.opacity(isSelected ? 0.12 : 0.06), radius: 14, x: 0, y: 8)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
-private struct ProfileMockPage: View {
-    let title: String
-    let subtitle: String
-    let icon: String
-    let items: [ProfileMockItem]
-
-    var body: some View {
-        ZStack {
-            GrowBackground()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    ProfilePageHeader(title: title, subtitle: subtitle, icon: icon)
-
-                    VStack(spacing: 12) {
-                        ForEach(items) { item in
-                            HStack(spacing: 14) {
-                                Image(systemName: "leaf")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(GrowColors.primary)
-                                    .frame(width: 34, height: 34)
-                                    .background(Circle().fill(GrowColors.primary.opacity(0.12)))
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(item.title)
-                                        .font(.system(size: 16, weight: .semibold))
+                VStack(spacing: 9) {
+                    ForEach(AIOutputLanguage.allCases) { language in
+                        Button {
+                            appState.setAIOutputLanguage(language)
+                        } label: {
+                            HStack(spacing: 13) {
+                                Image(systemName: appState.profile.aiOutputLanguage == language ? "checkmark.circle.fill" : "circle")
+                                    .font(.system(size: 20, weight: .semibold))
+                                    .foregroundStyle(appState.profile.aiOutputLanguage == language ? GrowColors.seaBlue : GrowColors.secondaryText.opacity(0.56))
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(verbatim: language.title)
+                                        .font(.system(size: 16, weight: .bold, design: .rounded))
                                         .foregroundStyle(GrowColors.text)
-                                    Text(item.detail)
-                                        .font(.system(size: 13))
+                                    Text(verbatim: language.detail)
+                                        .font(.system(size: 12, weight: .medium, design: .rounded))
                                         .foregroundStyle(GrowColors.secondaryText)
                                 }
-                                Spacer()
+                                Spacer(minLength: 0)
                             }
-                            .padding(15)
+                            .padding(16)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .background(
-                                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                    .fill(Color.white.opacity(0.76))
+                                appState.profile.aiOutputLanguage == language
+                                    ? GrowColors.softBlue.opacity(0.52)
+                                    : Color.white.opacity(0.52),
+                                in: RoundedRectangle(cornerRadius: 19, style: .continuous)
                             )
                             .overlay(
-                                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                    .stroke(GrowColors.line, lineWidth: 1)
+                                RoundedRectangle(cornerRadius: 19, style: .continuous)
+                                    .stroke(
+                                        appState.profile.aiOutputLanguage == language
+                                            ? GrowColors.seaBlue.opacity(0.38)
+                                            : GrowColors.line
+                                    )
                             )
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(appState.profile.aiOutputLanguage == language ? .isSelected : [])
                     }
                 }
-                .padding(GrowMetrics.pagePadding)
-                .padding(.bottom, 44)
             }
+            .padding(22)
+            .padding(.bottom, 70)
         }
-        .navigationTitle("")
+        .background { GrowSeaBackground() }
+        .foregroundStyle(GrowColors.text)
+        .navigationTitle("AIの出力言語")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-private struct ProfilePageHeader: View {
-    let title: String
-    let subtitle: String
-    let icon: String
-
+private struct AboutGrowView: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 22, weight: .semibold))
+        VStack(alignment: .leading, spacing: 14) {
+            Image(systemName: "leaf")
+                .font(.system(size: 26))
                 .foregroundStyle(GrowColors.primary)
-                .frame(width: 48, height: 48)
-                .background(Circle().fill(GrowColors.primary.opacity(0.13)))
-
-            Text(title)
-                .font(.system(size: 30, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.text)
-            Text(subtitle)
-                .font(.system(size: 15))
-                .foregroundStyle(GrowColors.secondaryText)
+            Text(L10n.key("phase1.about.title"))
+                .font(.title2.weight(.semibold))
+            Text(L10n.key("phase1.about.body"))
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            Spacer()
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(Color.white.opacity(0.78))
-                .shadow(color: GrowColors.shadow.opacity(0.10), radius: 14, x: 0, y: 8)
-        )
+        .padding(22)
+        .foregroundStyle(GrowColors.text)
+        .background { GrowSeaBackground() }
+        .navigationTitle(L10n.string("phase1.me.about"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-private struct ProfileMockItem: Identifiable {
-    let id = UUID()
-    let title: String
-    let detail: String
+#Preview("Settings") {
+    GrowPreviewHost { path in
+        MeView(path: path)
+    }
 }
 
-private struct MeView_Previews: PreviewProvider {
-    static var previews: some View {
-        GrowPreviewHost { path in
-            MeView(path: path)
-        }
-        .previewDisplayName("Me")
+#Preview("Edit profile") {
+    GrowPreviewHost { _ in
+        ProfileEditorView()
+    }
+}
+
+#Preview("AI output language") {
+    GrowPreviewHost { _ in
+        MeSettingDetailView(kind: "language")
     }
 }

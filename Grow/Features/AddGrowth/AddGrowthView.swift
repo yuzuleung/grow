@@ -2,277 +2,220 @@ import AVFoundation
 import PhotosUI
 import Speech
 import SwiftUI
+import UIKit
 
 struct AddGrowthView: View {
     @EnvironmentObject private var appState: GrowAppState
     @Binding var path: [GrowRoute]
     var domainID: String?
-
     @StateObject private var speechController = AddGrowthSpeechController()
-    @State private var note = ""
     @State private var selectedDirectionID: String?
-    @State private var selectedPhoto: PhotosPickerItem?
-    @State private var hasSelectedPhoto = false
-    @FocusState private var isTextInputFocused: Bool
+    @State private var textBeforeRecording = ""
+    @State private var selectedPhotos: [PhotosPickerItem] = []
+    @State private var selectedPhotoData: [Data] = []
+    @FocusState private var inputFocused: Bool
 
     var body: some View {
-        GeometryReader { proxy in
-            let horizontalPadding = min(GrowMetrics.pagePadding, max(18, proxy.size.width * 0.06))
-            let contentWidth = max(0, proxy.size.width - horizontalPadding * 2)
-            let voiceButtonSize = min(126, max(104, proxy.size.width * 0.30))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Text(L10n.key("phase1.add.title"))
+                    .font(.system(size: 28, weight: .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(L10n.key("phase1.add.subtitle"))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                recordDirectionPicker
+                voiceRecorder
 
-            ZStack {
-                addSeaBackground
+                TextField(L10n.string("phase1.add.placeholder"), text: $appState.recordText, axis: .vertical)
+                    .lineLimit(3...6)
+                    .padding(16)
+                    .background(.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
+                    .focused($inputFocused)
 
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 20) {
-                        header
-                            .frame(width: contentWidth, alignment: .leading)
+                photoPickerRow
 
-                        AddDirectionChipRow(
-                            directions: appState.recommendedRecordDirections,
-                            selectedID: $selectedDirectionID
-                        )
-                        .frame(width: contentWidth, alignment: .leading)
-
-                        voiceRecordArea(buttonSize: voiceButtonSize)
-                            .frame(width: contentWidth)
-                            .padding(.top, 28)
-                            .padding(.bottom, 18)
-
-                        lowerInputArea
-                            .frame(width: contentWidth)
-
-                        aiOrganizeButton
-                            .frame(width: contentWidth)
+                GrowButton(
+                    titleKey: "phase1.organize",
+                    icon: "sparkles"
+                ) {
+                    inputFocused = false
+                    let text = appState.recordText.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let input = text.isEmpty && !selectedPhotoData.isEmpty ? L10n.string("phase1.photo.note") : text
+                    path.append(.extraction(input, domainID ?? selectedDirectionID, false, selectedPhotoData))
+                }
+                .disabled(
+                    (appState.recordText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && selectedPhotoData.isEmpty) ||
+                    speechController.isRecording || speechController.isTranscribing || speechController.isPreparing
+                )
+            }
+            .padding(22)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .foregroundStyle(GrowColors.text)
+        .background { GrowSeaBackground() }
+        .navigationBarBackButtonHidden(false)
+        .toolbar(path.isEmpty ? .hidden : .visible, for: .navigationBar)
+        .onAppear { if let domainID { selectedDirectionID = domainID } }
+        .onChange(of: selectedPhotos) { _, items in
+            Task {
+                var loaded: [Data] = []
+                for item in items {
+                    if let data = try? await item.loadTransferable(type: Data.self) {
+                        loaded.append(data)
                     }
-                    .frame(width: contentWidth, alignment: .leading)
-                    .padding(.horizontal, horizontalPadding)
-                    .padding(.top, max(84, proxy.safeAreaInsets.top + 28))
-                    .padding(.bottom, max(116, proxy.safeAreaInsets.bottom + 104))
                 }
-                .frame(width: proxy.size.width, height: proxy.size.height)
-                .scrollDismissesKeyboard(.interactively)
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-            .clipped()
-        }
-        .ignoresSafeArea(.all)
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .navigationBar)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("完了") {
-                    isTextInputFocused = false
-                }
+                selectedPhotoData = loaded
             }
         }
-        .ignoresSafeArea(.keyboard, edges: .bottom)
-        .onTapGesture {
-            isTextInputFocused = false
+        .onChange(of: speechController.transcript) { _, value in
+            guard !value.isEmpty else { return }
+            appState.recordText = [textBeforeRecording, value].filter { !$0.isEmpty }.joined(separator: "\n")
         }
-        .onChange(of: speechController.transcript) { _, newValue in
-            note = newValue
-        }
-        .onDisappear {
-            speechController.cancelRecording()
-        }
+        .onDisappear { speechController.cancelRecording() }
     }
 
-    private var addSeaBackground: some View {
-        GrowSeaBackground()
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("今日はどうだった？")
-                .font(.system(size: 31, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.text)
-                .lineLimit(2)
-                .minimumScaleFactor(0.82)
-
-            Text("今日あったこと、できたこと、気づいたことを自由に話してください。")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(GrowColors.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.top, 34)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func voiceRecordArea(buttonSize: CGFloat) -> some View {
-        VStack(spacing: 13) {
+    @ViewBuilder
+    private var voiceRecorder: some View {
+        VStack(spacing: 14) {
             Button {
+                inputFocused = false
+                if !speechController.isRecording { textBeforeRecording = appState.recordText }
                 speechController.toggleRecording()
             } label: {
-                ZStack {
-                    Circle()
-                        .fill(Color.white.opacity(0.86))
-                        .frame(width: buttonSize, height: buttonSize)
-                        .shadow(color: GrowColors.primary.opacity(speechController.isRecording ? 0.22 : 0.12), radius: speechController.isRecording ? 24 : 16, x: 0, y: 10)
+                Image(systemName: speechController.isRecording ? "stop.fill" : "mic.fill")
+                    .font(.system(size: 36))
+                    .frame(width: 116, height: 116)
+                    .background(.white.opacity(0.86), in: Circle())
+                    .overlay(Circle().stroke(speechController.isRecording ? Color.red : GrowColors.lineBlue, lineWidth: speechController.isRecording ? 4 : 1))
+            }
+            .disabled(speechController.isPreparing || speechController.isTranscribing)
+            .accessibilityLabel(L10n.string(speechController.isRecording ? "phase1.voice.stop" : "phase1.voice.start"))
+            Text(L10n.key(speechController.isRecording ? "phase1.voice.recording" : "phase1.voice.start"))
+                .font(.title3.weight(.semibold))
+            if let status = speechController.statusMessage {
+                Text(status).font(.caption).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 16)
+    }
 
-                    Circle()
-                        .stroke(speechController.isRecording ? GrowColors.primary : GrowColors.lineBlue, lineWidth: speechController.isRecording ? 4 : 1.5)
-                        .frame(width: buttonSize, height: buttonSize)
-
-                    Image(systemName: speechController.isRecording ? "stop.fill" : "mic.fill")
-                        .font(.system(size: buttonSize * 0.30, weight: .semibold))
-                        .foregroundStyle(speechController.isRecording ? GrowColors.primary : GrowColors.text.opacity(0.78))
+    @ViewBuilder
+    private var recordDirectionPicker: some View {
+        if let domainID, let domain = appState.world.domain(id: domainID) {
+            Label(domain.name, systemImage: domain.islandStyle.icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(GrowColors.text.opacity(0.82))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(GrowColors.primary.opacity(0.20), in: Capsule())
+                .accessibilityLabel(domain.name)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(appState.recommendedRecordDirections) { direction in
+                        Button {
+                            selectedDirectionID = selectedDirectionID == direction.id ? nil : direction.id
+                        } label: {
+                            Label(direction.title, systemImage: direction.icon)
+                                .padding(.horizontal, 14).padding(.vertical, 10)
+                                .background(selectedDirectionID == direction.id ? GrowColors.primary.opacity(0.2) : .white.opacity(0.8), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
+            }
+        }
+    }
+
+    private var photoPickerRow: some View {
+        HStack(alignment: .top, spacing: 10) {
+            PhotosPicker(selection: $selectedPhotos, maxSelectionCount: 8, matching: .images) {
+                Label(L10n.string("phase1.photo.add"), systemImage: "photo")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(GrowColors.text.opacity(0.78))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(Color.white.opacity(0.78), in: Capsule())
             }
             .buttonStyle(.plain)
 
-            Text(speechController.isRecording ? "録音中…" : "話して記録")
-                .font(.system(size: 20, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.text)
+            if !selectedPhotoData.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(Array(selectedPhotoData.enumerated()), id: \.offset) { index, data in
+                            if let image = UIImage(data: data) {
+                                photoThumbnail(image, index: index)
+                            }
+                        }
 
-            if let message = speechController.statusMessage {
-                Text(message)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(GrowColors.secondaryText)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var lowerInputArea: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ZStack(alignment: .leading) {
-                if note.isEmpty {
-                    Text("文字でも少し残せます")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(GrowColors.secondaryText.opacity(0.62))
-                        .padding(.leading, 14)
-                }
-                TextField("", text: $note, axis: .vertical)
-                    .lineLimit(2...4)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(GrowColors.text)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 13)
-                    .focused($isTextInputFocused)
-                    .submitLabel(.done)
-                    .onSubmit {
-                        isTextInputFocused = false
+                        PhotosPicker(selection: $selectedPhotos, maxSelectionCount: 8, matching: .images) {
+                            Image(systemName: "plus.circle.fill")
+                                .font(.system(size: 24, weight: .semibold))
+                                .foregroundStyle(GrowColors.seaBlue)
+                                .frame(width: 52, height: 52)
+                        }
+                        .accessibilityLabel(L10n.string("phase1.photo.addMore"))
                     }
-            }
-            .background(
-                RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    .fill(Color.white.opacity(0.78))
-                    .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(GrowColors.line))
-            )
-
-            HStack(spacing: 10) {
-                PhotosPicker(selection: $selectedPhoto, matching: .images) {
-                    Label(hasSelectedPhoto ? "画像を選択済み" : "画像を追加", systemImage: "photo")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(GrowColors.text.opacity(0.72))
-                        .padding(.horizontal, 13)
-                        .padding(.vertical, 10)
-                        .background(Capsule().fill(Color.white.opacity(0.72)))
-                }
-                .onChange(of: selectedPhoto) { _, newValue in
-                    hasSelectedPhoto = newValue != nil
-                }
-
-                Spacer()
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Color.white.opacity(0.52))
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color.white.opacity(0.58), lineWidth: 1))
-        )
-    }
-
-    private var aiOrganizeButton: some View {
-        Button {
-            isTextInputFocused = false
-            submitForAI()
-        } label: {
-            Text("AIに整理してもらう")
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.text.opacity(0.78))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(Capsule().fill(GrowColors.softBlue.opacity(0.72)))
-        }
-        .buttonStyle(.plain)
-        .disabled(speechController.isRecording || speechController.isTranscribing)
-        .opacity(speechController.isRecording || speechController.isTranscribing ? 0.56 : 1)
-    }
-
-    private func submitForAI() {
-        guard !speechController.isRecording && !speechController.isTranscribing else { return }
-        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        let direction = appState.recommendedRecordDirections.first(where: { $0.id == selectedDirectionID })?.title
-        var parts: [String] = []
-
-        if let direction {
-            parts.append("方向: \(direction)")
-        }
-        if !trimmed.isEmpty {
-            parts.append(trimmed)
-        } else if hasSelectedPhoto {
-            parts.append("画像を含む記録")
-        } else {
-            parts.append(L10n.string("add.mock.defaultGrowth"))
-        }
-
-        path.append(.extraction(parts.joined(separator: "\n"), .other, domainID))
-    }
-}
-
-private struct AddDirectionChipRow: View {
-    let directions: [RecordDirectionSuggestion]
-    @Binding var selectedID: String?
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(directions) { direction in
-                    Button {
-                        selectedID = selectedID == direction.id ? nil : direction.id
-                    } label: {
-                        Label(direction.title, systemImage: direction.icon)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(selectedID == direction.id ? GrowColors.text : GrowColors.secondaryText)
-                            .lineLimit(1)
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 9)
-                            .background(
-                                Capsule()
-                                    .fill(selectedID == direction.id ? GrowColors.primary.opacity(0.18) : Color.white.opacity(0.66))
-                            )
-                    }
-                    .buttonStyle(.plain)
                 }
             }
+
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
+
+    private func photoThumbnail(_ image: UIImage, index: Int) -> some View {
+        ZStack(alignment: .topTrailing) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 52, height: 52)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.white.opacity(0.9)))
+                .accessibilityLabel(L10n.string("phase1.photo.selected"))
+
+            Button {
+                removePhoto(at: index)
+            } label: {
+                Image(systemName: "minus.circle.fill")
+                    .font(.system(size: 18))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, Color.black.opacity(0.42))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.string("phase1.photo.remove"))
+            .offset(x: 5, y: -5)
+        }
+    }
+
+    private func removePhoto(at index: Int) {
+        guard selectedPhotoData.indices.contains(index) else { return }
+        selectedPhotoData.remove(at: index)
+        if selectedPhotos.indices.contains(index) {
+            selectedPhotos.remove(at: index)
+        }
+    }
+
 }
 
 @MainActor
-private final class AddGrowthSpeechController: NSObject, ObservableObject {
+final class AddGrowthSpeechController: NSObject, ObservableObject {
     @Published var isRecording = false
+    @Published var isPreparing = false
     @Published var isTranscribing = false
     @Published var transcript = ""
     @Published var statusMessage: String?
 
-    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "ja-JP"))
+    private let recognizer = SFSpeechRecognizer(locale: GrowLocale.presentation)
     private var audioRecorder: AVAudioRecorder?
     private var recordingURL: URL?
     private var recognitionTask: SFSpeechRecognitionTask?
     private var activeSessionID = UUID()
 
     func toggleRecording() {
+        guard !isPreparing && !isTranscribing else { return }
         if isRecording {
             stopRecording()
         } else {
@@ -286,12 +229,13 @@ private final class AddGrowthSpeechController: NSObject, ObservableObject {
         guard isRecording else { return }
         audioRecorder?.stop()
         audioRecorder = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         isRecording = false
         isTranscribing = true
-        statusMessage = "文字起こし中…"
+        statusMessage = L10n.string("phase1.voice.transcribing")
 
         guard let recordingURL else {
-            finishTranscription(message: "音声を保存できませんでした。文字で少し残せます。")
+            finishTranscription(message: L10n.string("phase1.voice.saveError"))
             return
         }
 
@@ -300,10 +244,12 @@ private final class AddGrowthSpeechController: NSObject, ObservableObject {
 
     func cancelRecording() {
         activeSessionID = UUID()
+        isPreparing = false
         audioRecorder?.stop()
         audioRecorder = nil
         recognitionTask?.cancel()
         cleanupRecognition()
+        releaseAudio()
     }
 
     private func cleanupRecognition() {
@@ -313,10 +259,14 @@ private final class AddGrowthSpeechController: NSObject, ObservableObject {
     }
 
     private func startRecording() async {
-        guard !isRecording && !isTranscribing else { return }
-        guard await requestPermissions() else { return }
+        guard !isRecording && !isTranscribing && !isPreparing else { return }
+        isPreparing = true
+        activeSessionID = UUID()
+        let sessionID = activeSessionID
+        defer { isPreparing = false }
+        guard await requestPermissions(), activeSessionID == sessionID, !Task.isCancelled else { return }
         guard recognizer?.isAvailable == true else {
-            statusMessage = "音声認識を利用できません。少し時間をおいて試してください。"
+            statusMessage = L10n.string("phase1.voice.unavailable")
             return
         }
 
@@ -325,11 +275,11 @@ private final class AddGrowthSpeechController: NSObject, ObservableObject {
             cancelPreviousRecognition()
             transcript = ""
             isTranscribing = false
-            statusMessage = "録音を準備しています…"
+            statusMessage = L10n.string("phase1.voice.preparing")
 
             let audioSession = AVAudioSession.sharedInstance()
             try audioSession.setCategory(.record, mode: .measurement, options: .duckOthers)
-            try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
+            try audioSession.setActive(true)
 
             let url = FileManager.default.temporaryDirectory
                 .appendingPathComponent("grow-recording-\(UUID().uuidString)")
@@ -343,7 +293,7 @@ private final class AddGrowthSpeechController: NSObject, ObservableObject {
 
             let recorder = try AVAudioRecorder(url: url, settings: settings)
             recorder.isMeteringEnabled = true
-            recorder.prepareToRecord()
+            guard recorder.prepareToRecord() else { throw AddGrowthSpeechError.recordingDidNotStart }
             guard recorder.record() else {
                 throw AddGrowthSpeechError.recordingDidNotStart
             }
@@ -351,10 +301,10 @@ private final class AddGrowthSpeechController: NSObject, ObservableObject {
             audioRecorder = recorder
             recordingURL = url
             isRecording = true
-            statusMessage = "録音中…"
+            statusMessage = L10n.string("phase1.voice.recording")
         } catch {
             debugPrint("Grow voice recording failed:", error.localizedDescription)
-            failRecording("録音を開始できませんでした。マイク設定を確認するか、文字で少し残せます。")
+            failRecording(L10n.string("phase1.voice.startError"))
         }
     }
 
@@ -380,9 +330,9 @@ private final class AddGrowthSpeechController: NSObject, ObservableObject {
                 }
 
                 if result?.isFinal == true {
-                    self.finishTranscription(message: self.transcript.isEmpty ? "音声を文字にできませんでした。文字で少し残せます。" : "文字に起こしました。必要なら編集できます。")
+                    self.finishTranscription(message: self.transcript.isEmpty ? L10n.string("phase1.voice.transcribeError") : L10n.string("phase1.voice.ready"))
                 } else if error != nil {
-                    self.finishTranscription(message: self.transcript.isEmpty ? "音声を文字にできませんでした。文字で少し残せます。" : "文字に起こしました。必要なら編集できます。")
+                    self.finishTranscription(message: self.transcript.isEmpty ? L10n.string("phase1.voice.transcribeError") : L10n.string("phase1.voice.ready"))
                 }
             }
         }
@@ -392,10 +342,10 @@ private final class AddGrowthSpeechController: NSObject, ObservableObject {
 
     private func finishTranscriptionIfNeededAfterDelay(sessionID: UUID) {
         Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            try? await Task.sleep(nanoseconds: 30_000_000_000)
             guard let self, self.activeSessionID == sessionID, self.isTranscribing else { return }
             self.recognitionTask?.cancel()
-            self.finishTranscription(message: self.transcript.isEmpty ? "音声を文字にできませんでした。文字で少し残せます。" : "文字に起こしました。必要なら編集できます。")
+            self.finishTranscription(message: self.transcript.isEmpty ? L10n.string("phase1.voice.transcribeError") : L10n.string("phase1.voice.ready"))
         }
     }
 
@@ -403,6 +353,7 @@ private final class AddGrowthSpeechController: NSObject, ObservableObject {
         recognitionTask = nil
         isRecording = false
         isTranscribing = false
+        releaseAudio()
         statusMessage = message
     }
 
@@ -412,7 +363,14 @@ private final class AddGrowthSpeechController: NSObject, ObservableObject {
         audioRecorder = nil
         recognitionTask?.cancel()
         cleanupRecognition()
+        releaseAudio()
         statusMessage = message
+    }
+
+    private func releaseAudio() {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if let recordingURL { try? FileManager.default.removeItem(at: recordingURL) }
+        recordingURL = nil
     }
 
     private func requestPermissions() async -> Bool {
@@ -423,32 +381,32 @@ private final class AddGrowthSpeechController: NSObject, ObservableObject {
         }
 
         guard speechAllowed else {
-            statusMessage = "音声認識の許可が必要です。"
+            statusMessage = L10n.string("phase1.voice.speechPermission")
             return false
         }
 
         let microphoneAllowed = await withCheckedContinuation { continuation in
-            AVAudioSession.sharedInstance().requestRecordPermission { allowed in
+            AVAudioApplication.requestRecordPermission { allowed in
                 continuation.resume(returning: allowed)
             }
         }
 
         if !microphoneAllowed {
-            statusMessage = "マイクの許可が必要です。"
+            statusMessage = L10n.string("phase1.voice.micPermission")
         }
         return microphoneAllowed
     }
 }
 
-private enum AddGrowthSpeechError: Error {
-    case recordingDidNotStart
+#Preview("Add a memory") {
+    GrowPreviewHost { path in
+        AddGrowthView(
+            path: path,
+            domainID: GrowthWorld.canvas.orderedDomains[0].id
+        )
+    }
 }
 
-private struct AddGrowthView_Previews: PreviewProvider {
-    static var previews: some View {
-        GrowPreviewHost { path in
-            AddGrowthView(path: path, domainID: "domain-photography")
-        }
-        .previewDisplayName("Add Growth")
-    }
+private enum AddGrowthSpeechError: Error {
+    case recordingDidNotStart
 }
