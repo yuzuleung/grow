@@ -6,6 +6,7 @@ struct IslandOverviewView: View {
     @Binding var path: [GrowRoute]
     @State private var showsCalendar = false
     @State private var showsRecordPrompt = false
+    @State private var showsAllSkills = false
 
     private var domain: GrowthDomain? { appState.world.domain(id: domainID) }
     private var evidence: [GrowthEvidence] { appState.world.evidence(for: domainID) }
@@ -16,11 +17,31 @@ struct IslandOverviewView: View {
     }
     @State private var selectedEvidenceID: String?
 
+    private var recentEvidence: [GrowthEvidence] {
+        Array(evidence.sorted { $0.date > $1.date }.prefix(20))
+    }
+
+    private var skillTrails: [IslandSkillTrail] {
+        let grouped = Dictionary(grouping: recentEvidence) { item in
+            appState.world.skill(id: item.skillId)?.id ?? "other"
+        }
+        return grouped.map { id, items in
+            let skill = id == "other" ? nil : appState.world.skill(id: id)
+            return IslandSkillTrail(
+                id: id,
+                name: skill?.name ?? "その他",
+                evidence: items.sorted { $0.date > $1.date },
+                latestDate: items.map(\.date).max() ?? .distantPast
+            )
+        }
+        .sorted { $0.latestDate > $1.latestDate }
+    }
+
     var body: some View {
         ZStack {
             if domain != nil {
                 VStack(spacing: 0) {
-                    IslandExplorationScene(energy: energy)
+                    IslandExplorationScene(domain: domain, evidence: evidence, energy: energy)
                     .padding(.horizontal, GrowMetrics.pagePadding)
                     .padding(.top, 30)
 
@@ -31,10 +52,11 @@ struct IslandOverviewView: View {
                                 .foregroundStyle(GrowColors.secondaryText)
                                 .padding(.top, 28)
                         } else {
-                            FootstepPathView(
-                                evidence: evidence,
+                            SkillTrailList(
+                                trails: skillTrails,
                                 world: appState.world,
-                                selectedEvidenceID: $selectedEvidenceID
+                                selectedEvidenceID: $selectedEvidenceID,
+                                showsAllSkills: $showsAllSkills
                             )
                             // Keep the first footprint comfortably below the
                             // fixed energy area as the path scrolls under it.
@@ -153,11 +175,18 @@ struct IslandOverviewView: View {
 }
 
 private struct IslandExplorationScene: View {
+    let domain: GrowthDomain?
+    let evidence: [GrowthEvidence]
     let energy: IslandEnergyState
 
     var body: some View {
-        GrowthEnergyBar(state: energy)
-            .padding(.horizontal, 6)
+        VStack(spacing: 14) {
+            GrowthEnergyBar(state: energy)
+                .padding(.horizontal, 6)
+            if let domain {
+                IslandBeforeNowComparison(domain: domain, evidence: evidence, current: energy)
+            }
+        }
         .frame(maxWidth: .infinity)
     }
 
@@ -289,7 +318,7 @@ private struct IslandCalendarOverlay: View {
                             ScrollView(showsIndicators: false) {
                                 VStack(alignment: .leading, spacing: 8) {
                                     ForEach(selectedEntries) { item in
-                                        Text("\(world.skill(id: item.skillId)?.name ?? "記録") — \(item.text)")
+                                        Text("\(!item.title.isEmpty ? item.title : (world.skill(id: item.skillId)?.name ?? "記録")) — \(item.text)")
                                             .font(.system(size: 12, weight: .medium, design: .rounded))
                                             .foregroundStyle(GrowColors.text.opacity(0.80))
                                             .lineLimit(2)
@@ -782,6 +811,112 @@ private struct FootstepDetailCard: View {
     }
 }
 
+private struct IslandSkillTrail: Identifiable {
+    let id: String
+    let name: String
+    let evidence: [GrowthEvidence]
+    let latestDate: Date
+}
+
+private struct SkillTrailList: View {
+    let trails: [IslandSkillTrail]
+    let world: GrowthWorld
+    @Binding var selectedEvidenceID: String?
+    @Binding var showsAllSkills: Bool
+
+    private var visibleTrails: [IslandSkillTrail] {
+        showsAllSkills ? trails : Array(trails.prefix(3))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            ForEach(visibleTrails) { trail in
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(GrowColors.seaBlue)
+                        Text(verbatim: trail.name)
+                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                        Spacer(minLength: 0)
+                        Text("足跡 \(trail.evidence.count)")
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .foregroundStyle(GrowColors.secondaryText)
+                    }
+                    FootstepPathView(
+                        evidence: trail.evidence,
+                        world: world,
+                        selectedEvidenceID: $selectedEvidenceID
+                    )
+                }
+            }
+
+            if trails.count > 3 {
+                Button(showsAllSkills ? "活躍中のSkillだけ見る" : "ほかのSkillも見る（\(trails.count - 3)）") {
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                        showsAllSkills.toggle()
+                    }
+                }
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundStyle(GrowColors.seaBlue)
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+}
+
+private struct IslandBeforeNowComparison: View {
+    let domain: GrowthDomain
+    let evidence: [GrowthEvidence]
+    let current: IslandEnergyState
+
+    private var calendar: Calendar { .current }
+    private var beforeDate: Date {
+        let threeMonthsAgo = calendar.date(byAdding: .month, value: -3, to: .now) ?? domain.createdAt
+        return max(domain.createdAt, threeMonthsAgo)
+    }
+    private var beforeEvidence: [GrowthEvidence] {
+        evidence.filter { $0.date < beforeDate }
+    }
+    private var beforeState: IslandEnergyState {
+        IslandEnergyState(lifetimeEnergy: beforeEvidence.reduce(0) { $0 + max(0, $1.energyValue) })
+    }
+    private var beforeLabel: String {
+        domain.createdAt > (calendar.date(byAdding: .month, value: -3, to: .now) ?? .distantPast) ? "はじまり" : "3ヶ月前"
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            milestone(label: beforeLabel, state: beforeState, footprints: beforeEvidence.count, dimmed: true)
+            Image(systemName: "arrow.right")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(GrowColors.seaBlue.opacity(0.72))
+            milestone(label: "今", state: current, footprints: evidence.count, dimmed: false)
+        }
+        .padding(.horizontal, 6)
+    }
+
+    private func milestone(label: String, state: IslandEnergyState, footprints: Int, dimmed: Bool) -> some View {
+        HStack(spacing: 7) {
+            BundlePNGImage(name: state.islandImageName)
+                .scaledToFit()
+                .frame(width: 48, height: 48)
+                .opacity(dimmed ? 0.62 : 1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(label)
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .foregroundStyle(GrowColors.secondaryText)
+                Text("Lv. \(state.level)")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                Text("足跡 \(footprints)")
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .foregroundStyle(GrowColors.secondaryText)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 private struct FootstepPathView: View {
     private static let recentEvidenceLimit = 20
     let evidence: [GrowthEvidence]
@@ -887,9 +1022,9 @@ private struct FootstepPathView: View {
     }
 
     private func shortTitle(for item: GrowthEvidence) -> String {
-        // The skill name is the AI-organized theme. It should be readable in
-        // full here; truncating it turns a meaningful memory back into a log.
-        world.skill(id: item.skillId)?.name ?? item.text
+        // A single Skill can contain several different experiences. Prefer
+        // the AI-organized occurrence title, keeping older worlds compatible.
+        !item.title.isEmpty ? item.title : (world.skill(id: item.skillId)?.name ?? item.text)
     }
 
 }

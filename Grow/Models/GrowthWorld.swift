@@ -123,18 +123,30 @@ enum IslandDecoration: String, CaseIterable, Identifiable {
 }
 
 struct IslandEnergyState: Equatable {
-    static let cycleCapacity = 72
+    /// Cumulative Energy thresholds for the Island visual. Energy is never
+    /// reset: Level 10 is simply the current visual ceiling.
+    static let levelThresholds = [0, 100, 300, 700, 1300, 2100, 3100, 4300, 5700, 7300]
+    /// Kept for callers that need a neutral Energy unit; level progress below
+    /// uses the actual span between two thresholds instead.
+    static let cycleCapacity = 100
 
     let lifetimeEnergy: Int
 
-    var completedCycles: Int { lifetimeEnergy / Self.cycleCapacity }
-    /// Levels are a calm, finite-to-read expression of accumulated Energy.
-    /// The raw lifetime amount remains stored, so no existing growth is lost.
-    var level: Int { completedCycles + 1 }
-    var currentEnergy: Int { lifetimeEnergy % Self.cycleCapacity }
+    var level: Int {
+        let earned = max(0, lifetimeEnergy)
+        return min(10, (Self.levelThresholds.lastIndex(where: { earned >= $0 }) ?? 0) + 1)
+    }
+    var completedCycles: Int { level - 1 }
+    var currentLevelStart: Int { Self.levelThresholds[level - 1] }
+    var nextLevelThreshold: Int? {
+        guard level < 10 else { return nil }
+        return Self.levelThresholds[level]
+    }
+    var currentEnergy: Int { max(0, lifetimeEnergy - currentLevelStart) }
     var progress: Double {
-        guard Self.cycleCapacity > 0 else { return 0 }
-        return Double(currentEnergy) / Double(Self.cycleCapacity)
+        guard let nextLevelThreshold else { return 1 }
+        let span = max(1, nextLevelThreshold - currentLevelStart)
+        return min(1, max(0, Double(currentEnergy) / Double(span)))
     }
     var unlockedDecorations: [IslandDecoration] {
         Array(IslandDecoration.allCases.prefix(min(completedCycles, IslandDecoration.allCases.count)))
@@ -146,17 +158,26 @@ struct IslandEnergyState: Equatable {
 
     func crossedUnlock(byAdding value: Int) -> Bool {
         let previous = max(0, lifetimeEnergy - max(0, value))
-        return previous / Self.cycleCapacity < completedCycles
+        return IslandEnergyState(lifetimeEnergy: previous).level < level
     }
 
     func crossedLevel(byAdding value: Int) -> Bool {
         crossedUnlock(byAdding: value)
+    }
+
+    var islandImageName: String { "island_lv\(min(level, 7))" }
+
+    func progressBeforeAdding(_ value: Int) -> Double {
+        IslandEnergyState(lifetimeEnergy: max(0, lifetimeEnergy - max(0, value))).progress
     }
 }
 
 struct GrowthEvidence: Identifiable, Codable, Equatable {
     let id: String
     let skillId: String
+    /// A compact name for what happened. It is intentionally separate from
+    /// the Skill so a repeated Skill can still hold many distinct memories.
+    var title: String
     var text: String
     let date: Date
     /// Photo attachments are intentionally represented as a count for now. The
@@ -167,9 +188,10 @@ struct GrowthEvidence: Identifiable, Codable, Equatable {
     /// erase or silently rewrite progress a person already earned.
     var energyValue: Int
 
-    init(id: String, skillId: String, text: String, date: Date, photoCount: Int = 0, energyValue: Int = 18) {
+    init(id: String, skillId: String, title: String = "", text: String, date: Date, photoCount: Int = 0, energyValue: Int = 18) {
         self.id = id
         self.skillId = skillId
+        self.title = title
         self.text = text
         self.date = date
         self.photoCount = photoCount
@@ -177,7 +199,7 @@ struct GrowthEvidence: Identifiable, Codable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, skillId, text, date, photoCount, energyValue
+        case id, skillId, title, text, date, photoCount, energyValue
     }
 
     init(from decoder: Decoder) throws {
@@ -185,6 +207,9 @@ struct GrowthEvidence: Identifiable, Codable, Equatable {
         id = try container.decode(String.self, forKey: .id)
         skillId = try container.decode(String.self, forKey: .skillId)
         text = try container.decode(String.self, forKey: .text)
+        // Worlds saved before titles remain completely readable. Their Skill
+        // remains the best compact label available for the older memory.
+        title = try container.decodeIfPresent(String.self, forKey: .title) ?? ""
         date = try container.decode(Date.self, forKey: .date)
         // Existing v1 worlds predate photoCount, so keep them readable.
         photoCount = try container.decodeIfPresent(Int.self, forKey: .photoCount) ?? 0
@@ -204,15 +229,19 @@ struct GrowthDraft: Identifiable {
     var domainId: String?
     var domainName: String
     var islandStyle: IslandStyle
+    /// A short, human-readable label for this particular occurrence.
+    var experienceTitle: String
+    /// The reusable Skill the occurrence belongs to.
     var skillName: String
     var evidenceText: String
     var photoCount: Int
 
-    init(id: String = UUID().uuidString, domainId: String? = nil, domainName: String = "", islandStyle: IslandStyle = .generic, skillName: String = "", evidenceText: String, photoCount: Int = 0) {
+    init(id: String = UUID().uuidString, domainId: String? = nil, domainName: String = "", islandStyle: IslandStyle = .generic, experienceTitle: String = "", skillName: String = "", evidenceText: String, photoCount: Int = 0) {
         self.id = id
         self.domainId = domainId
         self.domainName = domainName
         self.islandStyle = islandStyle
+        self.experienceTitle = experienceTitle
         self.skillName = skillName
         self.evidenceText = evidenceText
         self.photoCount = photoCount
@@ -334,6 +363,7 @@ struct GrowthWorld: Codable, Equatable {
         let saved = GrowthEvidence(
             id: draft.id,
             skillId: skillId,
+            title: draft.experienceTitle.trimmingCharacters(in: .whitespacesAndNewlines),
             text: text,
             date: date,
             photoCount: photoCount,

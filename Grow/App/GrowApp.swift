@@ -38,6 +38,7 @@ struct GrowApp: App {
 
 struct ContentView: View {
     @EnvironmentObject private var appState: GrowAppState
+    @Environment(\.scenePhase) private var scenePhase
     @State private var path: [GrowRoute] = []
     @State private var didFinishStarterOnboarding = false
 
@@ -61,6 +62,11 @@ struct ContentView: View {
             .growNavigationDestinations(path: $path)
         }
         .tint(GrowColors.primary)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active || phase == .background {
+                appState.refreshMorningReminder()
+            }
+        }
         .background { GrowSeaBackground() }
         .alert(L10n.string("phase1.error.title"), isPresented: Binding(
             get: { appState.storageError != nil },

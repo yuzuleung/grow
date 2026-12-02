@@ -191,6 +191,9 @@ struct ReflectionChatView: View {
                 }
             }
             .task { loadCurrentDayIfNeeded() }
+            .onChange(of: appState.morningSuggestion) { _, _ in
+                refreshUnusedWelcome()
+            }
             .onChange(of: speechController.transcript) { _, transcript in
                 let spoken = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard isVoiceCaptureActive, !spoken.isEmpty else { return }
@@ -403,6 +406,8 @@ struct ReflectionChatView: View {
         if isToday, messages.isEmpty {
             messages = [ReflectionChatMessage(role: .mimo, text: welcomeMessage())]
             persist()
+        } else {
+            refreshUnusedWelcome()
         }
     }
 
@@ -413,11 +418,17 @@ struct ReflectionChatView: View {
     }
 
     private func welcomeMessage() -> String {
-        let nickname = (appState.profile.nickname ?? appState.profile.name).trimmingCharacters(in: .whitespacesAndNewlines)
-        if let goal = appState.profile.todayOneGoal?.trimmingCharacters(in: .whitespacesAndNewlines), !goal.isEmpty {
-            return "\(nickname)さん、今日は「\(goal)」をどう過ごせましたか？"
-        }
-        return "\(nickname)さん、今日はどんな一日でしたか？"
+        Calendar.current.component(.hour, from: .now) < 12
+            ? appState.morningSuggestion.morningChat
+            : appState.morningSuggestion.afternoonChat
+    }
+
+    private func refreshUnusedWelcome() {
+        guard isToday, messages.count == 1, messages[0].role == .mimo else { return }
+        let welcome = welcomeMessage()
+        guard messages[0].text != welcome else { return }
+        messages[0].text = welcome
+        persist()
     }
 
     private func toggleVoice() {
@@ -699,10 +710,12 @@ private struct ReflectionSummaryReview: View {
             if savedEnergy.progress >= energyBeforeSave.progress {
                 energyStartProgress = energyBeforeSave.progress
             } else {
-                energyStartProgress = max(0, savedEnergy.progress - Double(GrowthEvidence.defaultEnergy(
-                    photoCount: draft.photoCount,
-                    isNewSkill: true
-                )) / Double(IslandEnergyState.cycleCapacity))
+                energyStartProgress = savedEnergy.progressBeforeAdding(
+                    GrowthEvidence.defaultEnergy(
+                        photoCount: draft.photoCount,
+                        isNewSkill: true
+                    )
+                )
             }
             onSaved(summary, draft, energyStartProgress)
             dismiss()

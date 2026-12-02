@@ -5,6 +5,7 @@ struct SkillExtractionView: View {
     private enum EditableCandidateField: Hashable {
         case island
         case experience
+        case skill
         case detail
     }
 
@@ -15,6 +16,12 @@ struct SkillExtractionView: View {
     var manualMode: Bool = false
     var photoData: [Data]
     @State private var draft: GrowthDraft
+    @State private var candidates: [OrganizedGrowthCandidate] = []
+    @State private var candidateIndex = 0
+    @State private var selectedCandidateIDs: Set<String> = []
+    @State private var followUpQuestion = ""
+    @State private var nonGrowthReflection = ""
+    @State private var nonGrowthNextStep = ""
     @State private var isWorking: Bool
     @State private var editingField: EditableCandidateField?
     @State private var usedFallback: Bool
@@ -82,19 +89,21 @@ struct SkillExtractionView: View {
                         .font(.caption)
                         .foregroundStyle(GrowColors.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
-                    summary
+                    if candidates.isEmpty && !manualMode {
+                        guidance
+                    } else {
+                        summary
+                    }
                     if let errorMessage { Text(errorMessage).foregroundStyle(.red).font(.subheadline) }
                     if draft.domainId == nil && appState.world.domains.count >= GrowthWorld.islandLimit {
                         Text(L10n.key("phase1.error.islandLimit")).font(.subheadline)
                     }
-                    GrowButton(titleKey: "phase1.confirm", icon: "checkmark") {
-                        do {
-                            try appState.confirm(draft)
-                            confirmed = true
-                            path.append(.updated)
-                        } catch { errorMessage = growthErrorMessage(error) }
+                    if !candidates.isEmpty || manualMode {
+                        GrowButton(titleKey: "phase1.confirm", icon: "checkmark") {
+                            saveSelectedCandidates()
+                        }
+                        .disabled(!canConfirm || confirmed)
                     }
-                    .disabled(!canConfirm || confirmed)
                     HStack {
                         Spacer(minLength: 0)
                         Button {
@@ -126,9 +135,17 @@ struct SkillExtractionView: View {
                 outputLanguagePreference: appState.profile.aiOutputLanguage
             )
             guard !Task.isCancelled else { return }
-            var organizedDraft = result.draft
-            organizedDraft.photoCount = photoData.count
-            draft = organizedDraft
+            candidates = result.candidates.map { candidate in
+                var candidate = candidate
+                candidate.draft.photoCount = photoData.count
+                return candidate
+            }
+            candidateIndex = 0
+            selectedCandidateIDs = Set(candidates.prefix(1).map(\.id))
+            if let first = candidates.first { draft = first.draft }
+            followUpQuestion = result.followUpQuestion
+            nonGrowthReflection = result.reflection
+            nonGrowthNextStep = result.nextStep
             usedFallback = result.isFallback
             editingField = nil
             isWorking = false
@@ -137,14 +154,36 @@ struct SkillExtractionView: View {
     }
 
     private func prepareManualDraft() {
-        guard !draft.evidenceText.isEmpty else { draft.evidenceText = inputText; return }
-        guard let domainID, let domain = appState.world.domain(id: domainID) else { return }
-        draft.domainId = domain.id
-        draft.domainName = domain.name
-        draft.islandStyle = domain.islandStyle
+        if draft.evidenceText.isEmpty { draft.evidenceText = inputText }
+        if let domainID, let domain = appState.world.domain(id: domainID) {
+            draft.domainId = domain.id
+            draft.domainName = domain.name
+            draft.islandStyle = domain.islandStyle
+        }
+        if draft.experienceTitle.isEmpty { draft.experienceTitle = draft.skillName }
+        let candidate = OrganizedGrowthCandidate(
+            draft: draft,
+            isGrowthCandidate: true,
+            growthTypes: [],
+            suggestedIsland: draft.domainName,
+            suggestedSkill: draft.skillName,
+            isNewIsland: false,
+            newIslandName: draft.domainName,
+            isNewSkill: false,
+            newSkillName: draft.skillName,
+            durationMinutes: nil,
+            confidence: 1,
+            followUpQuestion: "",
+            reflection: "",
+            nextStep: ""
+        )
+        candidates = [candidate]
+        selectedCandidateIDs = [candidate.id]
     }
 
     private var canConfirm: Bool {
+        !selectedCandidateIDs.isEmpty &&
+        !draft.experienceTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         !draft.skillName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         !draft.evidenceText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         (draft.domainId != nil || (!draft.domainName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
@@ -161,9 +200,20 @@ struct SkillExtractionView: View {
                 Text(usedFallback ? "整理の草案" : "AIからの候補")
                     .font(.title3.weight(.semibold))
             }
+            candidateNavigation
             candidateRow(.island, label: "島", value: draft.domainName)
-            candidateRow(.experience, label: "経験", value: draft.skillName)
+            candidateRow(.experience, label: "経験", value: draft.experienceTitle)
+            candidateRow(.skill, label: "Skill", value: draft.skillName)
             candidateRow(.detail, label: "詳細", value: draft.evidenceText)
+            if let notice = currentCandidate?.newIslandNotice {
+                proposalNotice(notice, icon: "plus.circle.fill")
+            }
+            if let notice = currentCandidate?.newSkillNotice {
+                proposalNotice(notice, icon: "sparkles")
+            }
+            Toggle("この候補を保存する", isOn: currentSelection)
+                .tint(GrowColors.seaBlue)
+                .font(.subheadline.weight(.medium))
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -194,7 +244,12 @@ struct SkillExtractionView: View {
                 case .island:
                     islandInlineEditor
                 case .experience:
-                    TextField("経験", text: $draft.skillName, axis: .vertical)
+                    TextField("経験", text: $draft.experienceTitle, axis: .vertical)
+                        .lineLimit(1...3)
+                        .padding(12)
+                        .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                case .skill:
+                    TextField("Skill", text: $draft.skillName, axis: .vertical)
                         .lineLimit(1...3)
                         .padding(12)
                         .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -248,6 +303,90 @@ struct SkillExtractionView: View {
             .lineLimit(1...3)
             .padding(12)
             .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private var currentCandidate: OrganizedGrowthCandidate? {
+        guard candidates.indices.contains(candidateIndex) else { return nil }
+        return candidates[candidateIndex]
+    }
+
+    private var currentSelection: Binding<Bool> {
+        Binding(
+            get: { currentCandidate.map { selectedCandidateIDs.contains($0.id) } ?? false },
+            set: { selected in
+                guard let candidate = currentCandidate else { return }
+                if selected { selectedCandidateIDs.insert(candidate.id) }
+                else { selectedCandidateIDs.remove(candidate.id) }
+            }
+        )
+    }
+
+    private var candidateNavigation: some View {
+        Group {
+            if candidates.count > 1 {
+                HStack {
+                    Button { moveCandidate(by: -1) } label: { Image(systemName: "chevron.left") }
+                        .disabled(candidateIndex == 0)
+                    Spacer()
+                    Text("\(candidateIndex + 1) / \(candidates.count)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(GrowColors.secondaryText)
+                    Spacer()
+                    Button { moveCandidate(by: 1) } label: { Image(systemName: "chevron.right") }
+                        .disabled(candidateIndex == candidates.count - 1)
+                }
+                .foregroundStyle(GrowColors.seaBlue)
+            }
+        }
+    }
+
+    private var guidance: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(followUpQuestion.isEmpty ? "今は記録にする内容を決めなくても大丈夫です。" : followUpQuestion)
+                .font(.title3.weight(.semibold))
+            if !nonGrowthReflection.isEmpty { Text(nonGrowthReflection) }
+            if !nonGrowthNextStep.isEmpty {
+                Text(nonGrowthNextStep)
+                    .foregroundStyle(GrowColors.secondaryText)
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.86), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private func proposalNotice(_ text: String, icon: String) -> some View {
+        Label(text, systemImage: icon)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(GrowColors.seaBlue)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func moveCandidate(by amount: Int) {
+        syncCurrentCandidate()
+        let next = candidateIndex + amount
+        guard candidates.indices.contains(next) else { return }
+        candidateIndex = next
+        draft = candidates[next].draft
+        editingField = nil
+    }
+
+    private func syncCurrentCandidate() {
+        guard candidates.indices.contains(candidateIndex) else { return }
+        candidates[candidateIndex].draft = draft
+    }
+
+    private func saveSelectedCandidates() {
+        syncCurrentCandidate()
+        let drafts = candidates.filter { selectedCandidateIDs.contains($0.id) }.map(\.draft)
+        guard !drafts.isEmpty else { return }
+        do {
+            for draft in drafts { try appState.confirm(draft) }
+            confirmed = true
+            path.append(.updated)
+        } catch {
+            errorMessage = growthErrorMessage(error)
+        }
     }
 }
 

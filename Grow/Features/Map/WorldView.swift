@@ -20,6 +20,8 @@ struct WorldScene: View {
     @State private var replayEnergyStartProgress = 0.0
     @State private var energyReplayRevision = 0
     @State private var showsMimoChat = false
+    @State private var worldInsight: HomeGrowthInsight?
+    @State private var isLoadingWorldInsight = true
 
     var body: some View {
         GeometryReader { proxy in
@@ -53,7 +55,7 @@ struct WorldScene: View {
                     if showsFirstPrompt {
                         FirstPromptModal(
                             isPresented: $showsFirstPrompt,
-                            todayOneGoal: appState.profile.todayOneGoal,
+                            suggestion: appState.morningSuggestion,
                             onDismiss: appState.markFirstOpenPromptSeen
                         )
                         .padding(.horizontal, 24)
@@ -97,6 +99,14 @@ struct WorldScene: View {
             energyReplayRevision += 1
             pendingEnergyDomainID = nil
         }
+        .task(id: "\(appState.world.evidence.count)-\(appState.world.skills.count)") {
+            isLoadingWorldInsight = true
+            worldInsight = await GrowthOrganizer.reflectHome(
+                world: appState.world,
+                outputLanguagePreference: appState.profile.aiOutputLanguage
+            )
+            isLoadingWorldInsight = false
+        }
     }
 
     private func presentOpenPromptIfNeeded() {
@@ -128,7 +138,8 @@ struct WorldScene: View {
             .buttonStyle(.plain)
             .accessibilityLabel("記録を追加")
 
-            Spacer(minLength: 0)
+            worldTopFeedback
+                .frame(maxWidth: .infinity)
 
             Button {
                 showsMimoChat = true
@@ -145,6 +156,29 @@ struct WorldScene: View {
             .accessibilityLabel("Mimoと話す")
             .accessibilityHint("AIとの振り返り会話を開きます")
         }
+    }
+
+    private var worldTopFeedback: some View {
+        let aiFeedback = worldInsight?.usedAI == true
+            ? [worldInsight?.recentState, worldInsight?.letter].compactMap { $0 }.filter { !$0.isEmpty }
+            : []
+        let lines = HomeAchievementFeed.lines(
+            world: appState.world,
+            aiFeedback: aiFeedback,
+            todayOneGoal: appState.profile.todayOneGoal
+        )
+
+        return Group {
+            if isLoadingWorldInsight {
+                ProgressView()
+                    .controlSize(.mini)
+                    .tint(GrowColors.seaBlue.opacity(0.72))
+            } else {
+                HomeDynamicFeedback(lines: lines)
+            }
+        }
+        .frame(maxWidth: 290)
+        .allowsHitTesting(false)
     }
 
     private var worldInbox: some View {
@@ -390,7 +424,7 @@ private struct WorldDomainIslandNode: View {
         Button(action: action) {
             VStack(spacing: 2) {
                 ZStack {
-                    BundlePNGImage(name: domain.islandStyle.imageName)
+                    BundlePNGImage(name: energy.islandImageName)
                         .scaledToFit()
                         .frame(width: width, height: width)
                         .shadow(color: GrowColors.seaBlue.opacity(0.11), radius: 10, y: 5)
@@ -626,7 +660,7 @@ struct GrowthEnergyBar: View {
                 Text("Energy")
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                 Spacer(minLength: 8)
-                Text("Level \(state.level + 1)")
+                Text(state.nextLevelThreshold == nil ? "Lv. 10" : "次のLv. \(state.level + 1)")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(GrowColors.secondaryText)
             }
@@ -655,7 +689,11 @@ struct GrowthEnergyBar: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue("\(Int(visibleProgress * 100))パーセント、次の Level \(state.level + 1)")
+        .accessibilityValue(
+            state.nextLevelThreshold == nil
+                ? "Level 10、Energy \(state.lifetimeEnergy)"
+                : "\(Int(visibleProgress * 100))パーセント、次の Level \(state.level + 1)"
+        )
     }
 }
 
@@ -721,36 +759,28 @@ private struct WorldGrowthSpotCluster: View {
 /// a form.
 struct FirstPromptModal: View {
     @Binding var isPresented: Bool
-    let todayOneGoal: String?
+    let suggestion: MorningSuggestion
     let onDismiss: () -> Void
 
-    private var trimmedGoal: String {
-        todayOneGoal?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    }
+    private var isMorning: Bool { Calendar.current.component(.hour, from: .now) < 12 }
 
     var body: some View {
         VStack(spacing: 18) {
-            Image(systemName: trimmedGoal.isEmpty ? "sunrise.fill" : "sparkles")
+            Image(systemName: isMorning ? "sunrise.fill" : "sparkles")
                 .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(GrowColors.seaBlue)
                 .padding(.top, 4)
 
             VStack(spacing: 9) {
-                Text(trimmedGoal.isEmpty ? "今日、ひとつだけやってみるなら？" : "おはよう！良い一日が始まるね！")
+                Text(isMorning ? "おはよう！" : "こんにちは！")
                     .font(.system(size: 24, weight: .bold, design: .rounded))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
-                if !trimmedGoal.isEmpty {
-                    Text("今日は「\(trimmedGoal)」をやってみましょう！")
-                        .font(.system(size: 16, weight: .semibold, design: .rounded))
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(GrowColors.text.opacity(0.80))
-                }
-
-                Text("小さなことでも成長の一歩だよ！")
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText)
+                Text(verbatim: isMorning ? suggestion.popup : suggestion.afternoonChat)
+                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(GrowColors.text.opacity(0.80))
             }
 
             Button {
@@ -779,12 +809,14 @@ struct DailyPromptModal: View {
         case capture
         case organizing
         case candidate
+        case guidance
         case saved
     }
 
     private enum EditableField: Hashable {
         case island
         case experience
+        case skill
         case detail
     }
 
@@ -800,6 +832,12 @@ struct DailyPromptModal: View {
     @State private var isVoiceCaptureActive = false
     @State private var stage: Stage = .capture
     @State private var draft = GrowthDraft(evidenceText: "")
+    @State private var candidates: [OrganizedGrowthCandidate] = []
+    @State private var candidateIndex = 0
+    @State private var selectedCandidateIDs: Set<String> = []
+    @State private var followUpQuestion = ""
+    @State private var nonGrowthReflection = ""
+    @State private var nonGrowthNextStep = ""
     @State private var usedFallback = false
     @State private var editingField: EditableField?
     @State private var isCreatingNewIsland = false
@@ -973,6 +1011,9 @@ struct DailyPromptModal: View {
             case .candidate:
                 candidateCard
 
+            case .guidance:
+                guidanceCard
+
             case .saved:
                 VStack(spacing: 12) {
                     if let savedDomain {
@@ -981,7 +1022,7 @@ struct DailyPromptModal: View {
                             .frame(height: 154)
                             .shadow(color: GrowColors.primary.opacity(0.24), radius: 17, y: 8)
                     }
-                    Text("「\(draft.skillName)」が、この島の新しい力になりました。")
+                    Text("「\(draft.experienceTitle.isEmpty ? draft.skillName : draft.experienceTitle)」が、この島の新しい力になりました。")
                         .font(.system(size: 14, weight: .medium, design: .rounded))
                         .foregroundStyle(GrowColors.secondaryText)
                         .multilineTextAlignment(.center)
@@ -1084,22 +1125,34 @@ struct DailyPromptModal: View {
     private var candidateCard: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 14) {
+                candidateNavigation
                 candidateRow(.island, label: "島", value: draft.domainName)
-                candidateRow(.experience, label: "経験", value: draft.skillName)
+                candidateRow(.experience, label: "経験", value: draft.experienceTitle)
+                candidateRow(.skill, label: "Skill", value: draft.skillName)
                 candidateRow(.detail, label: "詳細", value: draft.evidenceText)
+                if let notice = currentCandidate?.newIslandNotice {
+                    proposalNotice(notice, icon: "plus.circle.fill")
+                }
+                if let notice = currentCandidate?.newSkillNotice {
+                    proposalNotice(notice, icon: "sparkles")
+                }
+                Toggle("この候補を残す", isOn: currentSelection)
+                    .tint(GrowColors.seaBlue)
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
                 if let errorMessage {
                     Text(verbatim: errorMessage)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.red)
                 }
-                Button(action: saveDraft) {
-                    Text("この経験を残す")
+                Button(action: saveSelectedDrafts) {
+                    Text(selectedCandidateIDs.count > 1 ? "選んだ経験を残す" : "この経験を残す")
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(GrowColors.primary, in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .disabled(selectedCandidateIDs.isEmpty)
 
                 HStack {
                     Button {
@@ -1142,7 +1195,10 @@ struct DailyPromptModal: View {
                 case .island:
                     islandPicker
                 case .experience:
-                    TextField("経験", text: $draft.skillName, axis: .vertical)
+                    TextField("経験", text: $draft.experienceTitle, axis: .vertical)
+                        .lineLimit(1...3)
+                case .skill:
+                    TextField("Skill", text: $draft.skillName, axis: .vertical)
                         .lineLimit(1...3)
                 case .detail:
                     TextEditor(text: $draft.evidenceText)
@@ -1203,6 +1259,81 @@ struct DailyPromptModal: View {
         }
     }
 
+    private var currentCandidate: OrganizedGrowthCandidate? {
+        guard candidates.indices.contains(candidateIndex) else { return nil }
+        return candidates[candidateIndex]
+    }
+
+    private var currentSelection: Binding<Bool> {
+        Binding(
+            get: { currentCandidate.map { selectedCandidateIDs.contains($0.id) } ?? false },
+            set: { selected in
+                guard let candidate = currentCandidate else { return }
+                if selected { selectedCandidateIDs.insert(candidate.id) }
+                else { selectedCandidateIDs.remove(candidate.id) }
+            }
+        )
+    }
+
+    private var candidateNavigation: some View {
+        Group {
+            if candidates.count > 1 {
+                HStack {
+                    Button { moveCandidate(by: -1) } label: { Image(systemName: "chevron.left") }
+                        .disabled(candidateIndex == 0)
+                    Spacer()
+                    Text("\(candidateIndex + 1) / \(candidates.count)")
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(GrowColors.secondaryText)
+                    Spacer()
+                    Button { moveCandidate(by: 1) } label: { Image(systemName: "chevron.right") }
+                        .disabled(candidateIndex == candidates.count - 1)
+                }
+                .foregroundStyle(GrowColors.seaBlue)
+            }
+        }
+    }
+
+    private var guidanceCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(followUpQuestion.isEmpty ? "今は記録にする内容を決めなくても大丈夫です。" : followUpQuestion)
+                .font(.system(size: 17, weight: .semibold, design: .rounded))
+            if !nonGrowthReflection.isEmpty {
+                Text(nonGrowthReflection)
+                    .foregroundStyle(GrowColors.secondaryText)
+            }
+            if !nonGrowthNextStep.isEmpty {
+                Text(nonGrowthNextStep)
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(GrowColors.seaBlue)
+            }
+            Button("あとで") { dismissLater() }
+                .foregroundStyle(GrowColors.secondaryText)
+        }
+        .frame(maxWidth: .infinity, minHeight: 180, alignment: .leading)
+    }
+
+    private func proposalNotice(_ text: String, icon: String) -> some View {
+        Label(text, systemImage: icon)
+            .font(.system(size: 12, weight: .medium, design: .rounded))
+            .foregroundStyle(GrowColors.seaBlue)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func moveCandidate(by amount: Int) {
+        syncCurrentCandidate()
+        let next = candidateIndex + amount
+        guard candidates.indices.contains(next) else { return }
+        candidateIndex = next
+        draft = candidates[next].draft
+        editingField = nil
+    }
+
+    private func syncCurrentCandidate() {
+        guard candidates.indices.contains(candidateIndex) else { return }
+        candidates[candidateIndex].draft = draft
+    }
+
     private func organize() {
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !input.isEmpty || !photoData.isEmpty else { return }
@@ -1215,22 +1346,34 @@ struct DailyPromptModal: View {
                 outputLanguagePreference: appState.profile.aiOutputLanguage
             )
             guard !Task.isCancelled else { return }
-            var nextDraft = result.draft
-            nextDraft.photoCount = photoData.count
-            draft = nextDraft
+            candidates = result.candidates.map { candidate in
+                var candidate = candidate
+                candidate.draft.photoCount = photoData.count
+                return candidate
+            }
+            candidateIndex = 0
+            selectedCandidateIDs = Set(candidates.prefix(1).map(\.id))
+            if let first = candidates.first { draft = first.draft }
+            followUpQuestion = result.followUpQuestion
+            nonGrowthReflection = result.reflection
+            nonGrowthNextStep = result.nextStep
             usedFallback = result.isFallback
-            stage = .candidate
+            stage = candidates.isEmpty ? .guidance : .candidate
         }
     }
 
-    private func saveDraft() {
+    private func saveSelectedDrafts() {
+        syncCurrentCandidate()
+        let drafts = candidates.filter { selectedCandidateIDs.contains($0.id) }.map(\.draft)
+        guard let displayedDraft = drafts.last else { return }
         do {
-            let existingDomainID = draft.domainId ?? appState.world.orderedDomains.first {
+            let existingDomainID = displayedDraft.domainId ?? appState.world.orderedDomains.first {
                 $0.name.trimmingCharacters(in: .whitespacesAndNewlines)
-                    .localizedCaseInsensitiveCompare(draft.domainName.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+                    .localizedCaseInsensitiveCompare(displayedDraft.domainName.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
             }?.id
             let energyBeforeSave = existingDomainID.map { appState.world.energyState(for: $0) }
-            try appState.confirm(draft)
+            for candidateDraft in drafts { try appState.confirm(candidateDraft) }
+            draft = displayedDraft
             if let finalEnergy = savedEnergy {
                 // New islands do not have a previous bar. For them, the
                 // earned segment begins at the start of this contribution.
@@ -1239,10 +1382,12 @@ struct DailyPromptModal: View {
                 } else {
                     // A completed cycle begins a fresh Level. Fill the new
                     // bar forward instead of animating backwards.
-                    savedEnergyStartProgress = max(0, finalEnergy.progress - Double(GrowthEvidence.defaultEnergy(
-                        photoCount: draft.photoCount,
-                        isNewSkill: true
-                    )) / Double(IslandEnergyState.cycleCapacity))
+                    savedEnergyStartProgress = finalEnergy.progressBeforeAdding(
+                        GrowthEvidence.defaultEnergy(
+                            photoCount: displayedDraft.photoCount,
+                            isNewSkill: true
+                        )
+                    )
                 }
                 if let domainID = savedDomain?.id {
                     onRecordSaved?(domainID, savedEnergyStartProgress ?? 0)
@@ -1270,7 +1415,14 @@ struct HomeIslandDetailView: View {
 
     var body: some View {
         HomeRoomScene(
-            microFeedback: insight?.recentState,
+            // The Home sentence is authored by the on-device model when it is
+            // available. A local sentence is intentionally reserved for a
+            // failed/unavailable response, not shown ahead of the AI result.
+            aiFeedback: insight?.usedAI == true
+                ? [insight?.recentState, insight?.letter].compactMap { $0 }.filter { !$0.isEmpty }
+                : [],
+            world: appState.world,
+            todayOneGoal: appState.profile.todayOneGoal,
             isLoadingFeedback: isLoadingInsight,
             unreadLetterCount: appState.unreadLetterCount,
             onHistory: { path.append(.history) },
@@ -1300,13 +1452,24 @@ struct HomeIslandDetailView: View {
 /// Home is a quiet base inside the world. The four illustrated possessions are
 /// the navigation — there is no enclosing panel or app-style icon grid.
 private struct HomeRoomScene: View {
-    let microFeedback: String?
+    let aiFeedback: [String]
+    let world: GrowthWorld
+    let todayOneGoal: String?
     let isLoadingFeedback: Bool
     let unreadLetterCount: Int
     let onHistory: () -> Void
     let onLetter: () -> Void
     let onChat: () -> Void
     let onSettings: () -> Void
+    @State private var celebrateMilestone = false
+
+    private var feedbackLines: [String] {
+        HomeAchievementFeed.lines(
+            world: world,
+            aiFeedback: aiFeedback,
+            todayOneGoal: todayOneGoal
+        )
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -1314,17 +1477,20 @@ private struct HomeRoomScene: View {
                 HomeBackground()
 
                 if isLoadingFeedback {
-                    HStack(spacing: 7) {
-                        ProgressView().controlSize(.mini)
-                        Text("世界を見渡しています…")
-                    }
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText)
-                    .position(x: proxy.size.width * 0.50, y: feedbackY(in: proxy.size))
-                } else if let microFeedback, !microFeedback.isEmpty {
-                    HomeMicroFeedback(text: microFeedback)
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(GrowColors.seaBlue.opacity(0.72))
+                        .position(x: proxy.size.width * 0.50, y: feedbackY(in: proxy.size))
+                } else if !feedbackLines.isEmpty {
+                    HomeDynamicFeedback(lines: feedbackLines)
                         .frame(maxWidth: min(proxy.size.width - 44, 345))
                         .position(x: proxy.size.width * 0.50, y: feedbackY(in: proxy.size))
+                }
+
+                if celebrateMilestone {
+                    HomeMilestoneSparkles()
+                        .position(x: proxy.size.width * 0.50, y: feedbackY(in: proxy.size) + 34)
+                        .allowsHitTesting(false)
                 }
 
                 Button(action: onHistory) {
@@ -1375,6 +1541,13 @@ private struct HomeRoomScene: View {
             }
         }
         .ignoresSafeArea(edges: .bottom)
+        .onAppear {
+            guard HomeAchievementFeed.hasRecentLevelUp(in: world) else { return }
+            withAnimation(.easeOut(duration: 0.22)) { celebrateMilestone = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+                withAnimation(.easeOut(duration: 0.30)) { celebrateMilestone = false }
+            }
+        }
     }
 
     private func entrySize(in size: CGSize) -> CGFloat {
@@ -1382,7 +1555,8 @@ private struct HomeRoomScene: View {
     }
 
     private func feedbackY(in size: CGSize) -> CGFloat {
-        max(58, min(92, size.height * 0.12))
+        // Keep the sentence below the navigation title instead of under it.
+        max(112, min(138, size.height * 0.17))
     }
 }
 
@@ -1401,19 +1575,74 @@ private struct HomeBackground: View {
     }
 }
 
-private struct HomeMicroFeedback: View {
-    let text: String
+private struct HomeDynamicFeedback: View {
+    let lines: [String]
 
     var body: some View {
-        Text(verbatim: text)
-            .font(.system(size: 13, weight: .medium, design: .rounded))
-            .foregroundStyle(GrowColors.text.opacity(0.80))
-            .lineLimit(2)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 17)
-            .padding(.vertical, 10)
-            .background(Color.white.opacity(0.42), in: Capsule())
-            .overlay(Capsule().stroke(Color.white.opacity(0.38), lineWidth: 1))
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let index = Int(context.date.timeIntervalSinceReferenceDate / 30) % max(lines.count, 1)
+            Text(verbatim: lines[index])
+                .id(index)
+                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .foregroundStyle(GrowColors.text.opacity(0.80))
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 17)
+                .padding(.vertical, 10)
+                .background(Color.white.opacity(0.42), in: Capsule())
+                .overlay(Capsule().stroke(Color.white.opacity(0.38), lineWidth: 1))
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.55), value: index)
+        }
+    }
+}
+
+private enum HomeAchievementFeed {
+    static func lines(world: GrowthWorld, aiFeedback: [String], todayOneGoal: String?) -> [String] {
+        let uniqueAIResponses = aiFeedback.reduce(into: [String]()) { unique, line in
+            if !unique.contains(line) { unique.append(line) }
+        }
+        if !uniqueAIResponses.isEmpty {
+            return Array(uniqueAIResponses.prefix(6))
+        }
+
+        return ["人生に無駄な道はない。あなたが歩んだ一歩一歩は、すべて意味がある。"]
+    }
+
+    static func hasRecentLevelUp(in world: GrowthWorld) -> Bool {
+        recentLevelUp(in: world) != nil
+    }
+
+    private static func recentLevelUp(in world: GrowthWorld) -> (name: String, level: Int)? {
+        let cutoff = Date().addingTimeInterval(-60 * 60 * 24)
+        for domain in world.orderedDomains {
+            let domainEvidence = world.evidence(for: domain.id)
+            guard let latest = domainEvidence.first, latest.date >= cutoff else { continue }
+            let state = world.energyState(for: domain.id)
+            if state.crossedLevel(byAdding: latest.energyValue) {
+                return (domain.name, state.level)
+            }
+        }
+        return nil
+    }
+
+    private static func displayTitle(for item: GrowthEvidence, world: GrowthWorld) -> String {
+        if !item.title.isEmpty { return item.title }
+        return world.skill(id: item.skillId)?.name ?? "新しい経験"
+    }
+}
+
+private struct HomeMilestoneSparkles: View {
+    var body: some View {
+        HStack(spacing: 26) {
+            ForEach(0..<7, id: \.self) { index in
+                Image(systemName: index.isMultiple(of: 2) ? "sparkle" : "star.fill")
+                    .font(.system(size: index.isMultiple(of: 2) ? 11 : 7, weight: .bold))
+                    .foregroundStyle(index.isMultiple(of: 2) ? GrowColors.sand : GrowColors.seaBlue.opacity(0.72))
+                    .offset(y: index.isMultiple(of: 2) ? -7 : 5)
+            }
+        }
+        .transition(.opacity.combined(with: .scale(scale: 0.86)))
     }
 }
 
