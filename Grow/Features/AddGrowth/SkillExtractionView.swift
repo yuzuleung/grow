@@ -20,6 +20,8 @@ struct SkillExtractionView: View {
     @State private var candidateIndex = 0
     @State private var selectedCandidateIDs: Set<String> = []
     @State private var followUpQuestion = ""
+    @State private var followUpAnswer = ""
+    @State private var workingInput: String
     @State private var nonGrowthReflection = ""
     @State private var nonGrowthNextStep = ""
     @State private var isWorking: Bool
@@ -27,6 +29,10 @@ struct SkillExtractionView: View {
     @State private var usedFallback: Bool
     @State private var errorMessage: String?
     @State private var confirmed = false
+    @State private var savedMoments: [GrowthMoment] = []
+    @State private var showsGrowthMoment = false
+    @State private var aiFailure: AIOutcome?
+    @State private var retryVersion = 0
 
     init(
         path: Binding<[GrowRoute]>,
@@ -41,6 +47,7 @@ struct SkillExtractionView: View {
         self.manualMode = manualMode
         self.photoData = photoData
         self._draft = State(initialValue: GrowthDraft(evidenceText: inputText, photoCount: photoData.count))
+        self._workingInput = State(initialValue: inputText)
         self._isWorking = State(initialValue: !manualMode)
         self._editingField = State(initialValue: manualMode ? .experience : nil)
         self._usedFallback = State(initialValue: false)
@@ -49,10 +56,10 @@ struct SkillExtractionView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text(L10n.key(isWorking ? "phase1.ai.working" : "phase1.ai.review"))
+                Text(manualMode ? "手動で記録" : L10n.string(isWorking ? "phase1.ai.working" : "phase1.ai.review"))
                     .font(.system(size: 28, weight: .semibold))
                 if isWorking {
-                    Text(verbatim: inputText)
+                    Text(verbatim: workingInput)
                         .font(.subheadline).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -83,14 +90,27 @@ struct SkillExtractionView: View {
                         Text(L10n.key("phase1.ai.unavailable"))
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
-                    Text(usedFallback
-                         ? "記録の言葉をもとに、端末内で作った草案です。必要なら直せます。"
-                         : "AIは候補を整理します。最後に決めるのはあなたです。")
-                        .font(.caption)
-                        .foregroundStyle(GrowColors.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if aiFailure == nil && !manualMode {
+                        Text("AIは候補を整理します。最後に決めるのはあなたです。")
+                            .font(.caption).foregroundStyle(GrowColors.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if candidates.isEmpty && !manualMode {
-                        guidance
+                        if aiFailure != nil {
+                            VStack(alignment: .leading, spacing: 14) {
+                                Text("AIで整理できませんでした。入力内容は残っています。")
+                                Button("もう一度試す") { aiFailure = nil; isWorking = true; retryVersion += 1 }
+                                Button("手動で記録する") {
+                                    if GrowthOrganizeRules.needsExactPastDate(workingInput) {
+                                        aiFailure = nil
+                                        followUpQuestion = "先週の何曜日に行いましたか？"
+                                        return
+                                    }
+                                    AIExecution(.quickRecord).finish(.skipped, fallback: true, reason: .manualSelected)
+                                    path.append(.extraction(workingInput, domainID, true, photoData))
+                                }
+                            }
+                        } else { guidance }
                     } else {
                         summary
                     }
@@ -120,16 +140,29 @@ struct SkillExtractionView: View {
         }
         .foregroundStyle(GrowColors.text)
         .background { GrowSeaBackground() }
+        .fullScreenCover(isPresented: $showsGrowthMoment) {
+            ZStack {
+                GrowSeaBackground().ignoresSafeArea()
+                ScrollView {
+                    if let moment = savedMoments.first {
+                        GrowthMomentView(moment: moment) {
+                            savedMoments.removeFirst()
+                            if savedMoments.isEmpty { showsGrowthMoment = false; path.removeAll() }
+                        }.id(moment.id).padding(20).frame(maxWidth: .infinity)
+                    }
+                }
+            }.foregroundStyle(GrowColors.text)
+        }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
-        .task {
+        .task(id: retryVersion) {
             if manualMode {
                 prepareManualDraft()
                 return
             }
             guard isWorking else { return }
             let result = await GrowthOrganizer.organize(
-                text: inputText,
+                text: workingInput,
                 domainID: domainID,
                 world: appState.world,
                 outputLanguagePreference: appState.profile.aiOutputLanguage
@@ -147,6 +180,7 @@ struct SkillExtractionView: View {
             nonGrowthReflection = result.reflection
             nonGrowthNextStep = result.nextStep
             usedFallback = result.isFallback
+            aiFailure = result.failure
             editingField = nil
             isWorking = false
         }
@@ -155,6 +189,8 @@ struct SkillExtractionView: View {
 
     private func prepareManualDraft() {
         if draft.evidenceText.isEmpty { draft.evidenceText = inputText }
+        draft.occurredAt = GrowthOrganizeRules.occurrence(in: inputText)
+        draft.durationMinutes = GrowthOrganizeRules.duration(in: inputText)
         if let domainID, let domain = appState.world.domain(id: domainID) {
             draft.domainId = domain.id
             draft.domainName = domain.name
@@ -197,7 +233,7 @@ struct SkillExtractionView: View {
                     .foregroundStyle(GrowColors.seaBlue)
                     .frame(width: 30, height: 30)
                     .background(Circle().fill(GrowColors.softBlue.opacity(0.72)))
-                Text(usedFallback ? "整理の草案" : "AIからの候補")
+                Text(manualMode ? "手動で記録" : "AIからの候補")
                     .font(.title3.weight(.semibold))
             }
             candidateNavigation
@@ -344,6 +380,20 @@ struct SkillExtractionView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(followUpQuestion.isEmpty ? "今は記録にする内容を決めなくても大丈夫です。" : followUpQuestion)
                 .font(.title3.weight(.semibold))
+            if !followUpQuestion.isEmpty {
+                TextField("補足を入力", text: $followUpAnswer, axis: .vertical)
+                    .lineLimit(2...4)
+                    .textFieldStyle(.roundedBorder)
+                Button("補足して整理する") {
+                    let answer = followUpAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !answer.isEmpty else { return }
+                    workingInput += "\n" + answer
+                    followUpAnswer = ""
+                    isWorking = true
+                    retryVersion += 1
+                }
+                .disabled(followUpAnswer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
             if !nonGrowthReflection.isEmpty { Text(nonGrowthReflection) }
             if !nonGrowthNextStep.isEmpty {
                 Text(nonGrowthNextStep)
@@ -381,9 +431,13 @@ struct SkillExtractionView: View {
         let drafts = candidates.filter { selectedCandidateIDs.contains($0.id) }.map(\.draft)
         guard !drafts.isEmpty else { return }
         do {
-            for draft in drafts { try appState.confirm(draft) }
+            for draft in drafts {
+                let before = appState.world
+                try appState.confirm(draft)
+                if let moment = GrowthMoment.make(before: before, after: appState.world, evidenceID: draft.id) { savedMoments.append(moment) }
+            }
             confirmed = true
-            path.append(.updated)
+            if savedMoments.isEmpty { path.removeAll() } else { showsGrowthMoment = true }
         } catch {
             errorMessage = growthErrorMessage(error)
         }

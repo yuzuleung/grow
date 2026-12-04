@@ -11,34 +11,77 @@ struct WorldScene: View {
     @EnvironmentObject private var appState: GrowAppState
     @Environment(\.scenePhase) private var scenePhase
     @Binding var path: [GrowRoute]
-    @State private var showsNewIsland = false
     @State private var showsFirstPrompt = false
-    @State private var showsDailyPrompt = false
+    @State private var showsOrganizeReview = false
     @State private var pendingEnergyDomainID: String?
     @State private var pendingEnergyStartProgress = 0.0
     @State private var replayEnergyDomainID: String?
     @State private var replayEnergyStartProgress = 0.0
     @State private var energyReplayRevision = 0
     @State private var showsMimoChat = false
-    @State private var worldInsight: HomeGrowthInsight?
-    @State private var isLoadingWorldInsight = true
+    @State private var composerText = ""
+    @State private var selectedPhotos: [PhotosPickerItem] = []
+    @State private var photoData: [Data] = []
+    @State private var photoLoadTask: Task<Void, Never>?
+    @State private var isLoadingPhotos = false
+    @State private var photoError: String?
+    @State private var isVoiceCaptureActive = false
+    @State private var mapReferenceHeight: CGFloat = 0
+    @State private var keyboardVisible = false
+    @StateObject private var speechController = AddGrowthSpeechController()
+    @FocusState private var isComposerFocused: Bool
 
     var body: some View {
         GeometryReader { proxy in
             ZStack {
                 GrowSeaBackground()
-                worldCanvas(width: proxy.size.width, height: proxy.size.height)
-                worldUtilityBar
-                    .padding(.horizontal, 18)
-                    .padding(.top, 8)
-                    .frame(maxHeight: .infinity, alignment: .top)
-
-                worldInbox
+                VStack(spacing: 0) {
+                    HStack(alignment: .center, spacing: 4) {
+                        worldTopFeedback
+                        worldInbox
+                    }
+                    .padding(.leading, 20)
                     .padding(.trailing, 18)
-                    .padding(.bottom, 0)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(.top, 8)
+                    .padding(.bottom, 6)
+                    .overlay {
+                        if isComposerFocused {
+                            Color.clear.contentShape(Rectangle()).onTapGesture { isComposerFocused = false }
+                        }
+                    }
 
-                if showsFirstPrompt || showsDailyPrompt {
+                    GeometryReader { mapProxy in
+                        // The cached height is only for keeping the map steady
+                        // while editing. Once focus leaves the composer, the
+                        // current viewport must be authoritative, including
+                        // after returning from another screen.
+                        let mapHeight = isComposerFocused && mapReferenceHeight > 0 ? mapReferenceHeight : mapProxy.size.height
+                        worldCanvas(width: mapProxy.size.width, height: max(1, mapHeight))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                            .clipped()
+                            .overlay {
+                                if isComposerFocused {
+                                    Color.clear.contentShape(Rectangle()).onTapGesture { isComposerFocused = false }
+                                }
+                            }
+                            .onAppear {
+                                if !keyboardVisible && !isComposerFocused { mapReferenceHeight = mapProxy.size.height }
+                            }
+                            .onChange(of: mapProxy.size.height) { _, height in
+                                if !keyboardVisible && !isComposerFocused { mapReferenceHeight = height }
+                            }
+                    }
+
+                    worldBottomControls
+                        .padding(.horizontal, 18)
+                        .padding(.top, 5)
+                        .padding(.bottom, 6)
+                        .background {
+                            Color.clear.contentShape(Rectangle()).onTapGesture { isComposerFocused = false }
+                        }
+                }
+
+                if showsFirstPrompt || showsOrganizeReview {
                     Color.black.opacity(0.12)
                         .ignoresSafeArea()
                         .contentShape(Rectangle())
@@ -46,10 +89,9 @@ struct WorldScene: View {
                             if showsFirstPrompt {
                                 appState.markFirstOpenPromptSeen()
                                 showsFirstPrompt = false
-                            } else {
-                                appState.markDailyOpenPromptSeen()
-                                showsDailyPrompt = false
-                            }
+                            } else if keyboardVisible {
+                                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                            } else { showsOrganizeReview = false }
                         }
                         .transition(.opacity)
                     if showsFirstPrompt {
@@ -61,24 +103,45 @@ struct WorldScene: View {
                         .padding(.horizontal, 24)
                         .transition(.scale(scale: 0.96).combined(with: .opacity))
                     } else {
-                        DailyPromptModal(
-                            isPresented: $showsDailyPrompt,
-                            onRecordSaved: { domainID, startProgress in
-                                pendingEnergyDomainID = domainID
-                                pendingEnergyStartProgress = startProgress
+                        ScrollView {
+                            DailyPromptModal(
+                                isPresented: $showsOrganizeReview,
+                                marksDailyPromptSeen: false,
+                                entryMode: .prepared,
+                                initialText: composerText,
+                                initialPhotoData: photoData,
+                                onInputUpdated: { composerText = $0 },
+                                onRecordSaved: { domainID, startProgress in
+                                    pendingEnergyDomainID = domainID
+                                    pendingEnergyStartProgress = startProgress
+                                    composerText = ""
+                                    selectedPhotos = []
+                                    photoData = []
+                                }
+                            )
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 16)
+                            .frame(maxWidth: .infinity)
+                        }
+                        .scrollDismissesKeyboard(.interactively)
+                        .background {
+                            Color.clear.contentShape(Rectangle()).onTapGesture {
+                                if keyboardVisible {
+                                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                                } else { showsOrganizeReview = false }
                             }
-                        )
-                        .padding(.horizontal, 24)
+                        }
                         .transition(.scale(scale: 0.96).combined(with: .opacity))
                     }
                 }
             }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardVisible = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardVisible = false }
             .animation(.easeInOut(duration: 0.2), value: showsFirstPrompt)
-            .animation(.easeInOut(duration: 0.2), value: showsDailyPrompt)
+            .animation(.easeInOut(duration: 0.2), value: showsOrganizeReview)
         }
         .foregroundStyle(GrowColors.text)
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $showsNewIsland) { IslandEditor() }
         .fullScreenCover(isPresented: $showsMimoChat) {
             ReflectionChatView()
                 .environmentObject(appState)
@@ -92,93 +155,167 @@ struct WorldScene: View {
             presentOpenPromptIfNeeded()
             Task { await appState.ensureTodayLetters() }
         }
-        .onChange(of: showsDailyPrompt) { _, isPresented in
+        .onChange(of: showsOrganizeReview) { _, isPresented in
             guard !isPresented, let domainID = pendingEnergyDomainID else { return }
             replayEnergyDomainID = domainID
             replayEnergyStartProgress = pendingEnergyStartProgress
             energyReplayRevision += 1
             pendingEnergyDomainID = nil
         }
-        .task(id: "\(appState.world.evidence.count)-\(appState.world.skills.count)") {
-            isLoadingWorldInsight = true
-            worldInsight = await GrowthOrganizer.reflectHome(
-                world: appState.world,
-                outputLanguagePreference: appState.profile.aiOutputLanguage
-            )
-            isLoadingWorldInsight = false
+        .onChange(of: speechController.transcript) { _, transcript in
+            let spoken = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard isVoiceCaptureActive, !spoken.isEmpty else { return }
+            isVoiceCaptureActive = false
+            let existing = composerText.trimmingCharacters(in: .whitespacesAndNewlines)
+            composerText = existing.isEmpty ? spoken : existing + " " + spoken
         }
+        .onChange(of: selectedPhotos) { _, items in
+            photoLoadTask?.cancel()
+            isLoadingPhotos = !items.isEmpty
+            photoError = nil
+            photoLoadTask = Task {
+                var loaded: [Data] = []
+                for item in items {
+                    if let data = try? await item.loadTransferable(type: Data.self) { loaded.append(data) }
+                    guard !Task.isCancelled else { return }
+                }
+                guard !Task.isCancelled else { return }
+                photoData = loaded
+                photoError = loaded.count < items.count ? "読み込めなかった写真があります。" : nil
+                isLoadingPhotos = false
+            }
+        }
+        .onDisappear {
+            speechController.cancelRecording()
+        }
+
     }
 
     private func presentOpenPromptIfNeeded() {
-        guard !showsFirstPrompt && !showsDailyPrompt else { return }
+        guard !showsFirstPrompt && !showsOrganizeReview else { return }
         // Let the world appear first: the reminder belongs to the world, not
         // to a launch screen.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            guard !showsFirstPrompt && !showsDailyPrompt else { return }
+            guard !showsFirstPrompt && !showsOrganizeReview else { return }
             if appState.shouldShowFirstOpenPrompt {
                 showsFirstPrompt = true
-            } else if appState.shouldShowDailyOpenPrompt {
-                showsDailyPrompt = true
             }
         }
     }
 
-    private var worldUtilityBar: some View {
-        HStack(spacing: 10) {
-            Button {
-                showsDailyPrompt = true
-            } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
-                    .foregroundStyle(GrowColors.text.opacity(0.82))
-                    .frame(width: 40, height: 40)
-                    .background(Color.white.opacity(0.58), in: Circle())
-                    .overlay(Circle().stroke(Color.white.opacity(0.74)))
+    private var worldBottomControls: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text("記録")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 13).frame(height: 32)
+                    .background(GrowColors.seaBlue, in: Capsule())
+                    .accessibilityAddTraits(.isSelected)
+                Button {
+                    isComposerFocused = false
+                    showsMimoChat = true
+                } label: {
+                    Label("Mimo", systemImage: "sparkles")
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .foregroundStyle(GrowColors.text)
+                        .padding(.horizontal, 13).frame(height: 32)
+                        .background(Color.white.opacity(0.70), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                Spacer(minLength: 0)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("記録を追加")
 
-            worldTopFeedback
-                .frame(maxWidth: .infinity)
-
-            Button {
-                showsMimoChat = true
-            } label: {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(GrowColors.seaBlue)
-                    .frame(width: 40, height: 40)
-                    .background(Color.white.opacity(0.70), in: Circle())
-                    .overlay(Circle().stroke(Color.white.opacity(0.84), lineWidth: 1))
-                .shadow(color: GrowColors.seaBlue.opacity(0.10), radius: 7, y: 3)
+            if speechController.isRecording {
+                HStack(spacing: 7) {
+                    Circle().fill(Color.red).frame(width: 7, height: 7)
+                    Text(String(format: "録音中 %02d:%02d", Int(speechController.recordingDuration) / 60, Int(speechController.recordingDuration) % 60))
+                    Image(systemName: "waveform").scaleEffect(y: max(0.5, min(1.3, 0.5 + speechController.recordingLevel * 2)))
+                }.foregroundStyle(GrowColors.text)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+            } else if let status = photoError ?? speechController.statusMessage, !status.isEmpty {
+                Text(verbatim: status).font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(GrowColors.text).fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Mimoと話す")
-            .accessibilityHint("AIとの振り返り会話を開きます")
+
+            if !photoData.isEmpty || isLoadingPhotos {
+                HStack(spacing: 8) {
+                    Image(systemName: "photo")
+                    Text(isLoadingPhotos ? "写真を読み込み中…" : "写真 \(photoData.count)枚")
+                    if !isLoadingPhotos {
+                        Button("削除") { selectedPhotos = []; photoData = [] }
+                            .fontWeight(.bold)
+                    }
+                }
+                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .foregroundStyle(GrowColors.text)
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(Color.white.opacity(0.76), in: Capsule())
+            }
+
+            HStack(alignment: .bottom, spacing: 4) {
+                Button {
+                    isComposerFocused = false
+                    if speechController.isRecording {
+                        speechController.stopRecording()
+                    } else {
+                        isVoiceCaptureActive = true
+                        speechController.toggleRecording()
+                    }
+                } label: {
+                    Image(systemName: speechController.isRecording ? "stop.fill" : "mic.fill")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(speechController.isRecording ? .red : GrowColors.seaBlue)
+                        .frame(width: 40, height: 44)
+                }
+                .disabled(speechController.isPreparing || speechController.isTranscribing)
+                .accessibilityLabel(speechController.isRecording ? "録音を止める" : "声で記録する")
+                .padding(.leading, 5)
+                TextField("", text: $composerText, prompt: Text("今日、何かできたことは？").foregroundColor(GrowColors.text.opacity(0.68)), axis: .vertical)
+                    .focused($isComposerFocused)
+                    .lineLimit(1...6)
+                    .foregroundStyle(GrowColors.text)
+                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .padding(.leading, 2).padding(.vertical, 12)
+                    .accessibilityLabel("記録の内容")
+                PhotosPicker(selection: $selectedPhotos, maxSelectionCount: 8, matching: .images) {
+                    Image(systemName: "photo")
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(GrowColors.seaBlue)
+                        .frame(width: 38, height: 44)
+                }
+                .disabled(speechController.isRecording || speechController.isTranscribing)
+                .simultaneousGesture(TapGesture().onEnded { isComposerFocused = false })
+                .accessibilityLabel("写真を追加")
+
+                Button {
+                    isComposerFocused = false
+                    showsOrganizeReview = true
+                } label: {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 42, height: 42)
+                        .background(canOrganize ? GrowColors.seaBlue : GrowColors.seaBlue.opacity(0.38), in: Circle())
+                }
+                .disabled(!canOrganize)
+                .accessibilityLabel("AIに整理")
+                .padding(.trailing, 5).padding(.bottom, 2)
+            }
+            .background(Color.white.opacity(0.94), in: RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white, lineWidth: 1))
+            .shadow(color: GrowColors.seaBlue.opacity(0.16), radius: 10, y: 4)
         }
+    }
+
+    private var canOrganize: Bool {
+        (!composerText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !photoData.isEmpty) &&
+        !speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing && !isLoadingPhotos
     }
 
     private var worldTopFeedback: some View {
-        let aiFeedback = worldInsight?.usedAI == true
-            ? [worldInsight?.recentState, worldInsight?.letter].compactMap { $0 }.filter { !$0.isEmpty }
-            : []
-        let lines = HomeAchievementFeed.lines(
-            world: appState.world,
-            aiFeedback: aiFeedback,
-            todayOneGoal: appState.profile.todayOneGoal
-        )
-
-        return Group {
-            if isLoadingWorldInsight {
-                ProgressView()
-                    .controlSize(.mini)
-                    .tint(GrowColors.seaBlue.opacity(0.72))
-            } else {
-                HomeDynamicFeedback(lines: lines)
-            }
-        }
-        .frame(maxWidth: 290)
-        .allowsHitTesting(false)
+        WorldDynamicFeedback(world: appState.world)
+            .frame(maxWidth: .infinity)
+            .allowsHitTesting(false)
     }
 
     private var worldInbox: some View {
@@ -186,24 +323,31 @@ struct WorldScene: View {
         return Button {
             path.append(.aiLetters())
         } label: {
-            AILetterInboxControl(
-                unreadCount: unreadCount,
-                bubbleText: "新しい手紙が\(unreadCount)通あります"
-            )
+            ZStack(alignment: .topTrailing) {
+                Image(systemName: "envelope.fill")
+                    .font(.system(size: 23, weight: .semibold))
+                    .foregroundStyle(GrowColors.seaBlue)
+                    .frame(width: 48, height: 44)
+                if unreadCount > 0 {
+                    Circle().fill(Color.red)
+                        .frame(width: 10, height: 10)
+                        .overlay(Circle().stroke(Color.white, lineWidth: 1.5))
+                        .offset(x: -3, y: 4)
+                }
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel("AIからの手紙")
-        .accessibilityHint("世界とすべての島に届いた手紙を開きます")
+        .accessibilityHint(unreadCount > 0 ? "新しい手紙が\(unreadCount)通あります" : "世界とすべての島に届いた手紙を開きます")
         .animation(.spring(response: 0.32, dampingFraction: 0.82), value: unreadCount)
     }
 
     private func worldCanvas(width: CGFloat, height: CGFloat) -> some View {
         let canvas = CGSize(width: width, height: height)
         let count = appState.world.orderedDomains.count
-        let hasAddNode = count < GrowthWorld.islandLimit
-        let peripheralCount = count + (hasAddNode ? 1 : 0)
-        let islandWidth = WorldMapLayout.islandWidth(for: width, count: peripheralCount)
-        let homeWidth = WorldMapLayout.homeWidth(for: width, count: peripheralCount)
+        let peripheralCount = count
+        let islandWidth = min(WorldMapLayout.islandWidth(for: width, count: peripheralCount), max(48, height * 0.18))
+        let homeWidth = min(WorldMapLayout.homeWidth(for: width, count: peripheralCount), max(96, height * 0.32))
         let center = WorldMapLayout.homePoint(in: canvas, homeWidth: homeWidth)
         let points = WorldMapLayout.peripheralPoints(
             count: peripheralCount,
@@ -238,12 +382,7 @@ struct WorldScene: View {
                 .position(points[index])
             }
 
-            if hasAddNode, points.indices.contains(count) {
-                WorldAddIslandNode {
-                    showsNewIsland = true
-                }
-                .position(points[count])
-            }
+
         }
         .frame(width: width, height: height)
         .animation(.spring(response: 0.45, dampingFraction: 0.82), value: count)
@@ -296,7 +435,7 @@ private enum WorldMapLayout {
     }
 
     static func islandWidth(for width: CGFloat, count: Int) -> CGFloat {
-        let base = min(118, max(76, width * 0.26))
+        let base = min(124, max(80, width * 0.275))
         switch count {
         case 8...: return base * 0.76
         case 6...7: return base * 0.86
@@ -313,7 +452,7 @@ private enum WorldMapLayout {
         guard count > 0 else { return [] }
         let half = nodeWidth / 2
         let horizontalRadius = max(82, canvas.width / 2 - half - 16)
-        let verticalRadius = max(140, canvas.height / 2 - half - 92)
+        let verticalRadius = max(0, canvas.height / 2 - half - 48)
         let center = CGPoint(x: canvas.width / 2, y: max(nodeWidth * 1.1, canvas.height * 0.52))
         let basePhase: CGFloat = -CGFloat.pi / 2
         let phase: CGFloat = count % 2 == 0 ? basePhase : basePhase + CGFloat.pi / 9
@@ -422,7 +561,7 @@ private struct WorldDomainIslandNode: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 2) {
+            VStack(spacing: 0) {
                 ZStack {
                     BundlePNGImage(name: energy.islandImageName)
                         .scaledToFit()
@@ -444,12 +583,12 @@ private struct WorldDomainIslandNode: View {
                         .font(.system(size: max(10, min(12, width * 0.10)), weight: .bold, design: .rounded))
                         .foregroundStyle(GrowColors.text.opacity(0.68))
                 }
+                .padding(.top, -5)
                 Text(verbatim: domain.name)
-                    .font(.system(size: max(11, min(14, width * 0.12)), weight: .semibold, design: .rounded))
+                    .padding(.top, 2)
+                    .font(.system(size: max(12, min(15, width * 0.13)), weight: .bold, design: .rounded))
                     .foregroundStyle(GrowColors.text)
                     .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.72)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(width: width)
@@ -483,7 +622,7 @@ private struct WorldAddIslandNode: View {
                 }
                 .frame(width: 58, height: 58)
 
-                Text("＋ Island")
+                Text("島を追加")
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
                     .foregroundStyle(GrowColors.text.opacity(0.74))
                     .lineLimit(1)
@@ -491,7 +630,7 @@ private struct WorldAddIslandNode: View {
             .frame(width: 82)
         }
         .buttonStyle(WorldIslandButtonStyle())
-        .accessibilityLabel("＋ Island")
+        .accessibilityLabel("島を追加")
     }
 }
 
@@ -639,6 +778,106 @@ struct GrowthEnergyRing: View {
         }
         .accessibilityLabel("Energy")
         .accessibilityValue("\(Int(visibleProgress * 100))パーセント")
+    }
+}
+
+struct GrowthMomentView: View {
+    let moment: GrowthMoment
+    let onDone: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var progress: Double = 0
+    @State private var celebrating = false
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text(moment.kind == .levelUp ? "島が新しいステージへ！" : (moment.kind == .newSkill ? "新しい一歩が生まれたね" : "今日の一歩を残したよ"))
+                .font(.system(size: 19, weight: .bold, design: .rounded))
+                .multilineTextAlignment(.center)
+            ZStack {
+                if !reduceMotion && celebrating {
+                    ForEach(0..<(moment.kind == .levelUp ? 10 : (moment.kind == .newSkill ? 7 : 4)), id: \.self) { index in
+                        Image(systemName: index.isMultiple(of: 2) ? "sparkle" : "circle.fill")
+                            .font(.system(size: index.isMultiple(of: 2) ? 11 : 5))
+                            .foregroundStyle(index.isMultiple(of: 2) ? GrowColors.sand : GrowColors.seaBlue.opacity(0.65))
+                            .offset(x: CGFloat(index % 5 - 2) * 31, y: index < 5 ? -52 : 47)
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                }
+                HStack(spacing: 8) {
+                    if moment.kind == .levelUp {
+                        VStack(spacing: 2) {
+                            BundlePNGImage(name: moment.before.islandImageName).scaledToFit().frame(width: 74, height: 64)
+                            Text("Lv. \(moment.before.level)").font(.caption)
+                        }.opacity(0.68)
+                        Image(systemName: "arrow.right").foregroundStyle(GrowColors.seaBlue)
+                    }
+                    VStack(spacing: 2) {
+                        BundlePNGImage(name: moment.after.islandImageName).scaledToFit().frame(width: 112, height: 96)
+                        if moment.kind == .levelUp { Text("Lv. \(moment.after.level)").font(.caption.bold()) }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 110)
+            Text(verbatim: moment.title)
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            if !moment.detail.isEmpty && moment.detail != moment.title {
+                Text(verbatim: moment.detail).font(.system(size: 13, design: .rounded))
+                    .foregroundStyle(GrowColors.secondaryText).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text("\(moment.island) · 足跡 +1")
+                .font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(GrowColors.seaBlue)
+            if moment.kind == .newSkill {
+                Text("新しいSkill：\(moment.skill)").font(.system(size: 12, weight: .semibold)).foregroundStyle(GrowColors.secondaryText)
+            }
+            if moment.kind == .levelUp && !moment.rewards.isEmpty {
+                HStack(spacing: 8) {
+                    ForEach(moment.rewards) { reward in
+                        VStack(spacing: 2) {
+                            BundlePNGImage(name: reward.imageName).scaledToFit().frame(width: 40, height: 40)
+                            Text(verbatim: reward.title).font(.system(size: 10)).multilineTextAlignment(.center)
+                        }
+                    }
+                }.frame(maxWidth: .infinity)
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.65))
+                    Capsule().fill(LinearGradient(colors: [GrowColors.energyStart, GrowColors.sand], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: proxy.size.width * progress)
+                }
+            }
+            .frame(height: 9)
+            .accessibilityLabel("次のステージへの進み具合")
+            .accessibilityValue("\(Int(moment.after.progress * 100))パーセント")
+            Button("つづける", action: onDone)
+                .font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 44).background(GrowColors.primary, in: Capsule())
+            Button("スキップ", action: onDone)
+                .font(.system(size: 12, weight: .medium, design: .rounded)).foregroundStyle(GrowColors.secondaryText)
+        }
+        .padding(20).frame(maxWidth: 360)
+        .background(Color(red: 0.91, green: 0.97, blue: 1), in: RoundedRectangle(cornerRadius: 26))
+        .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color.white, lineWidth: 1))
+        .task(id: moment.id) {
+            progress = reduceMotion ? moment.after.progress : moment.before.progress
+            UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: moment.kind == .record ? 0.45 : 0.7)
+            guard !reduceMotion else { return }
+            withAnimation(.easeOut(duration: 0.35)) { celebrating = true }
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            guard !Task.isCancelled else { return }
+            if moment.kind == .levelUp {
+                withAnimation(.easeInOut(duration: 0.55)) { progress = 1 }
+                try? await Task.sleep(nanoseconds: 600_000_000)
+                guard !Task.isCancelled else { return }
+                progress = 0
+            }
+            withAnimation(.easeOut(duration: 0.8)) { progress = moment.after.progress }
+            try? await Task.sleep(nanoseconds: 1_800_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.4)) { celebrating = false }
+        }
     }
 }
 
@@ -805,6 +1044,7 @@ struct FirstPromptModal: View {
 }
 
 struct DailyPromptModal: View {
+    enum EntryMode { case standard, text, voice, prepared }
     private enum Stage {
         case capture
         case organizing
@@ -825,6 +1065,14 @@ struct DailyPromptModal: View {
     let preferredDomainID: String?
     let marksDailyPromptSeen: Bool
     let onRecordSaved: ((String, Double) -> Void)?
+    let onInputUpdated: ((String) -> Void)?
+    let entryMode: EntryMode
+    let initialText: String
+    let initialPhotoData: [Data]
+    private enum InputFocus: Hashable { case experience, skill, detail, island, duration, followUp }
+    @FocusState private var isTextFocused: Bool
+    @FocusState private var inputFocus: InputFocus?
+    @State private var modalKeyboardVisible = false
     @State private var text = ""
     @State private var selectedPhotos: [PhotosPickerItem] = []
     @State private var photoData: [Data] = []
@@ -836,25 +1084,40 @@ struct DailyPromptModal: View {
     @State private var candidateIndex = 0
     @State private var selectedCandidateIDs: Set<String> = []
     @State private var followUpQuestion = ""
+    @State private var followUpAnswer = ""
     @State private var nonGrowthReflection = ""
     @State private var nonGrowthNextStep = ""
     @State private var usedFallback = false
+    @State private var aiFailure: AIOutcome?
+    @State private var manualEntry = false
     @State private var editingField: EditableField?
     @State private var isCreatingNewIsland = false
     @State private var errorMessage: String?
     @State private var savedEnergyStartProgress: Double?
+    @State private var savedMoments: [GrowthMoment] = []
     @State private var showsReflectionChat = false
+    @State private var hasDisappeared = false
+    @State private var hasStartedPreparedInput = false
 
     init(
         isPresented: Binding<Bool>,
         preferredDomainID: String? = nil,
         marksDailyPromptSeen: Bool = true,
+        entryMode: EntryMode = .standard,
+        initialText: String = "",
+        initialPhotoData: [Data] = [],
+        onInputUpdated: ((String) -> Void)? = nil,
         onRecordSaved: ((String, Double) -> Void)? = nil
     ) {
         _isPresented = isPresented
         self.preferredDomainID = preferredDomainID
         self.marksDailyPromptSeen = marksDailyPromptSeen
+        self.entryMode = entryMode
+        self.initialText = initialText
+        self.initialPhotoData = initialPhotoData
         self.onRecordSaved = onRecordSaved
+        self.onInputUpdated = onInputUpdated
+        _stage = State(initialValue: entryMode == .prepared ? .organizing : .capture)
     }
 
     var body: some View {
@@ -931,6 +1194,7 @@ struct DailyPromptModal: View {
                                 .allowsHitTesting(false)
                         }
                         TextEditor(text: $text)
+                            .focused($isTextFocused)
                             .frame(height: 70)
                             .padding(8)
                             .scrollContentBackground(.hidden)
@@ -1015,38 +1279,15 @@ struct DailyPromptModal: View {
                 guidanceCard
 
             case .saved:
-                VStack(spacing: 12) {
-                    if let savedDomain {
-                        BundlePNGImage(name: savedDomain.islandStyle.imageName)
-                            .scaledToFit()
-                            .frame(height: 154)
-                            .shadow(color: GrowColors.primary.opacity(0.24), radius: 17, y: 8)
+                if let moment = savedMoments.first {
+                    GrowthMomentView(moment: moment) {
+                        savedMoments.removeFirst()
+                        if savedMoments.isEmpty { dismissLater() }
                     }
-                    Text("「\(draft.experienceTitle.isEmpty ? draft.skillName : draft.experienceTitle)」が、この島の新しい力になりました。")
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(GrowColors.secondaryText)
-                        .multilineTextAlignment(.center)
-
-                    if let savedEnergy {
-                        GrowthEnergyBar(
-                            state: savedEnergy,
-                            animatesOnAppear: true,
-                            startingProgress: savedEnergyStartProgress
-                        )
-                            .padding(.horizontal, 12)
-                    }
-
-                    Button(action: dismissLater) {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 42, height: 42)
-                            .background(GrowColors.primary, in: Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("世界に戻る")
+                    .id(moment.id)
+                } else {
+                    Button("閉じる", action: dismissLater)
                 }
-                .frame(maxWidth: .infinity, minHeight: 250)
             }
         }
         .padding(22)
@@ -1055,10 +1296,39 @@ struct DailyPromptModal: View {
             BundlePNGImage(name: "growth_home_sea_bg")
                 .scaledToFill()
                 .overlay(Color.white.opacity(0.25))
+                .contentShape(Rectangle())
+                .onTapGesture { dismissKeyboard() }
         }
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Color.white.opacity(0.92), lineWidth: 1))
         .shadow(color: GrowColors.shadow.opacity(1.5), radius: 28, y: 14)
+        .onAppear {
+            hasDisappeared = false
+            switch entryMode {
+            case .standard: text = initialText
+            case .prepared:
+                if !hasStartedPreparedInput {
+                    hasStartedPreparedInput = true
+                    text = initialText
+                    photoData = initialPhotoData
+                    organize()
+                }
+            case .text:
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    if isPresented && !hasDisappeared { isTextFocused = true }
+                }
+            case .voice:
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    if isPresented && !hasDisappeared { recordVoiceDirectly() }
+                }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in modalKeyboardVisible = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in modalKeyboardVisible = false }
+        .onChange(of: stage) { _, value in
+            if value == .organizing || value == .candidate || value == .saved { dismissKeyboard() }
+        }
+        .onChange(of: text) { _, value in onInputUpdated?(value) }
         .onChange(of: selectedPhotos) { _, items in
             Task {
                 var loaded: [Data] = []
@@ -1083,7 +1353,10 @@ struct DailyPromptModal: View {
             isVoiceCaptureActive = false
             text = trimmed
         }
-        .onDisappear { speechController.cancelRecording() }
+        .onDisappear {
+            hasDisappeared = true
+            speechController.cancelRecording()
+        }
         .fullScreenCover(isPresented: $showsReflectionChat) {
             ReflectionChatView(preferredDomainID: preferredDomainID)
                 .environmentObject(appState)
@@ -1123,52 +1396,90 @@ struct DailyPromptModal: View {
     }
 
     private var candidateCard: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 14) {
-                candidateNavigation
-                candidateRow(.island, label: "島", value: draft.domainName)
-                candidateRow(.experience, label: "経験", value: draft.experienceTitle)
-                candidateRow(.skill, label: "Skill", value: draft.skillName)
-                candidateRow(.detail, label: "詳細", value: draft.evidenceText)
-                if let notice = currentCandidate?.newIslandNotice {
-                    proposalNotice(notice, icon: "plus.circle.fill")
-                }
-                if let notice = currentCandidate?.newSkillNotice {
-                    proposalNotice(notice, icon: "sparkles")
-                }
-                Toggle("この候補を残す", isOn: currentSelection)
-                    .tint(GrowColors.seaBlue)
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                if let errorMessage {
-                    Text(verbatim: errorMessage)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.red)
-                }
-                Button(action: saveSelectedDrafts) {
-                    Text(selectedCandidateIDs.count > 1 ? "選んだ経験を残す" : "この経験を残す")
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(GrowColors.primary, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .disabled(selectedCandidateIDs.isEmpty)
-
-                HStack {
-                    Button {
-                        editingField = nil
-                        stage = .capture
-                    } label: {
-                        Label("前のページへ戻る", systemImage: "arrow.left")
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
-                            .foregroundStyle(GrowColors.secondaryText.opacity(0.76))
+        VStack(alignment: .leading, spacing: 12) {
+            if manualEntry { Text("手動で記録").font(.headline) }
+            candidateNavigation
+            ScrollView(showsIndicators: true) {
+                VStack(alignment: .leading, spacing: 12) {
+                    candidateRow(.experience, label: "経験", value: draft.experienceTitle)
+                    candidateRow(.detail, label: "詳細", value: draft.evidenceText)
+                    HStack(alignment: .top, spacing: 8) {
+                        candidateRow(.island, label: "島", value: draft.domainName)
+                        candidateRow(.skill, label: "Skill", value: draft.skillName)
                     }
-                    .buttonStyle(.plain)
-                    Spacer(minLength: 0)
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("実施日").font(.caption.weight(.semibold))
+                            Spacer()
+                            DatePicker("実施日", selection: Binding(get: { draft.occurredAt ?? Date() }, set: { draft.occurredAt = $0 }), displayedComponents: .date)
+                                .labelsHidden()
+                        }
+                        HStack {
+                            Text("行動時間").font(.caption.weight(.semibold))
+                            Spacer()
+                            TextField("未設定", text: Binding(get: { draft.durationMinutes.map(String.init) ?? "" }, set: { draft.durationMinutes = Int($0).flatMap { $0 > 0 ? $0 : nil } }))
+                                .keyboardType(.numberPad).focused($inputFocus, equals: .duration).multilineTextAlignment(.trailing).frame(width: 70)
+                            Text("分").font(.caption)
+                        }
+                        HStack(alignment: .top) {
+                            Text("Growth Type").font(.caption.weight(.semibold))
+                            Spacer()
+                            Text(currentCandidate?.growthTypes.isEmpty == false ? currentCandidate!.growthTypes.joined(separator: " / ") : "未設定")
+                                .font(.caption).multilineTextAlignment(.trailing)
+                        }
+                        Text("Growth Typeは今回の整理結果です。記録には保存されません。")
+                            .font(.caption2).foregroundStyle(GrowColors.secondaryText)
+                        HStack {
+                            Text("Energy").font(.caption.weight(.semibold))
+                            Spacer()
+                            Text(previewEnergy.map { "+\($0)" } ?? "入力後に計算")
+                                .font(.system(size: 15, weight: .bold, design: .rounded))
+                        }
+                    }
+                    .padding(12)
+                    .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 16))
+                    if let notice = currentCandidate?.newIslandNotice { proposalNotice(notice, icon: "plus.circle.fill") }
+                    if let notice = currentCandidate?.newSkillNotice { proposalNotice(notice, icon: "sparkles") }
+                    Toggle("この候補を残す", isOn: currentSelection)
+                        .tint(GrowColors.seaBlue)
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    if let errorMessage { Text(verbatim: errorMessage).font(.caption).foregroundStyle(.red) }
                 }
+                .foregroundStyle(GrowColors.text)
             }
+            .frame(maxHeight: modalKeyboardVisible ? 130 : 360)
+            .scrollDismissesKeyboard(.interactively)
+            Button(action: saveSelectedDrafts) {
+                Text("この足跡を残す")
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(GrowColors.primary, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(selectedCandidateIDs.isEmpty)
+            Button {
+                editingField = nil
+                if entryMode == .prepared { dismissLater() } else { stage = .capture }
+            } label: {
+                Label("元の入力に戻る", systemImage: "arrow.left")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(GrowColors.text)
+            }
+            .buttonStyle(.plain)
         }
-        .frame(maxHeight: 430)
+    }
+
+    private var previewEnergy: Int? {
+        var preview = appState.world
+        for index in candidates.indices where index <= candidateIndex {
+            let item = candidates[index]
+            let currentDraft = index == candidateIndex ? draft : item.draft
+            guard index == candidateIndex || selectedCandidateIDs.contains(item.id) else { continue }
+            guard let result = try? preview.confirm(currentDraft) else { return nil }
+            if index == candidateIndex { return result.energyValue }
+        }
+        return nil
     }
 
     @ViewBuilder
@@ -1180,6 +1491,7 @@ struct DailyPromptModal: View {
                     .foregroundStyle(GrowColors.secondaryText)
                 Spacer()
                 Button {
+                    dismissKeyboard()
                     editingField = editingField == field ? nil : field
                 } label: {
                     Image(systemName: editingField == field ? "checkmark.circle.fill" : "pencil.circle.fill")
@@ -1196,23 +1508,27 @@ struct DailyPromptModal: View {
                     islandPicker
                 case .experience:
                     TextField("経験", text: $draft.experienceTitle, axis: .vertical)
+                        .focused($inputFocus, equals: .experience)
                         .lineLimit(1...3)
                 case .skill:
                     TextField("Skill", text: $draft.skillName, axis: .vertical)
+                        .focused($inputFocus, equals: .skill)
                         .lineLimit(1...3)
                 case .detail:
                     TextEditor(text: $draft.evidenceText)
+                        .focused($inputFocus, equals: .detail)
                         .frame(minHeight: 78)
                         .scrollContentBackground(.hidden)
                 }
             } else {
-                Text(verbatim: value)
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                Text(verbatim: value.isEmpty ? "未設定" : value)
+                    .font(.system(size: field == .experience ? 18 : 14, weight: field == .experience ? .bold : .medium, design: .rounded))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .foregroundStyle(GrowColors.text)
         .padding(12)
-        .background(Color.white.opacity(0.60), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(GrowColors.line))
     }
 
@@ -1249,6 +1565,7 @@ struct DailyPromptModal: View {
 
             if isCreatingNewIsland {
                 TextField("新しい島の名前", text: $draft.domainName)
+                    .focused($inputFocus, equals: .island)
                     .lineLimit(1...2)
                     .padding(12)
                     .background(Color.white.opacity(0.74), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -1296,8 +1613,30 @@ struct DailyPromptModal: View {
 
     private var guidanceCard: some View {
         VStack(alignment: .leading, spacing: 14) {
+            if aiFailure != nil {
+                Text("AIで整理できませんでした。入力内容は残っています。")
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                Button("もう一度試す") { organize() }
+                Button("手動で記録する") { prepareManualDraft() }
+                Button("あとで") { dismissLater() }.foregroundStyle(GrowColors.secondaryText)
+            } else {
             Text(followUpQuestion.isEmpty ? "今は記録にする内容を決めなくても大丈夫です。" : followUpQuestion)
                 .font(.system(size: 17, weight: .semibold, design: .rounded))
+            if !followUpQuestion.isEmpty {
+                TextField("補足を入力", text: $followUpAnswer, axis: .vertical)
+                    .focused($inputFocus, equals: .followUp)
+                    .lineLimit(2...4)
+                    .padding(12)
+                    .background(Color.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 12))
+                Button("補足して整理する") {
+                    let answer = followUpAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !answer.isEmpty else { return }
+                    text += "\n" + answer
+                    followUpAnswer = ""
+                    organize()
+                }
+                .disabled(followUpAnswer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
             if !nonGrowthReflection.isEmpty {
                 Text(nonGrowthReflection)
                     .foregroundStyle(GrowColors.secondaryText)
@@ -1307,10 +1646,13 @@ struct DailyPromptModal: View {
                     .font(.system(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(GrowColors.seaBlue)
             }
+            if !followUpQuestion.isEmpty { Button("手動で記録する") { prepareManualDraft() } }
             Button("あとで") { dismissLater() }
                 .foregroundStyle(GrowColors.secondaryText)
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 180, alignment: .leading)
+        .foregroundStyle(GrowColors.text)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func proposalNotice(_ text: String, icon: String) -> some View {
@@ -1320,7 +1662,13 @@ struct DailyPromptModal: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    private func dismissKeyboard() {
+        isTextFocused = false
+        inputFocus = nil
+    }
+
     private func moveCandidate(by amount: Int) {
+        dismissKeyboard()
         syncCurrentCandidate()
         let next = candidateIndex + amount
         guard candidates.indices.contains(next) else { return }
@@ -1337,6 +1685,9 @@ struct DailyPromptModal: View {
     private func organize() {
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !input.isEmpty || !photoData.isEmpty else { return }
+        dismissKeyboard()
+        aiFailure = nil
+        manualEntry = false
         stage = .organizing
         Task {
             let result = await GrowthOrganizer.organize(
@@ -1358,11 +1709,32 @@ struct DailyPromptModal: View {
             nonGrowthReflection = result.reflection
             nonGrowthNextStep = result.nextStep
             usedFallback = result.isFallback
+            aiFailure = result.failure
             stage = candidates.isEmpty ? .guidance : .candidate
         }
     }
 
+    private func prepareManualDraft() {
+        if GrowthOrganizeRules.needsExactPastDate(text) {
+            aiFailure = nil
+            followUpQuestion = "先週の何曜日に行いましたか？"
+            stage = .guidance
+            return
+        }
+        AIExecution(.quickRecord).finish(.skipped, fallback: true, reason: .manualSelected)
+        let domain = preferredDomainID.flatMap { appState.world.domain(id: $0) }
+        draft = GrowthDraft(domainId: domain?.id, domainName: domain?.name ?? "", islandStyle: domain?.islandStyle ?? .generic, evidenceText: text, photoCount: photoData.count, occurredAt: GrowthOrganizeRules.occurrence(in: text), durationMinutes: GrowthOrganizeRules.duration(in: text))
+        let candidate = OrganizedGrowthCandidate(draft: draft, isGrowthCandidate: true, growthTypes: [], suggestedIsland: draft.domainName, suggestedSkill: "", isNewIsland: false, newIslandName: "", isNewSkill: false, newSkillName: "", durationMinutes: nil, confidence: 1, followUpQuestion: "", reflection: "", nextStep: "")
+        candidates = [candidate]
+        candidateIndex = 0
+        selectedCandidateIDs = [candidate.id]
+        manualEntry = true
+        editingField = .experience
+        stage = .candidate
+    }
+
     private func saveSelectedDrafts() {
+        dismissKeyboard()
         syncCurrentCandidate()
         let drafts = candidates.filter { selectedCandidateIDs.contains($0.id) }.map(\.draft)
         guard let displayedDraft = drafts.last else { return }
@@ -1372,7 +1744,13 @@ struct DailyPromptModal: View {
                     .localizedCaseInsensitiveCompare(displayedDraft.domainName.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
             }?.id
             let energyBeforeSave = existingDomainID.map { appState.world.energyState(for: $0) }
-            for candidateDraft in drafts { try appState.confirm(candidateDraft) }
+            for candidateDraft in drafts {
+                let before = appState.world
+                try appState.confirm(candidateDraft)
+                if let moment = GrowthMoment.make(before: before, after: appState.world, evidenceID: candidateDraft.id) {
+                    savedMoments.append(moment)
+                }
+            }
             draft = displayedDraft
             if let finalEnergy = savedEnergy {
                 // New islands do not have a previous bar. For them, the
@@ -1410,7 +1788,6 @@ struct HomeIslandDetailView: View {
     @EnvironmentObject private var appState: GrowAppState
     @Binding var path: [GrowRoute]
     @State private var insight: HomeGrowthInsight?
-    @State private var isLoadingInsight = true
     @State private var showsMimoChat = false
 
     var body: some View {
@@ -1423,7 +1800,6 @@ struct HomeIslandDetailView: View {
                 : [],
             world: appState.world,
             todayOneGoal: appState.profile.todayOneGoal,
-            isLoadingFeedback: isLoadingInsight,
             unreadLetterCount: appState.unreadLetterCount,
             onHistory: { path.append(.history) },
             onLetter: { path.append(.aiLetters()) },
@@ -1435,12 +1811,12 @@ struct HomeIslandDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .task(id: "\(appState.world.evidence.count)-\(appState.world.skills.count)") {
-            isLoadingInsight = true
-            insight = await GrowthOrganizer.reflectHome(
+            let result = await GrowthOrganizer.reflectHome(
                 world: appState.world,
                 outputLanguagePreference: appState.profile.aiOutputLanguage
             )
-            isLoadingInsight = false
+            guard !Task.isCancelled else { return }
+            insight = result
         }
         .fullScreenCover(isPresented: $showsMimoChat) {
             ReflectionChatView()
@@ -1455,7 +1831,6 @@ private struct HomeRoomScene: View {
     let aiFeedback: [String]
     let world: GrowthWorld
     let todayOneGoal: String?
-    let isLoadingFeedback: Bool
     let unreadLetterCount: Int
     let onHistory: () -> Void
     let onLetter: () -> Void
@@ -1473,71 +1848,42 @@ private struct HomeRoomScene: View {
 
     var body: some View {
         GeometryReader { proxy in
+            let size = entrySize(in: proxy.size)
             ZStack {
                 HomeBackground()
-
-                if isLoadingFeedback {
-                    ProgressView()
-                        .controlSize(.mini)
-                        .tint(GrowColors.seaBlue.opacity(0.72))
-                        .position(x: proxy.size.width * 0.50, y: feedbackY(in: proxy.size))
-                } else if !feedbackLines.isEmpty {
-                    HomeDynamicFeedback(lines: feedbackLines)
-                        .frame(maxWidth: min(proxy.size.width - 44, 345))
-                        .position(x: proxy.size.width * 0.50, y: feedbackY(in: proxy.size))
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 0) {
+                        HomeDynamicFeedback(lines: feedbackLines)
+                            .frame(maxWidth: 360)
+                            .padding(.horizontal, 18)
+                            .padding(.top, 22)
+                            .overlay(alignment: .bottom) {
+                                if celebrateMilestone {
+                                    HomeMilestoneSparkles().offset(y: 20).allowsHitTesting(false)
+                                }
+                            }
+                        Spacer(minLength: 36)
+                        HStack(alignment: .center, spacing: 12) {
+                            entry(image: "growth_homeDiary", title: "記録の履歴", size: size, action: onHistory)
+                                .offset(y: 7)
+                            entry(image: "growth_homeLetter", title: "AIからの手紙", size: size, unread: unreadLetterCount, action: onLetter)
+                                .offset(y: -7)
+                        }
+                        .padding(.horizontal, 15)
+                        Spacer(minLength: 36)
+                        HStack(alignment: .center, spacing: 12) {
+                            entry(image: "growth_homeLamp", title: "AIと話す", size: size, glow: true, action: onChat)
+                                .offset(y: -7)
+                            entry(image: "growth_homeChest", title: "自分と設定", size: size, action: onSettings)
+                                .offset(y: 7)
+                        }
+                        .padding(.horizontal, 15)
+                        Spacer(minLength: 32)
+                    }
+                    .frame(maxWidth: 540)
+                    .frame(minHeight: proxy.size.height)
+                    .frame(maxWidth: .infinity)
                 }
-
-                if celebrateMilestone {
-                    HomeMilestoneSparkles()
-                        .position(x: proxy.size.width * 0.50, y: feedbackY(in: proxy.size) + 34)
-                        .allowsHitTesting(false)
-                }
-
-                Button(action: onHistory) {
-                    HomeEntryItem(
-                        imageName: "growth_homeDiary",
-                        title: "記録の履歴",
-                        size: entrySize(in: proxy.size)
-                    )
-                }
-                .buttonStyle(HomeEntryButtonStyle())
-                .position(x: proxy.size.width * 0.27, y: proxy.size.height * 0.37)
-                .accessibilityLabel("記録の履歴")
-
-                Button(action: onLetter) {
-                    HomeEntryItem(
-                        imageName: "growth_homeLetter",
-                        title: "AIからの手紙",
-                        size: entrySize(in: proxy.size),
-                        unreadCount: unreadLetterCount
-                    )
-                }
-                .buttonStyle(HomeEntryButtonStyle())
-                .position(x: proxy.size.width * 0.73, y: proxy.size.height * 0.35)
-                .accessibilityLabel("AIからの手紙")
-
-                Button(action: onChat) {
-                    HomeEntryItem(
-                        imageName: "growth_homeLamp",
-                        title: "AIと話す",
-                        size: entrySize(in: proxy.size),
-                        hasConversationGlow: true
-                    )
-                }
-                .buttonStyle(HomeEntryButtonStyle())
-                .position(x: proxy.size.width * 0.28, y: proxy.size.height * 0.68)
-                .accessibilityLabel("AIと話す")
-
-                Button(action: onSettings) {
-                    HomeEntryItem(
-                        imageName: "growth_homeChest",
-                        title: "自分と設定",
-                        size: entrySize(in: proxy.size)
-                    )
-                }
-                .buttonStyle(HomeEntryButtonStyle())
-                .position(x: proxy.size.width * 0.72, y: proxy.size.height * 0.70)
-                .accessibilityLabel("自分と設定")
             }
         }
         .ignoresSafeArea(edges: .bottom)
@@ -1550,14 +1896,19 @@ private struct HomeRoomScene: View {
         }
     }
 
-    private func entrySize(in size: CGSize) -> CGFloat {
-        min(156, max(108, size.width * 0.33))
+    private func entry(image: String, title: String, size: CGFloat, unread: Int = 0, glow: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HomeEntryItem(imageName: image, title: title, size: size, unreadCount: unread, hasConversationGlow: glow)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(HomeEntryButtonStyle())
+        .accessibilityLabel(title)
     }
 
-    private func feedbackY(in size: CGSize) -> CGFloat {
-        // Keep the sentence below the navigation title instead of under it.
-        max(112, min(138, size.height * 0.17))
+    private func entrySize(in size: CGSize) -> CGFloat {
+        min(164, max(105, min(size.width * 0.36, size.height * 0.22)))
     }
+
 }
 
 private struct HomeBackground: View {
@@ -1575,6 +1926,54 @@ private struct HomeBackground: View {
     }
 }
 
+private struct WorldDynamicFeedback: View {
+    let world: GrowthWorld
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let lines = WorldAchievementFeed.lines(world: world, now: context.date)
+            let index = Int(context.date.timeIntervalSinceReferenceDate / 30) % lines.count
+            Text(verbatim: lines[index])
+                .id(lines[index])
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .foregroundStyle(GrowColors.text)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .frame(maxWidth: .infinity)
+                .shadow(color: Color.white.opacity(0.9), radius: 5)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.55), value: lines[index])
+        }
+    }
+}
+
+private enum WorldAchievementFeed {
+    static func lines(world: GrowthWorld, now: Date, calendar: Calendar = .current) -> [String] {
+        let today = calendar.startOfDay(for: now)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+        let weekAgo = calendar.date(byAdding: .day, value: -7, to: today) ?? today
+        let recent = world.evidence.filter { $0.createdAt <= now && $0.occurredAt >= weekAgo && $0.occurredAt <= now }
+        guard !recent.isEmpty else {
+            let hour = calendar.component(.hour, from: now)
+            return [hour < 11 ? "おはよう。今日も自分のペースでね。" : "おかえり。ゆっくり過ごしてね。"]
+        }
+        var messages: [String] = []
+        if recent.contains(where: { $0.occurredAt >= yesterday && $0.occurredAt < today }) {
+            messages.append("昨日の取り組み、おつかれさま。")
+        }
+        if Set(recent.map { calendar.startOfDay(for: $0.occurredAt) }).count > 1 {
+            messages.append("少しずつ、あなたの歩みが続いているね。")
+        }
+        if recent.contains(where: { $0.occurredAt >= today }) {
+            messages.append("今日の一歩も、大切な積み重ねだね。")
+        }
+        if messages.isEmpty { messages.append("最近の一歩を、そっと振り返ってみよう。") }
+        return messages
+    }
+}
+
 private struct HomeDynamicFeedback: View {
     let lines: [String]
 
@@ -1583,14 +1982,13 @@ private struct HomeDynamicFeedback: View {
             let index = Int(context.date.timeIntervalSinceReferenceDate / 30) % max(lines.count, 1)
             Text(verbatim: lines[index])
                 .id(index)
-                .font(.system(size: 13, weight: .medium, design: .rounded))
-                .foregroundStyle(GrowColors.text.opacity(0.80))
-                .lineLimit(2)
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .foregroundStyle(GrowColors.text)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 17)
-                .padding(.vertical, 10)
-                .background(Color.white.opacity(0.42), in: Capsule())
-                .overlay(Capsule().stroke(Color.white.opacity(0.38), lineWidth: 1))
+                .padding(.vertical, 11)
+                .shadow(color: Color.white.opacity(0.9), radius: 5)
                 .transition(.opacity)
                 .animation(.easeInOut(duration: 0.55), value: index)
         }
@@ -1599,14 +1997,9 @@ private struct HomeDynamicFeedback: View {
 
 private enum HomeAchievementFeed {
     static func lines(world: GrowthWorld, aiFeedback: [String], todayOneGoal: String?) -> [String] {
-        let uniqueAIResponses = aiFeedback.reduce(into: [String]()) { unique, line in
-            if !unique.contains(line) { unique.append(line) }
-        }
-        if !uniqueAIResponses.isEmpty {
-            return Array(uniqueAIResponses.prefix(6))
-        }
+        let local = GrowthFeedbackFeed.lines(world: world)
+        return (aiFeedback.filter { local.contains($0) } + local).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
 
-        return ["人生に無駄な道はない。あなたが歩んだ一歩一歩は、すべて意味がある。"]
     }
 
     static func hasRecentLevelUp(in world: GrowthWorld) -> Bool {
@@ -1680,9 +2073,10 @@ private struct HomeEntryItem: View {
             .frame(width: size, height: size)
 
             Text(title)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.text.opacity(0.84))
-                .lineLimit(1)
+                .font(.system(size: 15, weight: .bold, design: .rounded))
+                .foregroundStyle(GrowColors.text)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(width: max(116, size + 8))
     }

@@ -7,6 +7,17 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F10000000000000000000010 /* reward_palm_tre.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000010 /* reward_palm_tre.png */; };
+		F10000000000000000000011 /* reward_double_palms.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000011 /* reward_double_palms.png */; };
+		F10000000000000000000012 /* reward_tropical_hut.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000012 /* reward_tropical_hut.png */; };
+		F10000000000000000000013 /* reward_lounge_chair.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000013 /* reward_lounge_chair.png */; };
+		F10000000000000000000014 /* reward_stone_house.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000014 /* reward_stone_house.png */; };
+		F10000000000000000000015 /* reward_lounge_terrace.png.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000015 /* reward_lounge_terrace.png.png */; };
+		F10000000000000000000016 /* reward_dock_boat.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000016 /* reward_dock_boat.png */; };
+		F10000000000000000000017 /* reward_stone_house_vines.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000017 /* reward_stone_house_vines.png */; };
+		F10000000000000000000018 /* reward_upgraded_dock_boat.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000018 /* reward_upgraded_dock_boat.png */; };
+		F10000000000000000000019 /* reward_waterfall_pool.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000019 /* reward_waterfall_pool.png */; };
+		F1000000000000000000001A /* reward_mediterranean_villa.png in Resources */ = {isa = PBXBuildFile; fileRef = F2000000000000000000001A /* reward_mediterranean_villa.png */; };
 		A1000000000000000000002F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000002F /* Assets.xcassets */; };
 		A10000000000000000000001 /* GrowApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* GrowApp.swift */; };
 		A10000000000000000000002 /* GrowAppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* GrowAppState.swift */; };
@@ -49,6 +60,17 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		F20000000000000000000010 /* reward_palm_tre.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_palm_tre.png; sourceTree = "<group>"; };
+		F20000000000000000000011 /* reward_double_palms.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_double_palms.png; sourceTree = "<group>"; };
+		F20000000000000000000012 /* reward_tropical_hut.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_tropical_hut.png; sourceTree = "<group>"; };
+		F20000000000000000000013 /* reward_lounge_chair.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_lounge_chair.png; sourceTree = "<group>"; };
+		F20000000000000000000014 /* reward_stone_house.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_stone_house.png; sourceTree = "<group>"; };
+		F20000000000000000000015 /* reward_lounge_terrace.png.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_lounge_terrace.png.png; sourceTree = "<group>"; };
+		F20000000000000000000016 /* reward_dock_boat.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_dock_boat.png; sourceTree = "<group>"; };
+		F20000000000000000000017 /* reward_stone_house_vines.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_stone_house_vines.png; sourceTree = "<group>"; };
+		F20000000000000000000018 /* reward_upgraded_dock_boat.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_upgraded_dock_boat.png; sourceTree = "<group>"; };
+		F20000000000000000000019 /* reward_waterfall_pool.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_waterfall_pool.png; sourceTree = "<group>"; };
+		F2000000000000000000001A /* reward_mediterranean_villa.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_mediterranean_villa.png; sourceTree = "<group>"; };
 		A2000000000000000000002F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A20000000000000000000000 /* Grow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Grow.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000001 /* GrowApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowApp.swift; sourceTree = "<group>"; };
@@ -212,6 +234,17 @@
 		A4000000000000000000000D /* Images */ = {
 			isa = PBXGroup;
 			children = (
+				F20000000000000000000010 /* reward_palm_tre.png */,
+				F20000000000000000000011 /* reward_double_palms.png */,
+				F20000000000000000000012 /* reward_tropical_hut.png */,
+				F20000000000000000000013 /* reward_lounge_chair.png */,
+				F20000000000000000000014 /* reward_stone_house.png */,
+				F20000000000000000000015 /* reward_lounge_terrace.png.png */,
+				F20000000000000000000016 /* reward_dock_boat.png */,
+				F20000000000000000000017 /* reward_stone_house_vines.png */,
+				F20000000000000000000018 /* reward_upgraded_dock_boat.png */,
+				F20000000000000000000019 /* reward_waterfall_pool.png */,
+				F2000000000000000000001A /* reward_mediterranean_villa.png */,
 				A2000000000000000000001F /* growth_home_sea_bg.png */,
 				A20000000000000000000020 /* growth_island_mind.png */,
 				A20000000000000000000021 /* growth_island_health.png */,
@@ -296,6 +329,17 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F10000000000000000000010 /* reward_palm_tre.png in Resources */,
+				F10000000000000000000011 /* reward_double_palms.png in Resources */,
+				F10000000000000000000012 /* reward_tropical_hut.png in Resources */,
+				F10000000000000000000013 /* reward_lounge_chair.png in Resources */,
+				F10000000000000000000014 /* reward_stone_house.png in Resources */,
+				F10000000000000000000015 /* reward_lounge_terrace.png.png in Resources */,
+				F10000000000000000000016 /* reward_dock_boat.png in Resources */,
+				F10000000000000000000017 /* reward_stone_house_vines.png in Resources */,
+				F10000000000000000000018 /* reward_upgraded_dock_boat.png in Resources */,
+				F10000000000000000000019 /* reward_waterfall_pool.png in Resources */,
+				F1000000000000000000001A /* reward_mediterranean_villa.png in Resources */,
 				A1000000000000000000002F /* Assets.xcassets in Resources */,
 				A10000000000000000000018 /* Localizable.xcstrings in Resources */,
 				A1000000000000000000001F /* growth_home_sea_bg.png in Resources */,

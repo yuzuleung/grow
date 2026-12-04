@@ -107,6 +107,16 @@ struct MeView: View {
                 settingRow("phase1.me.about", "info.circle") {
                     path.append(.meSetting("about"))
                 }
+                #if DEBUG
+                divider
+                NavigationLink {
+                    AIDiagnosticsView()
+                } label: {
+                    Label("AI Debug", systemImage: "stethoscope")
+                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                        .padding(.horizontal, 18)
+                }
+                #endif
             }
             .padding(.vertical, 4)
             .background(Color.white.opacity(0.48), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -159,6 +169,98 @@ struct MeView: View {
         }
     }
 }
+
+#if DEBUG
+private struct AIDiagnosticsView: View {
+    @ObservedObject private var diagnostics = AIDiagnostics.shared
+    @EnvironmentObject private var appState: GrowAppState
+    @State private var runningComparison = false
+
+    var body: some View {
+        List {
+            Section("AIタスク隔離（Debugのみ）") {
+                Toggle("World・Home・Morning・手紙のAI生成を停止", isOn: $diagnostics.disableBackgroundGeneration)
+                Text("MimoとQuick Recordの検証用です。手紙のAI生成も停止します。起動中のみ有効です。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Foundation Models 対照テスト") {
+                Text("同じテスト文を最小構成、旧Mimo、新Mimoで比較します。旧・新Mimoには現在の会話やプロフィールなどが含まれます。結果はメモリのみで、アプリ終了時に消えます。")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button(runningComparison ? "比較中…" : "対照テストを実行") {
+                    runningComparison = true
+                    Task {
+                        await GrowthOrganizer.runMimoComparison(profile: appState.profile, world: appState.world)
+                        runningComparison = false
+                    }
+                }
+                .disabled(runningComparison)
+                Button("指定された5ターンの会話テスト") {
+                    runningComparison = true
+                    Task {
+                        await GrowthOrganizer.runMimoMultiTurnTest(profile: appState.profile)
+                        runningComparison = false
+                    }
+                }
+                .disabled(runningComparison)
+                ForEach(diagnostics.mimoComparison) { result in
+                    DisclosureGroup(result.label) {
+                        Text("原始出力").font(.caption.weight(.bold))
+                        Text(verbatim: result.rawOutput ?? "生成できませんでした: \(result.error?.rawValue ?? "unknown")").textSelection(.enabled)
+                        if let cleaned = result.cleanedOutput {
+                            Text("清理・校验後").font(.caption.weight(.bold))
+                            Text(verbatim: cleaned).textSelection(.enabled)
+                        }
+                        DisclosureGroup("Instructions・Prompt・会話構造") {
+                            Text("Instructions").font(.caption.weight(.bold))
+                            Text(verbatim: result.instructions).textSelection(.enabled)
+                            Text("Prompt").font(.caption.weight(.bold))
+                            Text(verbatim: result.prompt).textSelection(.enabled)
+                            if !result.history.isEmpty { Text("過去の会話（ロール別）").font(.caption.weight(.bold)); Text(verbatim: result.history).textSelection(.enabled) }
+                        }
+                    }
+                }
+                if !diagnostics.mimoComparison.isEmpty { Button("対照結果を消去") { diagnostics.clearMimoComparison() } }
+            }
+            Section("Mimoの出力（Debugのみ）") {
+                Toggle("次の応答を1回だけ表示", isOn: Binding(
+                    get: { diagnostics.captureNextMimoOutput },
+                    set: { diagnostics.setCaptureNextMimoOutput($0) }
+                ))
+                Text("会話に関する個人情報が含まれる場合があります。出力は端末のメモリにのみ保持され、アプリを終了すると消えます。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let output = diagnostics.capturedMimoOutput {
+                    Text(verbatim: output.isEmpty ? "（空の応答）" : output)
+                        .font(.caption)
+                        .textSelection(.enabled)
+                    Button("表示した出力を消去") { diagnostics.clearCapturedMimoOutput() }
+                }
+            }
+            if diagnostics.entries.isEmpty {
+                Text("AIの実行履歴はまだありません。")
+            }
+            ForEach(diagnostics.entries) { entry in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(entry.feature.rawValue) · \(entry.outcome.rawValue)").font(.headline)
+                    Text("availability: \(entry.availability.rawValue) · fallback: \(entry.usedFallback ? "yes" : "no")")
+                    Text("reason: \(entry.reason.rawValue) · validation: \(entry.validation.rawValue)")
+                    if entry.validationDetail != .none { Text("validation detail: \(entry.validationDetail.rawValue)") }
+                    Text("\(entry.latencyMilliseconds) ms · \(entry.date.formatted(date: .omitted, time: .standard))")
+                    Text("queue: \(entry.queueMilliseconds) ms · inference: \(entry.inferenceMilliseconds) ms · validation: \(entry.validationMilliseconds) ms")
+                    if let context = entry.context {
+                        Text("stage: \(context.stage) · attempt: \(context.attempt) · part: \(context.chunk)/\(context.chunks)")
+                        Text("tokens (\(context.measured ? "SDK" : "estimate")): instructions \(context.instructionTokens), prompt \(context.promptTokens), schema \(context.schemaTokens), reserve \(context.outputReserve)")
+                        Text("previous input estimate: \(context.legacyTokens) · islands: \(context.islandCount), skills: \(context.skillCount), session history: \(context.historyEntries)")
+                    }
+                }
+                .font(.caption)
+                .textSelection(.enabled)
+            }
+        }
+        .navigationTitle("AI Debug")
+    }
+}
+#endif
 
 struct ProfileAvatarImage: View {
     let data: Data?
@@ -286,6 +388,7 @@ struct MeSettingDetailView: View {
 private struct IslandManagementSettingsView: View {
     @EnvironmentObject private var appState: GrowAppState
     @State private var editingDomain: GrowthDomain?
+    @State private var showsNewIsland = false
     @State private var deletingDomain: GrowthDomain?
     @State private var errorMessage: String?
 
@@ -298,6 +401,18 @@ private struct IslandManagementSettingsView: View {
                     .font(.system(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(GrowColors.secondaryText)
 
+                Button { showsNewIsland = true } label: {
+                    Label("島を追加", systemImage: "plus.circle.fill")
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .background(Color.white.opacity(0.68), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(appState.world.domains.count >= GrowthWorld.islandLimit)
+                if appState.world.domains.count >= GrowthWorld.islandLimit {
+                    Text("島は最大\(GrowthWorld.islandLimit)個まで作成できます。")
+                        .font(.caption).foregroundStyle(GrowColors.secondaryText)
+                }
                 VStack(spacing: 10) {
                     ForEach(appState.world.orderedDomains) { domain in
                         HStack(spacing: 12) {
@@ -348,6 +463,7 @@ private struct IslandManagementSettingsView: View {
         .sheet(item: $editingDomain) { domain in
             IslandEditor(domain: domain)
         }
+        .sheet(isPresented: $showsNewIsland) { IslandEditor() }
         .confirmationDialog(
             L10n.string("phase1.island.deleteQuestion"),
             isPresented: Binding(

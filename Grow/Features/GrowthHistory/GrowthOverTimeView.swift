@@ -96,130 +96,323 @@ enum AILetterScope: String, CaseIterable, Identifiable {
 struct RecordHistoryView: View {
     @EnvironmentObject private var appState: GrowAppState
     @Binding var path: [GrowRoute]
+    @State private var selectedDay: Date?
+    @State private var calendarDay = Date()
+    @State private var showsCalendar = false
+    @State private var selectedIslandID: String?
+    @State private var expandedIDs: Set<String> = []
+    @State private var conversations: [ReflectionChatDay] = []
+    @State private var recordType: RecordType = .all
 
-    private var evidence: [GrowthEvidence] {
-        appState.world.evidence.sorted { $0.date > $1.date }
+    private enum RecordType: String, CaseIterable, Identifiable {
+        case all = "すべて"
+        case evidence = "成長の足跡"
+        case conversation = "Mimoとの会話"
+        var id: String { rawValue }
+    }
+
+    private enum Item: Identifiable {
+        case evidence(GrowthEvidence)
+        case conversation(ReflectionChatDay)
+
+        var id: String {
+            switch self {
+            case .evidence(let item): return "evidence-" + item.id
+            case .conversation(let day): return "conversation-" + day.dayKey
+            }
+        }
+        var date: Date {
+            switch self {
+            case .evidence(let item): return item.occurredAt
+            case .conversation(let day): return day.messages.first(where: { $0.role == .person })?.createdAt ?? day.updatedAt
+            }
+        }
+    }
+
+    private var items: [Item] {
+        let evidence = appState.world.evidence.filter { item in
+            guard let selectedIslandID else { return true }
+            return appState.world.skill(id: item.skillId)?.domainId == selectedIslandID
+        }.map(Item.evidence)
+        let chats = conversations.filter { day in
+            guard day.messages.contains(where: { $0.role == .person }) else { return false }
+            guard let selectedIslandID else { return true }
+            // Only associate a chat with an island when its saved record has
+            // a real ID. Legacy conversations without IDs remain in All.
+            return day.messages.compactMap(\.evidenceID).contains { id in
+                guard let item = appState.world.evidence.first(where: { $0.id == id }) else { return false }
+                return appState.world.skill(id: item.skillId)?.domainId == selectedIslandID
+            }
+        }.map(Item.conversation)
+        return (evidence + chats).filter { item in
+            let typeMatches: Bool
+            switch (recordType, item) {
+            case (.all, _), (.evidence, .evidence), (.conversation, .conversation): typeMatches = true
+            default: typeMatches = false
+            }
+            return typeMatches && (selectedDay.map { Calendar.current.isDate(item.date, inSameDayAs: $0) } ?? true)
+        }.sorted { $0.date > $1.date }
+    }
+
+    private var groupedDays: [Date] {
+        Array(Set(items.map { Calendar.current.startOfDay(for: $0.date) })).sorted(by: >)
     }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("記録の履歴")
-                            .font(.system(size: 29, weight: .bold, design: .rounded))
-                        Text("残してきた出来事を、時間の流れに沿って見返せます。")
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
-                            .foregroundStyle(GrowColors.secondaryText)
-                    }
-                    Spacer(minLength: 12)
-                    Image(systemName: "book.closed.fill")
-                        .font(.system(size: 25, weight: .semibold))
-                        .foregroundStyle(GrowColors.primary)
-                        .padding(.top, 3)
+            VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("記録の履歴").font(.system(size: 29, weight: .bold, design: .rounded))
+                    Text("これまでの出来事や、Mimoとの会話を振り返れます。")
+                        .font(.system(size: 14, weight: .medium, design: .rounded))
+                        .foregroundStyle(GrowColors.secondaryText)
                 }
 
-                Button {
-                    path.append(.reflection)
-                } label: {
-                    HStack(spacing: 9) {
-                        Image(systemName: "arrow.triangle.turn.up.right.diamond.fill")
-                        Text("成長を振り返る")
-                            .font(.system(size: 14, weight: .bold, design: .rounded))
+                Button { path.append(.reflection) } label: {
+                    HStack {
+                        Label("成長を振り返る", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
                         Spacer()
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 11, weight: .bold))
                     }
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
                     .foregroundStyle(GrowColors.seaBlue)
-                    .padding(.horizontal, 16)
-                    .frame(height: 50)
-                    .background(Color.white.opacity(0.54), in: Capsule())
-                }
-                .buttonStyle(.plain)
+                    .padding(.horizontal, 16).frame(height: 48)
+                    .background(Color.white.opacity(0.64), in: Capsule())
+                }.buttonStyle(.plain)
 
-                if evidence.isEmpty {
-                    VStack(alignment: .leading, spacing: 9) {
-                        Text("まだ、開くページがありません。")
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
-                        Text("最初の記録が、このアルバムの最初のページになります。")
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
-                            .foregroundStyle(GrowColors.secondaryText)
+                Picker("記録の種類", selection: $recordType) {
+                    ForEach(RecordType.allCases) { type in Text(type.rawValue).tag(type) }
+                }
+                .pickerStyle(.segmented)
+                filters
+                if showsCalendar {
+                    VStack(spacing: 8) {
+                        DatePicker("日付", selection: $calendarDay, in: ...Date(), displayedComponents: .date)
+                            .datePickerStyle(.graphical)
+                            .environment(\.locale, Locale(identifier: "ja_JP"))
+                            .onChange(of: calendarDay) { _, value in
+                                selectedDay = value
+                                showsCalendar = false
+                            }
+                        Button("この日を表示") { selectedDay = calendarDay; showsCalendar = false }
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(GrowColors.seaBlue)
                     }
-                    .padding(20)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.white.opacity(0.52), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .padding(12).background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 20))
+                }
+                if groupedDays.isEmpty {
+                    Text(appState.world.evidence.isEmpty && conversations.isEmpty ? "まだ記録はありません。" : "この条件に合う記録はありません。")
+                        .font(.system(size: 15, weight: .medium, design: .rounded))
+                        .foregroundStyle(GrowColors.secondaryText)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 24)
                 } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(evidence.enumerated()), id: \.element.id) { index, item in
-                            RecordHistoryEntry(
-                                evidence: item,
-                                skill: appState.world.skill(id: item.skillId)?.name,
-                                domain: appState.world.skill(id: item.skillId)
-                                    .flatMap { appState.world.domain(id: $0.domainId) }?.name,
-                                showsLine: index < evidence.count - 1
-                            )
+                    LazyVStack(alignment: .leading, spacing: 23) {
+                        ForEach(groupedDays, id: \.self) { day in
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(day, format: .dateTime.year().month().day().weekday(.wide))
+                                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                                    .foregroundStyle(GrowColors.text)
+                                ForEach(items.filter { Calendar.current.isDate($0.date, inSameDayAs: day) }) { item in
+                                    switch item {
+                                    case .evidence(let evidence):
+                                        let skill = appState.world.skill(id: evidence.skillId)
+                                        HistoryEvidenceRow(
+                                            evidence: evidence,
+                                            skill: skill?.name,
+                                            island: skill.flatMap { appState.world.domain(id: $0.domainId) }?.name,
+                                            isExpanded: expandedIDs.contains(item.id),
+                                            toggle: { toggle(item.id) }
+                                        )
+                                    case .conversation(let day):
+                                        let messages = conversationMessages(for: day)
+                                        NavigationLink {
+                                            HistoryConversationDetail(messages: messages, date: item.date)
+                                        } label: {
+                                            HistoryConversationRow(messages: messages, summary: selectedIslandID == nil ? day.summary?.happened : nil)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                            }
                         }
                     }
-                    .padding(.top, 2)
                 }
             }
-            .padding(.horizontal, GrowMetrics.pagePadding)
-            .padding(.top, 18)
-            .padding(.bottom, 72)
+            .padding(.horizontal, GrowMetrics.pagePadding).padding(.top, 18).padding(.bottom, 72)
             .frame(maxWidth: 620, alignment: .leading)
         }
         .foregroundStyle(GrowColors.text)
         .background { GrowSeaBackground() }
-        .navigationTitle("記録の履歴")
+        .navigationTitle("記録の履歴").navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            conversations = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" ? [] : ReflectionChatStore.all()
+        }
+    }
+
+    private var filters: some View {
+        HStack(spacing: 9) {
+            Button { showsCalendar.toggle() } label: {
+                Label(selectedDay.map { $0.formatted(.dateTime.month().day()) } ?? "日付", systemImage: "calendar")
+                    .lineLimit(1)
+            }
+            Menu {
+                Button("すべての島") { selectedIslandID = nil }
+                ForEach(appState.world.orderedDomains) { island in
+                    Button(island.name) { selectedIslandID = island.id }
+                }
+            } label: {
+                Label(selectedIslandID.flatMap { appState.world.domain(id: $0)?.name } ?? "すべての島", systemImage: "line.3.horizontal.decrease")
+                    .lineLimit(1)
+            }
+            if selectedDay != nil || selectedIslandID != nil {
+                Button("解除") { selectedDay = nil; selectedIslandID = nil; showsCalendar = false }
+            }
+            Spacer(minLength: 0)
+        }
+        .font(.system(size: 13, weight: .semibold, design: .rounded))
+        .foregroundStyle(GrowColors.seaBlue)
+        .buttonStyle(.plain)
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .background(Color.white.opacity(0.64), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func toggle(_ id: String) {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            if expandedIDs.contains(id) { expandedIDs.remove(id) } else { expandedIDs.insert(id) }
+        }
+    }
+
+    private func transcript(for evidenceID: String) -> [ReflectionChatMessage]? {
+        guard let day = conversations.first(where: { $0.messages.contains(where: { $0.evidenceID == evidenceID }) }),
+              let end = day.messages.firstIndex(where: { $0.evidenceID == evidenceID }) else { return nil }
+        // Several records may be saved from the same summary in succession.
+        // Skip that batch before finding the preceding conversation boundary.
+        var batchStart = end
+        while batchStart > 0 && day.messages[batchStart - 1].role == .savedRecord { batchStart -= 1 }
+        let boundary = day.messages[..<batchStart].lastIndex(where: { $0.role == .savedRecord })
+        return Array(day.messages[(boundary.map { $0 + 1 } ?? 0)...end])
+    }
+
+    private func conversationMessages(for day: ReflectionChatDay) -> [ReflectionChatMessage] {
+        guard let selectedIslandID else { return day.messages }
+        let matchingIDs = day.messages.compactMap(\.evidenceID).filter { id in
+            guard let evidence = appState.world.evidence.first(where: { $0.id == id }) else { return false }
+            return appState.world.skill(id: evidence.skillId)?.domainId == selectedIslandID
+        }
+        var seen = Set<String>()
+        return matchingIDs.flatMap { transcript(for: $0) ?? [] }
+            .filter { seen.insert($0.id).inserted }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
+}
+
+private struct HistoryEvidenceRow: View {
+    let evidence: GrowthEvidence
+    let skill: String?
+    let island: String?
+    let isExpanded: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button(action: toggle) {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "shoeprints.fill")
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(GrowColors.seaBlue)
+                        .frame(width: 32, height: 32).background(GrowColors.softBlue.opacity(0.7), in: Circle())
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(verbatim: evidence.title.isEmpty ? (skill ?? "記録") : evidence.title)
+                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text([island, skill].compactMap { $0 }.joined(separator: "  ·  "))
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .foregroundStyle(GrowColors.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let minutes = evidence.durationMinutes {
+                            Label("\(minutes)分", systemImage: "clock")
+                                .font(.system(size: 11, weight: .medium)).foregroundStyle(GrowColors.secondaryText)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 12, weight: .bold)).foregroundStyle(GrowColors.seaBlue)
+                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            if isExpanded {
+                Text(verbatim: evidence.text).font(.system(size: 14, weight: .medium, design: .rounded))
+                    .fixedSize(horizontal: false, vertical: true)
+
+            }
+        }
+        .padding(15).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.68), in: RoundedRectangle(cornerRadius: 17))
+    }
+}
+
+private struct HistoryConversationRow: View {
+    let messages: [ReflectionChatMessage]
+    let summary: String?
+
+    private var preview: String {
+        let savedSummary = summary?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !savedSummary.isEmpty { return savedSummary }
+        return messages.first(where: { $0.role == .person && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })?.text ?? "会話を読み返す"
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "bubble.left.and.bubble.right.fill")
+                .font(.system(size: 14)).foregroundStyle(GrowColors.seaBlue)
+                .frame(width: 32, height: 32).background(GrowColors.softBlue.opacity(0.7), in: Circle())
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Mimoとの会話").font(.system(size: 15, weight: .bold, design: .rounded))
+                Text(verbatim: preview).font(.system(size: 12)).foregroundStyle(GrowColors.secondaryText).lineLimit(2)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(GrowColors.seaBlue)
+        }
+        .padding(15).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.68), in: RoundedRectangle(cornerRadius: 17))
+    }
+}
+
+private struct HistoryConversationDetail: View {
+    let messages: [ReflectionChatMessage]
+    let date: Date
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(date, format: .dateTime.year().month().day().weekday(.wide))
+                    .font(.headline).foregroundStyle(GrowColors.secondaryText)
+                HistoryTranscript(messages: messages)
+            }
+            .padding(GrowMetrics.pagePadding)
+            .frame(maxWidth: 620, alignment: .leading)
+        }
+        .foregroundStyle(GrowColors.text)
+        .background { GrowSeaBackground() }
+        .navigationTitle("Mimoとの会話")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-private struct RecordHistoryEntry: View {
-    let evidence: GrowthEvidence
-    let skill: String?
-    let domain: String?
-    let showsLine: Bool
-
+private struct HistoryTranscript: View {
+    let messages: [ReflectionChatMessage]
     var body: some View {
-        HStack(alignment: .top, spacing: 13) {
-            VStack(spacing: 0) {
-                Circle()
-                    .fill(GrowColors.primary)
-                    .frame(width: 10, height: 10)
-                    .padding(.top, 5)
-                if showsLine {
-                    Rectangle()
-                        .fill(GrowColors.primary.opacity(0.28))
-                        .frame(width: 1.5)
-                        .frame(maxHeight: .infinity)
-                }
-            }
-            .frame(width: 12)
-
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 7) {
-                    Text(evidence.date, format: .dateTime.year().month().day())
-                        .foregroundStyle(GrowColors.secondaryText)
-                    if let domain {
-                        Text(verbatim: domain)
-                            .foregroundStyle(GrowColors.seaBlue)
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(messages) { message in
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(message.role == .person ? "あなた" : (message.role == .mimo ? "Mimo" : "記録"))
+                        .font(.system(size: 11, weight: .bold)).foregroundStyle(GrowColors.seaBlue)
+                    Text(verbatim: message.text).font(.system(size: 13, weight: .medium, design: .rounded))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if message.photoCount > 0 {
+                        Text("写真 \(message.photoCount)枚").font(.system(size: 11)).foregroundStyle(GrowColors.secondaryText)
                     }
-                }
-                .font(.system(size: 11, weight: .bold, design: .rounded))
-
-                if let skill {
-                    Text(verbatim: skill)
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
-                }
-                Text(verbatim: evidence.text)
-                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.text.opacity(0.78))
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
+                }.frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.bottom, 20)
-        }
+        }.padding(.top, 4)
     }
 }
 
@@ -229,13 +422,15 @@ struct GrowthOverTimeView: View {
     @State private var selectedRange: GrowthReviewRange = .month
     @State private var customStart = Calendar.current.date(byAdding: .month, value: -1, to: .now) ?? .now
     @State private var customEnd = Date()
-    @State private var showsEvidence = false
     @State private var interpretation: GrowthLetter?
     @State private var isLoadingInterpretation = false
 
     private var dates: (start: Date, end: Date) {
         if selectedRange == .custom {
-            return (min(customStart, customEnd), max(customStart, customEnd))
+            let calendar = Calendar.current
+            let start = calendar.startOfDay(for: min(customStart, customEnd))
+            let selectedEnd = calendar.startOfDay(for: max(customStart, customEnd))
+            return (start, min(.now, (calendar.date(byAdding: .day, value: 1, to: selectedEnd) ?? selectedEnd).addingTimeInterval(-1)))
         }
         return selectedRange.dates(now: .now)
     }
@@ -250,27 +445,6 @@ struct GrowthOverTimeView: View {
             .sorted { $0.date > $1.date }
     }
 
-    /// These labels are calculated deterministically from saved evidence. They
-    /// are not an AI judgement and never claim a type that isn't supported by
-    /// a repeat, a new skill, or explicit reflection wording in the record.
-    private var growthTypes: [GrowthTypeCount] {
-        let allEvidence = appState.world.evidence
-        let continuation = evidenceInRange.filter { item in
-            allEvidence.contains { $0.skillId == item.skillId && $0.date < item.date }
-        }.count
-        let newDirection = facts.newGrowthDirections.count
-        let reflectionWords = ["振り返", "気づ", "考え", "reflection", "reflect", "ふりかえ"]
-        let reflection = evidenceInRange.filter { item in
-            reflectionWords.contains { item.text.localizedCaseInsensitiveContains($0) }
-        }.count
-
-        return [
-            GrowthTypeCount(id: "continuation", title: "Continuation", japaneseTitle: "続けたこと", count: continuation, symbol: "arrow.triangle.2.circlepath"),
-            GrowthTypeCount(id: "new-direction", title: "Challenge", japaneseTitle: "新しい試み", count: newDirection, symbol: "sparkles"),
-            GrowthTypeCount(id: "reflection", title: "Reflection", japaneseTitle: "振り返り", count: reflection, symbol: "bubble.left.and.bubble.right")
-        ].filter { $0.count > 0 }
-    }
-
     private var factualNextStep: String {
         if let latest = evidenceInRange.first,
            let skill = appState.world.skill(id: latest.skillId)?.name {
@@ -280,7 +454,7 @@ struct GrowthOverTimeView: View {
     }
 
     private var taskID: String {
-        "\(selectedRange.rawValue)-\(dates.start.timeIntervalSinceReferenceDate)-\(dates.end.timeIntervalSinceReferenceDate)-\(appState.world.evidence.count)"
+        "\(selectedRange.rawValue)-\(dates.start.timeIntervalSinceReferenceDate)-\(Calendar.current.startOfDay(for: dates.end).timeIntervalSinceReferenceDate)-\(appState.world.evidence.count)"
     }
 
     var body: some View {
@@ -294,12 +468,9 @@ struct GrowthOverTimeView: View {
                 }
 
                 if facts.hasChanges {
-                    GrowthShiftPath(start: facts.start, end: facts.end, facts: facts)
                     factsArea
-                    growthTypesArea
                     interpretationArea
                     nextStepArea
-                    evidenceArea
                 } else {
                     emptyState
                 }
@@ -335,7 +506,6 @@ struct GrowthOverTimeView: View {
                     Button {
                         withAnimation(.easeInOut(duration: 0.2)) {
                             selectedRange = range
-                            showsEvidence = false
                         }
                     } label: {
                         Text(range.title)
@@ -370,39 +540,25 @@ struct GrowthOverTimeView: View {
 
     private var factsArea: some View {
         VStack(alignment: .leading, spacing: 13) {
-            Text("変わったこと")
+            Text("この期間の成長")
                 .font(.system(size: 17, weight: .bold, design: .rounded))
 
             ForEach(facts.domainChanges) { change in
-                ReflectionIslandChange(change: change)
+                ReflectionIslandChange(change: change, start: facts.start, end: facts.end)
+                Divider().overlay(GrowColors.line)
             }
 
-            if !facts.newGrowthDirections.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("新しく見えてきた方向", systemImage: "sparkles")
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
-                        .foregroundStyle(GrowColors.seaBlue)
-                    FlowingTags(items: facts.newGrowthDirections)
-                }
-                .padding(.top, 5)
+            if !facts.milestones.isEmpty {
+                Label(facts.milestones.joined(separator: "、"), systemImage: "sparkles")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(GrowColors.seaBlue)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-
-            FrequencyFact(facts: facts)
-                .padding(.top, 2)
-        }
-    }
-
-    @ViewBuilder
-    private var growthTypesArea: some View {
-        if !growthTypes.isEmpty {
-            VStack(alignment: .leading, spacing: 9) {
-                Text("成長タイプ")
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
-                HStack(spacing: 8) {
-                    ForEach(growthTypes) { type in
-                        GrowthTypeToken(type: type)
-                    }
-                }
+            if let latest = facts.trail.last {
+                Text("最近の取り組み：\(latest.title)")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(GrowColors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -411,9 +567,9 @@ struct GrowthOverTimeView: View {
     private var interpretationArea: some View {
         // The database section above always remains available. This second
         // layer appears only when the real on-device model can interpret it.
-        if GrowthOrganizer.canUseAI {
+        if GrowthOrganizer.canUseAI && facts.hasChanges {
             VStack(alignment: .leading, spacing: 10) {
-                Label("AIが見つけた変化", systemImage: "sparkles")
+                Label("見えてきた変化", systemImage: "sparkles")
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(GrowColors.seaBlue)
 
@@ -427,15 +583,18 @@ struct GrowthOverTimeView: View {
                     .padding(.vertical, 10)
                 } else if let interpretation, interpretation.usedAI {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text(verbatim: interpretation.opening)
-                            .lineLimit(2)
                         Text(verbatim: interpretation.changes)
-                            .lineLimit(2)
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .font(.system(size: 14, weight: .medium, design: .rounded))
                     .padding(16)
                     .background(GrowColors.softBlue.opacity(0.48), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                } else {
+                    Text("AIによる振り返りを生成できませんでした。記録から集計した変化はご覧いただけます。")
+                        .font(.system(size: 13, design: .rounded))
+                        .foregroundStyle(GrowColors.secondaryText)
+                    Button("もう一度試す") { Task { await loadInterpretation() } }
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
                 }
             }
         }
@@ -443,7 +602,7 @@ struct GrowthOverTimeView: View {
 
     private var nextStepArea: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("次の小さな一歩")
+            Text("これからの一歩")
                 .font(.system(size: 16, weight: .bold, design: .rounded))
                 .foregroundStyle(GrowColors.seaBlue)
             Text(verbatim: interpretation?.usedAI == true ? interpretation?.nextStep ?? factualNextStep : factualNextStep)
@@ -452,34 +611,6 @@ struct GrowthOverTimeView: View {
         }
         .padding(16)
         .background(Color.white.opacity(0.54), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-
-    private var evidenceArea: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Button {
-                withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
-                    showsEvidence.toggle()
-                }
-            } label: {
-                HStack {
-                    Label("この期間の足跡を見る", systemImage: "shoeprints.fill")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                    Spacer()
-                    Image(systemName: showsEvidence ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 12, weight: .bold))
-                }
-                .foregroundStyle(GrowColors.text.opacity(0.82))
-                .padding(.horizontal, 16)
-                .frame(height: 48)
-                .background(Color.white.opacity(0.56), in: Capsule())
-            }
-            .buttonStyle(.plain)
-
-            if showsEvidence {
-                ReflectionEvidenceList(evidence: evidenceInRange, world: appState.world)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
     }
 
     private var emptyState: some View {
@@ -499,19 +630,15 @@ struct GrowthOverTimeView: View {
     }
 
     private func loadInterpretation() async {
-        guard facts.hasChanges, GrowthOrganizer.canUseAI else {
+        guard facts.hasChanges else {
             interpretation = nil
             isLoadingInterpretation = false
             return
         }
+        interpretation = nil
         isLoadingInterpretation = true
         let snapshot = facts
-        let result = await GrowthOrganizer.writeLetter(
-            periodTitle: selectedRange.title,
-            facts: snapshot,
-            world: appState.world,
-            outputLanguagePreference: appState.profile.aiOutputLanguage
-        )
+        let result = await GrowthOrganizer.interpretGrowthReview(facts: snapshot, world: appState.world, outputLanguagePreference: appState.profile.aiOutputLanguage)
         guard !Task.isCancelled else { return }
         interpretation = result.usedAI ? result : nil
         isLoadingInterpretation = false
@@ -586,6 +713,11 @@ struct AILettersView: View {
         let current = scope.dates(anchor: .now, profile: appState.profile, world: appState.world)
         return abs(current.start.timeIntervalSince(dates.start)) < 1
     }
+    private var dailyLetterInOtherInbox: Bool {
+        guard scope == .today, let domainID,
+              let existing = appState.existingLetterForGeneration(scopeRawValue: scope.rawValue, domainID: domainID, periodStart: dates.start) else { return false }
+        return existing.domainID != domainID
+    }
     private var canMoveForward: Bool {
         scope != .milestone && !isCurrentPeriod
     }
@@ -603,17 +735,10 @@ struct AILettersView: View {
     }
     private var milestoneDescription: String {
         guard scope == .milestone else { return scope.title }
-        if let createdAt = appState.profile.createdAt {
-            let days = Calendar.current.dateComponents([.day], from: createdAt, to: .now).day ?? 0
-            if days >= 100 { return "Growを100日使った節目" }
-            if days >= 30 { return "Growを\(days)日続けた節目" }
+        if let levelUp = facts.levelUps.first {
+            return "「\(levelUp.island)」がLv.\(levelUp.before)からLv.\(levelUp.after)になった節目"
         }
-        if let highest = appState.world.orderedDomains
-            .map({ (domain: $0, state: appState.world.energyState(for: $0.id)) })
-            .max(by: { $0.state.level < $1.state.level }), highest.state.level > 1 {
-            return "「\(highest.domain.name)」がLevel \(highest.state.level)になった節目"
-        }
-        return "ここまでの足跡を読み返す節目"
+        return "まだレベルアップの記録はありません"
     }
 
     var body: some View {
@@ -666,21 +791,24 @@ struct AILettersView: View {
             .allowsHitTesting(presentedSavedLetter == nil)
 
             if let saved = presentedSavedLetter {
-                Color.black.opacity(0.28)
-                    .ignoresSafeArea()
+                GeometryReader { proxy in
+                    ZStack {
+                        Color.black.opacity(0.28)
+                            .ignoresSafeArea()
+                            .contentShape(Rectangle())
+                            .onTapGesture(perform: finishReadingLetter)
+                        LetterPopupCard(
+                            letter: saved,
+                            hasNextLetter: isPresentingUnreadSequence && !unreadQueue.isEmpty,
+                            maxHeight: max(200, proxy.size.height - 36),
+                            onNext: finishReadingLetter
+                        )
+                        .padding(.horizontal, 16)
+                    }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                    .onTapGesture(perform: finishReadingLetter)
-                    .zIndex(5)
-
-                LetterPopupCard(
-                    letter: saved,
-                    hasNextLetter: isPresentingUnreadSequence && !unreadQueue.isEmpty,
-                    onNext: finishReadingLetter
-                )
-                    .padding(.horizontal, 25)
-                    .transition(.scale(scale: 0.96).combined(with: .opacity))
-                    .zIndex(6)
+                }
+                .transition(.opacity)
+                .zIndex(5)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -861,7 +989,21 @@ struct AILettersView: View {
                 .foregroundStyle(GrowColors.seaBlue)
             Text("この期間の手紙はありません。")
                 .font(.system(size: 17, weight: .bold, design: .rounded))
-            if facts.hasChanges {
+            if dailyLetterInOtherInbox {
+                Text("この日の手紙はすでに別の信箱に届いています。世界の信箱から確認できます。")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(GrowColors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if facts.hasChanges {
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("この期間の足跡")
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                    LetterFootprintPath(points: facts.trail)
+                    Text("足跡 \(facts.totalEvidenceCount)件・活動 \(facts.activeDayCount)日")
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundStyle(GrowColors.secondaryText)
+                    if scope == .milestone { LevelUpMap(change: facts.levelUps.first, facts: facts) }
+                }
                 Text(generationUnavailable
                     ? "AIが利用できる状態で、もう一度お試しください。"
                     : "この期間の記録から、新しい手紙を作れます。")
@@ -876,6 +1018,7 @@ struct AILettersView: View {
                         .background(GrowColors.primary, in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .disabled(scope == .milestone && facts.levelUps.isEmpty)
             }
         }
         .padding(20)
@@ -887,6 +1030,8 @@ struct AILettersView: View {
         let component: Calendar.Component = scope == .today ? .day : (scope == .week ? .weekOfYear : .month)
         let next = Calendar.current.date(byAdding: component, value: value, to: anchorDate) ?? anchorDate
         anchorDate = min(next, .now)
+        isLoading = false
+        generationUnavailable = false
     }
 
     private func createHistoricalLetter() {
@@ -894,40 +1039,25 @@ struct AILettersView: View {
     }
 
     private func generateAndSaveLetter() async {
+        guard !isLoading else { return }
         isLoading = true
         generationUnavailable = false
-        let snapshot = facts
-        let result = await GrowthOrganizer.writeLetter(
-            periodTitle: milestoneDescription,
-            facts: snapshot,
-            world: appState.world,
-            outputLanguagePreference: appState.profile.aiOutputLanguage
-        )
+        let requestedScope = scope
+        let requestedDates = dates
+        let requestedTitle = milestoneDescription
+        let result = await appState.generateLetter(scope: requestedScope, domainID: domainID, start: requestedDates.start, end: requestedDates.end, title: requestedTitle)
         guard !Task.isCancelled else { return }
-        guard result.usedAI else {
+        guard scope == requestedScope, abs(dates.start.timeIntervalSince(requestedDates.start)) < 1 else { return }
+        isLoading = false
+        guard let saved = result else {
             letter = nil
             generationUnavailable = true
-            isLoading = false
             return
         }
-        appState.saveLetter(
-            scopeRawValue: scope.rawValue,
-            domainID: domainID,
-            outputLanguage: appState.profile.aiOutputLanguage,
-            periodStart: dates.start,
-            periodEnd: dates.end,
-            letter: result
-        )
-        if let justSaved = appState.savedLetter(
-            scopeRawValue: scope.rawValue,
-            domainID: domainID,
-            outputLanguage: appState.profile.aiOutputLanguage,
-            periodStart: dates.start
-        ) {
-            openLetter(justSaved)
-        }
-        letter = result
-        isLoading = false
+        // A single daily letter may already belong to another inbox.
+        guard domainID == nil || saved.domainID == domainID else { return }
+        openLetter(saved)
+        letter = saved.letter
     }
 }
 
@@ -937,127 +1067,129 @@ private struct GrowthShiftPath: View {
     let facts: GrowthReflectionFacts
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             Text("この期間の成長軌跡")
                 .font(.system(size: 16, weight: .bold, design: .rounded))
-
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text(start, format: .dateTime.month().day())
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundStyle(GrowColors.secondaryText)
-                    Spacer()
-                    Text("いま")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundStyle(GrowColors.secondaryText)
-                    Text(end, format: .dateTime.month().day())
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundStyle(GrowColors.secondaryText)
-                }
-
-                HStack(alignment: .center, spacing: 0) {
-                    Image(systemName: "circle.fill")
-                        .font(.system(size: 8))
-                        .foregroundStyle(GrowColors.secondaryText.opacity(0.66))
-                    ReviewDottedPath()
-
-                    if facts.domainChanges.isEmpty {
-                        Image(systemName: "shoeprints.fill")
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(GrowColors.seaBlue)
-                    } else {
-                        ForEach(Array(facts.domainChanges.prefix(3).enumerated()), id: \.element.id) { index, change in
-                            ReviewIslandStop(change: change, isPrimary: index == 0)
-                            if index < min(facts.domainChanges.count, 3) - 1 {
-                                ReviewDottedPath()
-                            }
-                        }
-                    }
-
-                    ReviewDottedPath()
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(GrowColors.seaBlue)
-                }
-                .frame(maxWidth: .infinity, minHeight: 77)
+            if let change = facts.domainChanges.first {
+                HStack(spacing: 12) {
+                    snapshot(label: start.formatted(.dateTime.month().day()), level: change.levelBefore, energy: change.energyBefore)
+                    Image(systemName: "arrow.right").foregroundStyle(GrowColors.seaBlue)
+                    snapshot(label: end.formatted(.dateTime.month().day()), level: change.levelAfter, energy: change.energyAfter)
+                }.frame(maxWidth: .infinity)
+                Text(change.domainName).font(.system(size: 13, weight: .bold, design: .rounded))
+                    .frame(maxWidth: .infinity)
             }
+            LetterFootprintPath(points: facts.trail)
         }
         .padding(16)
         .background(Color.white.opacity(0.48), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
-}
 
-private struct ReviewDottedPath: View {
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(0..<3, id: \.self) { _ in
-                Circle()
-                    .fill(GrowColors.seaBlue.opacity(0.48))
-                    .frame(width: 4, height: 4)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-private struct ReviewIslandStop: View {
-    let change: GrowthReflectionDomainChange
-    let isPrimary: Bool
-
-    var body: some View {
-        VStack(spacing: 2) {
-            BundlePNGImage(name: change.style.imageName)
-                .scaledToFit()
-                .frame(width: isPrimary ? 59 : 47, height: isPrimary ? 43 : 35)
-                .shadow(color: GrowColors.seaBlue.opacity(0.16), radius: 5, y: 3)
-            Image(systemName: "shoeprints.fill")
-                .font(.system(size: 8, weight: .bold))
-                .foregroundStyle(GrowColors.seaBlue)
+    private func snapshot(label: String, level: Int, energy: Int) -> some View {
+        VStack(spacing: 3) {
+            Text(label).font(.system(size: 11, weight: .bold, design: .rounded))
+                .foregroundStyle(GrowColors.secondaryText)
+            BundlePNGImage(name: IslandEnergyState(lifetimeEnergy: energy).islandImageName)
+                .scaledToFit().frame(width: 100, height: 72)
+            Text("Lv.\(level)").font(.system(size: 15, weight: .bold, design: .rounded))
         }
     }
 }
 
 private struct ReflectionIslandChange: View {
     let change: GrowthReflectionDomainChange
+    let start: Date
+    let end: Date
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Image(systemName: change.style.icon)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(GrowColors.primary)
-                    .frame(width: 34, height: 34)
-                    .background(Color.white.opacity(0.60), in: Circle())
-                Text(verbatim: change.domainName)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
-                Spacer(minLength: 0)
-                Text("Lv. \(change.levelBefore)")
-                    .foregroundStyle(GrowColors.secondaryText)
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: change.domainName)
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .center, spacing: 8) {
+                snapshot(label: "期間前", date: start, energy: change.energyBefore, level: change.levelBefore)
                 Image(systemName: "arrow.right")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(GrowColors.primary)
-                Text("Lv. \(change.levelAfter)")
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(GrowColors.seaBlue)
+                    .accessibilityHidden(true)
+                snapshot(label: "期間末", date: end, energy: change.energyAfter, level: change.levelAfter)
             }
-            .font(.system(size: 13, weight: .bold, design: .rounded))
-
-            HStack(spacing: 9) {
-                Text("+ \(change.addedEvidenceCount) Evidence")
-                if change.energyAdded > 0 {
-                    Text("+ \(change.energyAdded) Energy")
+            .frame(maxWidth: .infinity)
+            Label("この期間の足跡 +\(change.addedEvidenceCount)", systemImage: "shoeprints.fill")
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundStyle(GrowColors.seaBlue)
+            if !change.newSkills.isEmpty {
+                Text("新しいSkill")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(GrowColors.secondaryText)
+                ReviewWrappingLayout(spacing: 7) {
+                    ForEach(Array(change.newSkills.enumerated()), id: \.offset) { _, skill in
+                        Text(verbatim: skill)
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .foregroundStyle(GrowColors.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .background(GrowColors.softBlue.opacity(0.72), in: Capsule())
+                    }
                 }
             }
-            .font(.system(size: 12, weight: .semibold, design: .rounded))
-            .foregroundStyle(GrowColors.secondaryText)
-
-            if !change.newSkills.isEmpty {
-                FlowingTags(items: change.newSkills)
-            }
         }
-        .padding(15)
+        .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.52), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.white.opacity(0.72)))
+    }
+
+    private func snapshot(label: String, date: Date, energy: Int, level: Int) -> some View {
+        VStack(spacing: 3) {
+            Text(label).font(.system(size: 12, weight: .bold, design: .rounded))
+            Text(date, format: .dateTime.year().month().day())
+                .font(.system(size: 10, weight: .medium, design: .rounded))
+                .foregroundStyle(GrowColors.secondaryText)
+            BundlePNGImage(name: IslandEnergyState(lifetimeEnergy: energy).islandImageName)
+                .scaledToFit().frame(width: 100, height: 78)
+            Text("Lv.\(level)").font(.system(size: 15, weight: .bold, design: .rounded))
+            Text("Energy \(energy)")
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(GrowColors.secondaryText)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The row widths come from the parent, while long individual names may wrap.
+private struct ReviewWrappingLayout: Layout {
+    var spacing: CGFloat = 7
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 320
+        return arrange(subviews, width: width).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let arranged = arrange(subviews, width: bounds.width)
+        for (index, position) in arranged.positions.enumerated() {
+            subviews[index].place(at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y), anchor: .topLeading,
+                                  proposal: ProposedViewSize(width: min(bounds.width, arranged.sizes[index].width), height: arranged.sizes[index].height))
+        }
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> (size: CGSize, positions: [CGPoint], sizes: [CGSize]) {
+        let available = max(1, width)
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var positions: [CGPoint] = []
+        var sizes: [CGSize] = []
+        for subview in subviews {
+            let natural = subview.sizeThatFits(.unspecified)
+            let size = natural.width > available ? subview.sizeThatFits(ProposedViewSize(width: available, height: nil)) : natural
+            if x > 0 && x + size.width > available { x = 0; y += rowHeight + spacing; rowHeight = 0 }
+            positions.append(CGPoint(x: x, y: y))
+            sizes.append(size)
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+        return (CGSize(width: available, height: y + rowHeight), positions, sizes)
     }
 }
 
@@ -1076,34 +1208,6 @@ private struct FrequencyFact: View {
             .font(.system(size: 13, weight: .medium, design: .rounded))
             .foregroundStyle(GrowColors.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-private struct GrowthTypeCount: Identifiable {
-    let id: String
-    let title: String
-    let japaneseTitle: String
-    let count: Int
-    let symbol: String
-}
-
-private struct GrowthTypeToken: View {
-    let type: GrowthTypeCount
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: type.symbol)
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(GrowColors.seaBlue)
-            Text(type.japaneseTitle)
-                .font(.system(size: 10, weight: .bold, design: .rounded))
-            Text("× \(type.count)")
-                .font(.system(size: 14, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.text)
-        }
-        .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
-        .padding(10)
-        .background(Color.white.opacity(0.48), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -1185,19 +1289,22 @@ private struct LetterPopupCard: View {
     @EnvironmentObject private var appState: GrowAppState
     let letter: SavedAILetter
     let hasNextLetter: Bool
+    let maxHeight: CGFloat
     let onNext: () -> Void
 
     private var facts: GrowthReflectionFacts {
         appState.world.reflectionFacts(
             from: letter.periodStart,
             to: letter.periodEnd,
-            domainID: letter.domainID
+            domainID: letter.domainID,
+            knownAt: letter.createdAt
         )
     }
 
     var body: some View {
         VStack(spacing: 9) {
             LetterPaper(scope: letter.scope, facts: facts, letter: letter.letter)
+                .frame(maxHeight: max(150, maxHeight - (hasNextLetter ? 48 : 0)))
                 .padding(1)
 
             if hasNextLetter {
@@ -1226,9 +1333,7 @@ private struct LetterPaper: View {
         Array(facts.domainChanges.prefix(3))
     }
 
-    private var levelChange: GrowthReflectionDomainChange? {
-        facts.domainChanges.first(where: \.hasLevelChange) ?? facts.domainChanges.first
-    }
+    private var levelChange: GrowthReflectionLevelUp? { facts.levelUps.first }
 
     private var dateLabel: String {
         switch scope {
@@ -1239,14 +1344,14 @@ private struct LetterPaper: View {
         case .month:
             return facts.start.formatted(.dateTime.year().month())
         case .milestone:
-            return facts.end.formatted(.dateTime.year().month().day())
+            return (facts.levelUps.first?.date ?? facts.end).formatted(.dateTime.year().month().day())
         }
     }
 
     private var keywordTags: [String] {
-        let source = facts.newGrowthDirections.isEmpty ? facts.activeDomains : facts.newGrowthDirections
+        let source = facts.trail.reversed().map(\.skill) + facts.activeDomains
         var unique: [String] = []
-        for item in source where !unique.contains(item) {
+        for item in source where !unique.contains(item) && item.count <= 18 && item.rangeOfCharacter(from: CharacterSet(charactersIn: "。！？\n")) == nil {
             unique.append(item)
         }
         return Array(unique.prefix(3))
@@ -1261,18 +1366,33 @@ private struct LetterPaper: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        ScrollView(.vertical, showsIndicators: true) {
+        VStack(alignment: .leading, spacing: 16) {
             LetterHeadline(scope: scope, dateLabel: dateLabel, summary: displaySummary)
+            if !letter.changes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && letter.changes != letter.opening {
+                Text(verbatim: letter.changes)
+                    .font(.system(size: 16, weight: .medium, design: .rounded))
+                    .foregroundStyle(GrowColors.text)
+                    .lineSpacing(5)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !letter.remember.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text(verbatim: letter.remember)
+                    .font(.system(size: 16, weight: .medium, design: .rounded))
+                    .foregroundStyle(GrowColors.text)
+                    .lineSpacing(5)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             switch scope {
             case .today:
-                DailyLetterTrail(changes: changes)
+                LetterFootprintPath(points: facts.trail)
             case .week:
-                IslandActivityMap(title: "今週の島", changes: changes)
-                LetterFootprintPath(changes: changes)
+                IslandActivityMap(title: "今週の島", changes: changes.filter { $0.addedEvidenceCount > 0 })
+                LetterFootprintPath(points: facts.trail)
             case .month:
-                IslandActivityMap(title: "今月の島", changes: changes)
-                LetterFootprintPath(changes: changes)
+                IslandActivityMap(title: "今月の島", changes: changes.filter { $0.addedEvidenceCount > 0 })
+                LetterFootprintPath(points: facts.trail)
                 LetterKeywordTags(tags: keywordTags)
             case .milestone:
                 LevelUpMap(change: levelChange, facts: facts)
@@ -1291,8 +1411,9 @@ private struct LetterPaper: View {
                     .foregroundStyle(GrowColors.secondaryText.opacity(0.78))
             }
         }
-        .padding(21)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
+        }
         .background(
             LinearGradient(
                 // A letter must be readable on its own. Keep the sea only
@@ -1308,6 +1429,7 @@ private struct LetterPaper: View {
             ),
             in: RoundedRectangle(cornerRadius: 25, style: .continuous)
         )
+        .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(Color.white, lineWidth: 1.3))
         .shadow(color: GrowColors.seaBlue.opacity(0.12), radius: 16, y: 8)
     }
@@ -1333,84 +1455,53 @@ private struct LetterHeadline: View {
             Text(verbatim: summary)
                 .font(.system(size: 20, weight: .bold, design: .rounded))
                 .foregroundStyle(GrowColors.text)
-                .lineLimit(3)
+                .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
 
-private struct DailyLetterTrail: View {
-    let changes: [GrowthReflectionDomainChange]
-
-    var body: some View {
-        LetterFootprintPath(changes: changes)
-        .padding(.vertical, 5)
-    }
-}
-
+/// Actual recorded actions, in chronological order, rather than island ranking.
 private struct LetterFootprintPath: View {
-    let changes: [GrowthReflectionDomainChange]
+    let points: [GrowthReflectionTrailPoint]
+
+    private var displayed: [GrowthReflectionTrailPoint] {
+        guard points.count > 3 else { return points }
+        return [points[0], points[points.count / 2], points[points.count - 1]]
+    }
 
     var body: some View {
-        if changes.isEmpty {
-            HStack(spacing: 8) {
-                Image(systemName: "figure.walk")
-                Text("次の記録が、この期間の最初の足跡になります。")
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
-            }
-            .foregroundStyle(GrowColors.secondaryText)
-            .frame(maxWidth: .infinity, minHeight: 58)
+        if displayed.isEmpty {
+            Text("この期間の足跡はまだありません。")
+                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .foregroundStyle(GrowColors.secondaryText)
         } else {
-            HStack(alignment: .center, spacing: 0) {
-                ForEach(Array(changes.enumerated()), id: \.element.id) { index, change in
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(Array(displayed.enumerated()), id: \.element.id) { index, point in
                     if index > 0 {
-                        DashedSeaPath()
+                        HStack(spacing: 3) {
+                            ForEach(0..<3, id: \.self) { _ in
+                                Circle().fill(GrowColors.seaBlue.opacity(0.4)).frame(width: 4, height: 4)
+                            }
+                        }
+                        .frame(maxWidth: .infinity).padding(.top, 13)
                     }
-                    TrailIslandNode(change: change, isPrimary: index == 0)
+                    VStack(spacing: 4) {
+                        Image(systemName: "shoeprints.fill")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(GrowColors.seaBlue)
+                            .frame(width: 29, height: 29)
+                            .background(Color.white.opacity(0.78), in: Circle())
+                        Text(point.title).font(.system(size: 10, weight: .bold, design: .rounded))
+                            .lineLimit(2).multilineTextAlignment(.center)
+                        Text(point.island).font(.system(size: 9, weight: .medium, design: .rounded))
+                            .foregroundStyle(GrowColors.secondaryText).lineLimit(1)
+                        Text(point.date, format: .dateTime.month().day())
+                            .font(.system(size: 9, weight: .medium, design: .rounded))
+                            .foregroundStyle(GrowColors.secondaryText)
+                    }.frame(maxWidth: 76)
                 }
-            }
-            .frame(maxWidth: .infinity, minHeight: 76)
-        }
-    }
-}
-
-private struct DashedSeaPath: View {
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(0..<3, id: \.self) { _ in
-                Image(systemName: "circle.fill")
-                    .font(.system(size: 4))
-                    .foregroundStyle(GrowColors.seaBlue.opacity(0.55))
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-private struct TrailIslandNode: View {
-    let change: GrowthReflectionDomainChange
-    let isPrimary: Bool
-
-    var body: some View {
-        VStack(spacing: 3) {
-            ZStack(alignment: .bottomTrailing) {
-                Circle()
-                    .fill(GrowColors.softBlue.opacity(isPrimary ? 0.72 : 0.48))
-                    .frame(width: isPrimary ? 48 : 40, height: isPrimary ? 48 : 40)
-                BundlePNGImage(name: change.style.imageName)
-                    .scaledToFit()
-                    .frame(width: isPrimary ? 47 : 39, height: isPrimary ? 47 : 39)
-                Image(systemName: "figure.walk")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(GrowColors.seaBlue)
-                    .padding(3)
-                    .background(.white, in: Circle())
-                    .offset(x: 3, y: 3)
-            }
-            Text(change.domainName)
-                .font(.system(size: 10, weight: .bold, design: .rounded))
-                .lineLimit(1)
-                .frame(maxWidth: 68)
+            }.frame(maxWidth: .infinity, minHeight: 65)
         }
     }
 }
@@ -1434,7 +1525,7 @@ private struct IslandActivityMap: View {
                 HStack(alignment: .bottom, spacing: 12) {
                     ForEach(Array(changes.enumerated()), id: \.element.id) { index, change in
                         VStack(spacing: 2) {
-                            BundlePNGImage(name: change.style.imageName)
+                            BundlePNGImage(name: IslandEnergyState(lifetimeEnergy: change.energyAfter).islandImageName)
                                 .scaledToFit()
                                 .frame(width: sizes[index], height: sizes[index] * 0.72)
                                 .shadow(color: GrowColors.seaBlue.opacity(0.15), radius: 5, y: 3)
@@ -1442,6 +1533,9 @@ private struct IslandActivityMap: View {
                                 .font(.system(size: index == 0 ? 11 : 10, weight: .bold, design: .rounded))
                                 .lineLimit(1)
                                 .frame(maxWidth: sizes[index] + 16)
+                            Text("足跡 \(change.addedEvidenceCount)")
+                                .font(.system(size: 9, weight: .medium, design: .rounded))
+                                .foregroundStyle(GrowColors.secondaryText)
                         }
                         .frame(maxWidth: .infinity, alignment: .center)
                     }
@@ -1478,7 +1572,7 @@ private struct LetterKeywordTags: View {
 }
 
 private struct LevelUpMap: View {
-    let change: GrowthReflectionDomainChange?
+    let change: GrowthReflectionLevelUp?
     let facts: GrowthReflectionFacts
 
     var body: some View {
@@ -1489,29 +1583,33 @@ private struct LevelUpMap: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let change {
                 HStack(alignment: .center, spacing: 12) {
-                    LevelLabel(level: change.levelBefore, isNew: false)
+                    VStack(spacing: 2) {
+                        BundlePNGImage(name: IslandEnergyState(lifetimeEnergy: IslandEnergyState.levelThresholds[change.before - 1]).islandImageName)
+                            .scaledToFit().frame(width: 62, height: 48)
+                        LevelLabel(level: change.before, isNew: false)
+                    }
                     Image(systemName: "arrow.right")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(GrowColors.seaBlue.opacity(0.72))
                     VStack(spacing: 1) {
-                        BundlePNGImage(name: change.style.imageName)
+                        BundlePNGImage(name: IslandEnergyState(lifetimeEnergy: IslandEnergyState.levelThresholds[change.after - 1]).islandImageName)
                             .scaledToFit()
                             .frame(width: 92, height: 66)
                             .shadow(color: GrowColors.seaBlue.opacity(0.18), radius: 7, y: 3)
-                        Text(change.domainName)
+                        Text(change.island)
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                     }
                     Image(systemName: "arrow.right")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(GrowColors.seaBlue.opacity(0.72))
-                    LevelLabel(level: change.levelAfter, isNew: true)
+                    LevelLabel(level: change.after, isNew: true)
                 }
                 .frame(maxWidth: .infinity)
             } else {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 34, weight: .medium))
-                    .foregroundStyle(GrowColors.seaBlue)
-                    .frame(maxWidth: .infinity, minHeight: 86)
+                Text("この期間に確認できるレベルアップはありません。")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(GrowColors.secondaryText)
+                    .frame(maxWidth: .infinity, minHeight: 60)
             }
         }
         .padding(.vertical, 5)
@@ -1542,7 +1640,7 @@ private struct LetterFactHighlights: View {
     private var factLabels: [String] {
         var labels: [String] = []
         if facts.totalEvidenceCount > 0 { labels.append("＋\(facts.totalEvidenceCount)") }
-        if facts.activeDayCount > 0 { labels.append("\(facts.activeDayCount)日続いた") }
+        if facts.activeDayCount > 0 { labels.append("\(facts.activeDayCount)日活動") }
         if let level = changes.first(where: \.hasLevelChange) {
             labels.append("Lv.\(level.levelBefore) → Lv.\(level.levelAfter)")
         } else if let skill = changes.flatMap(\.newSkills).first {
@@ -1556,11 +1654,11 @@ private struct LetterFactHighlights: View {
             HStack(spacing: 7) {
                 ForEach(factLabels, id: \.self) { label in
                     Text(label)
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(GrowColors.text.opacity(0.86))
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 6)
-                        .background(Color.white.opacity(0.7), in: Capsule())
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .foregroundStyle(GrowColors.secondaryText)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.white.opacity(0.4), in: Capsule())
                 }
             }
         }

@@ -17,17 +17,22 @@ struct ReflectionChatMessage: Identifiable, Codable, Equatable {
     var text: String
     var photoCount: Int = 0
     var createdAt: Date = .now
+    /// Older transcripts do not have this link; they remain readable by day.
+    var evidenceID: String? = nil
 }
 
-private struct ReflectionChatDay: Codable, Identifiable {
+struct ReflectionChatDay: Codable, Identifiable {
     var id: String { dayKey }
     var dayKey: String
     var messages: [ReflectionChatMessage]
     var summary: ReflectionSummary?
     var updatedAt: Date
+    var pendingDrafts: [GrowthDraft]? = nil
+    var pendingUsedAI: Bool? = nil
+    var pendingReplyID: String? = nil
 }
 
-private enum ReflectionChatStore {
+enum ReflectionChatStore {
     private static let storageKey = "grow.reflection.chat.days.v1"
 
     static func dayKey(for date: Date = .now) -> String {
@@ -89,17 +94,26 @@ struct ReflectionChatView: View {
     @State private var dayKey = ReflectionChatStore.dayKey()
     @State private var messages: [ReflectionChatMessage] = []
     @State private var reflectionSummary: ReflectionSummary?
+    @State private var pendingDrafts: [GrowthDraft] = []
+    @State private var pendingUsedAI = false
     @State private var composer = ""
+    @State private var composerRevision = 0
     @State private var isReplying = false
     @State private var isSummarizing = false
+    @State private var pendingReplyID: String?
+    @State private var summaryFailed = false
+    @State private var summaryRequestID: UUID?
+    @State private var summaryTask: Task<Void, Never>?
     @State private var showsSummaryReview = false
     @State private var isVoiceCaptureActive = false
     @State private var selectedPhotos: [PhotosPickerItem] = []
     @State private var photoData: [Data] = []
     @State private var completedDraft: GrowthDraft?
-    @State private var completionStartProgress = 0.0
+    @State private var completionMoment: GrowthMoment?
     @State private var showsRecordCompletion = false
     @StateObject private var speechController = AddGrowthSpeechController()
+    @StateObject private var mimoSession = MimoSessionController()
+    @FocusState private var composerFocused: Bool
 
     init(preferredDomainID: String? = nil) {
         self.preferredDomainID = preferredDomainID
@@ -122,7 +136,7 @@ struct ReflectionChatView: View {
     /// person has added a fresh turn.  This avoids repeatedly summarizing the
     /// same finished conversation.
     private var hasNewConversationToSummarize: Bool {
-        messagesForCurrentReflection.contains { $0.role == .person }
+        messagesForCurrentReflection.contains { $0.role == .person && !AIBehaviorRules.requestsSummary($0.text) }
     }
 
     /// A saved card is a boundary, not part of the next draft. Only the
@@ -198,7 +212,8 @@ struct ReflectionChatView: View {
                 let spoken = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard isVoiceCaptureActive, !spoken.isEmpty else { return }
                 isVoiceCaptureActive = false
-                composer = spoken
+                let existing = composer.trimmingCharacters(in: .whitespacesAndNewlines)
+                composer = existing.isEmpty ? spoken : existing + " " + spoken
             }
             .onChange(of: selectedPhotos) { _, items in
                 Task {
@@ -234,11 +249,19 @@ struct ReflectionChatView: View {
                             reflectionSummary = updated
                             persist()
                         },
-                        onSaved: { updated, draft, energyStartProgress in
+                        onSaved: { updated, draft, moment in
                             reflectionSummary = updated
+                            if !pendingDrafts.isEmpty { pendingDrafts.removeFirst() }
+                            pendingReplyID = nil
+                            messages.append(ReflectionChatMessage(
+                                role: .savedRecord,
+                                text: "島：\(draft.domainName)\n経験：\(draft.experienceTitle)\n詳細：\(draft.evidenceText)",
+                                evidenceID: draft.id
+                            ))
+                            persist()
                             completedDraft = draft
-                            completionStartProgress = energyStartProgress
-                            showsRecordCompletion = true
+                            completionMoment = moment
+                            showsRecordCompletion = moment != nil
                         }
                     )
                     .environmentObject(appState)
@@ -246,13 +269,15 @@ struct ReflectionChatView: View {
                 }
             }
             .fullScreenCover(isPresented: $showsRecordCompletion, onDismiss: addSavedRecordToConversation) {
-                if let completedDraft {
-                    ReflectionRecordCompletionView(
-                        draft: completedDraft,
-                        startProgress: completionStartProgress,
-                        onDone: { showsRecordCompletion = false }
-                    )
-                    .environmentObject(appState)
+                if let completionMoment {
+                    ZStack {
+                        GrowSeaBackground().ignoresSafeArea()
+                        ScrollView {
+                            GrowthMomentView(moment: completionMoment) { showsRecordCompletion = false }
+                                .padding(20).frame(maxWidth: .infinity)
+                        }
+                    }
+                    .foregroundStyle(GrowColors.text)
                 }
             }
         }
@@ -263,8 +288,34 @@ struct ReflectionChatView: View {
             ScrollView {
                 LazyVStack(spacing: 14) {
                     ForEach(messages) { message in
-                        ReflectionMessageBubble(message: message)
+                        ReflectionMessageBubble(
+                            message: message,
+                            canContinue: isToday && !isReplying && !isSummarizing && pendingReplyID == nil && message.id == messages.last?.id && message.role == .mimo && MimoConversationRules.mayNeedContinuation(message.text),
+                            onContinue: requestContinuation
+                        )
                             .id(message.id)
+                    }
+                    if isToday, let pendingReplyID, !isReplying {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("今はお返事を作れませんでした。メッセージは残っています。")
+                            Button("もう一度試す") { requestReply(for: pendingReplyID) }
+                                .fontWeight(.semibold)
+                        }
+                        .font(.system(size: 14, design: .rounded))
+                        .foregroundStyle(GrowColors.text)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                    }
+                    if summaryFailed {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("AIで振り返りを整理できませんでした。会話は残っています。")
+                            Button("もう一度試す") { summarize() }.fontWeight(.semibold)
+                            Button("手動で内容を確認する") { prepareManualReflection() }
+                        }
+                        .font(.system(size: 14, design: .rounded))
+                        .foregroundStyle(GrowColors.text)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
                     }
                     if isReplying {
                         HStack(spacing: 8) {
@@ -295,7 +346,7 @@ struct ReflectionChatView: View {
     }
 
     private var composerBar: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             Button(action: summarize) {
                 HStack(spacing: 7) {
                     if isSummarizing {
@@ -307,11 +358,12 @@ struct ReflectionChatView: View {
                 }
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
                 .foregroundStyle(hasNewConversationToSummarize ? GrowColors.seaBlue : GrowColors.secondaryText.opacity(0.62))
-                .frame(maxWidth: .infinity, minHeight: 38)
-                .background(Color.white.opacity(0.58), in: Capsule())
+                .frame(maxWidth: .infinity, minHeight: 42)
+                .background(Color.white.opacity(0.76), in: Capsule())
+                .overlay(Capsule().stroke(GrowColors.seaBlue.opacity(0.16), lineWidth: 1))
             }
             .buttonStyle(.plain)
-            .disabled(isSummarizing || !hasNewConversationToSummarize)
+            .disabled(isSummarizing || isReplying || speechController.isRecording || speechController.isTranscribing || !hasNewConversationToSummarize)
 
             if !photoData.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -343,8 +395,32 @@ struct ReflectionChatView: View {
                 .frame(height: 48)
             }
 
-            if speechController.isRecording || speechController.isPreparing || speechController.isTranscribing,
-               let message = speechController.statusMessage {
+            if speechController.isRecording {
+                HStack(spacing: 10) {
+                    Circle().fill(Color.red).frame(width: 7, height: 7)
+                    Text("録音中")
+                        .font(.system(size: 12, weight: .semibold))
+                    Text(recordingTime)
+                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .monospacedDigit()
+                    HStack(spacing: 3) {
+                        ForEach(0..<12, id: \.self) { index in
+                            Capsule()
+                                .fill(GrowColors.seaBlue.opacity(0.82))
+                                .frame(width: 3, height: max(3, 4 + speechController.recordingLevel * CGFloat(index.isMultiple(of: 3) ? 22 : 14)))
+                        }
+                    }
+                    .frame(height: 28)
+                    .animation(.easeOut(duration: 0.1), value: speechController.recordingLevel)
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(GrowColors.text)
+                .padding(.horizontal, 12)
+                .background(Color.white.opacity(0.58), in: Capsule())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("録音中、\(recordingTime)")
+            } else if speechController.isPreparing || speechController.isTranscribing,
+                      let message = speechController.statusMessage {
                 Text(verbatim: message)
                     .font(.system(size: 12, weight: .medium, design: .rounded))
                     .foregroundStyle(speechController.isRecording ? .red : GrowColors.secondaryText)
@@ -373,7 +449,11 @@ struct ReflectionChatView: View {
                 .accessibilityLabel("写真を追加")
 
                 TextField("Mimoに話しかける…", text: $composer, axis: .vertical)
+                    .id(composerRevision)
                     .lineLimit(1...4)
+                    .focused($composerFocused)
+                    .foregroundStyle(GrowColors.text)
+                    .tint(GrowColors.seaBlue)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 11)
                     .background(Color.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -386,7 +466,7 @@ struct ReflectionChatView: View {
                         .background(canSend ? GrowColors.seaBlue : GrowColors.seaBlue.opacity(0.34), in: Circle())
                 }
                 .buttonStyle(.plain)
-                .disabled(!canSend || isReplying)
+                .disabled(!canSend || isReplying || isSummarizing || speechController.isRecording || speechController.isPreparing || speechController.isTranscribing)
                 .accessibilityLabel("送信")
             }
         }
@@ -399,15 +479,28 @@ struct ReflectionChatView: View {
         !composer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !photoData.isEmpty
     }
 
+    private var recordingTime: String {
+        let seconds = max(0, Int(speechController.recordingDuration))
+        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    }
+
     private func loadCurrentDayIfNeeded() {
         let stored = ReflectionChatStore.load(dayKey: dayKey)
         messages = stored.messages
         reflectionSummary = stored.summary
+        pendingDrafts = stored.pendingDrafts ?? []
+        pendingUsedAI = stored.pendingUsedAI ?? false
+        pendingReplyID = stored.pendingReplyID
+        summaryFailed = false
         if isToday, messages.isEmpty {
             messages = [ReflectionChatMessage(role: .mimo, text: welcomeMessage())]
             persist()
         } else {
             refreshUnusedWelcome()
+        }
+        if isToday, !pendingDrafts.isEmpty {
+            preparePendingDraft()
+            showsSummaryReview = true
         }
     }
 
@@ -415,6 +508,10 @@ struct ReflectionChatView: View {
         dayKey = day.dayKey
         messages = day.messages
         reflectionSummary = day.summary
+        pendingDrafts = day.pendingDrafts ?? []
+        pendingUsedAI = day.pendingUsedAI ?? false
+        pendingReplyID = day.pendingReplyID
+        summaryFailed = false
     }
 
     private func welcomeMessage() -> String {
@@ -443,33 +540,82 @@ struct ReflectionChatView: View {
     private func send() {
         let typedText = composer.trimmingCharacters(in: .whitespacesAndNewlines)
         let outgoing = typedText.isEmpty && !photoData.isEmpty ? "写真を\(photoData.count)枚追加しました。" : typedText
-        guard !outgoing.isEmpty, !isReplying else { return }
-        composer = ""
+        guard !outgoing.isEmpty, !isReplying, !isSummarizing, !speechController.isRecording, !speechController.isPreparing, !speechController.isTranscribing else { return }
         let sentPhotoCount = photoData.count
         photoData = []
         selectedPhotos = []
-        messages.append(ReflectionChatMessage(role: .person, text: outgoing, photoCount: sentPhotoCount))
+        let message = ReflectionChatMessage(role: .person, text: outgoing, photoCount: sentPhotoCount)
+        messages.append(message)
+        composerFocused = false
+        composer = ""
+        composerRevision += 1
+        isVoiceCaptureActive = false
+        summaryFailed = false
         persist()
+        if AIBehaviorRules.requestsSummary(outgoing) {
+            if hasNewConversationToSummarize {
+                summarize()
+            } else {
+                messages.append(ReflectionChatMessage(role: .mimo, text: "何を記録したいか、ひとつ教えてもらえますか？"))
+                persist()
+            }
+            return
+        }
+        pendingReplyID = message.id
+        persist()
+        requestReply(for: message.id)
+    }
+
+    private func requestContinuation() {
+        guard !isReplying, !isSummarizing, pendingReplyID == nil, messages.last?.role == .mimo else { return }
+        let message = ReflectionChatMessage(role: .person, text: "続きを教えてください。")
+        messages.append(message)
+        pendingReplyID = message.id
+        persist()
+        requestReply(for: message.id)
+    }
+
+    private func requestReply(for messageID: String) {
+        guard !isReplying, let index = messagesForCurrentReflection.firstIndex(where: { $0.id == messageID }) else { return }
+        let outgoing = messagesForCurrentReflection[index].text
         isReplying = true
 
         // A saved record closes the previous topic.  Mimo may see only the
         // unsaved turns that began after that boundary, never the transcript
         // or summary that was already turned into a Growth Evidence.
-        let context = messagesForCurrentReflection.suffix(6).map { message in
-            "\(message.role == .person ? "本人" : "Mimo"): \(message.text)"
+        let context = messagesForCurrentReflection.prefix(index).compactMap { message -> MimoConversationTurn? in
+            guard message.role != .savedRecord else { return nil }
+            return MimoConversationTurn(role: message.role == .person ? .user : .assistant, text: message.text)
         }
+        let topicID = dayKey + ":" + (messages.last(where: { $0.role == .savedRecord })?.id ?? "start")
         let profile = appState.profile
         let direction = currentDirection
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ja_JP")
+        formatter.dateFormat = "yyyy-MM-dd"
+        let past = appState.world.evidence.sorted { $0.date > $1.date }.prefix(5).map {
+            "\(formatter.string(from: $0.date)): \($0.text)"
+        }
+        let previous = ReflectionChatStore.latestSummary(excluding: dayKey).map {
+            "\(formatter.string(from: $0.createdAt)): \($0.happened) \($0.insight)"
+        }
         Task {
             let reply = await GrowthOrganizer.replyToReflectionMessage(
                 outgoing,
                 profile: profile,
                 currentDirection: direction,
-                recentConversation: context
+                recentConversation: context,
+                historicalEvidence: past,
+                previousSummary: previous,
+                topicID: topicID,
+                controller: mimoSession
             )
             guard !Task.isCancelled else { return }
             await MainActor.run {
-                messages.append(ReflectionChatMessage(role: .mimo, text: reply))
+                if let reply = reply.value {
+                    messages.append(ReflectionChatMessage(role: .mimo, text: reply))
+                    pendingReplyID = nil
+                }
                 isReplying = false
                 persist()
             }
@@ -478,26 +624,72 @@ struct ReflectionChatView: View {
 
     private func summarize() {
         guard hasNewConversationToSummarize, !isSummarizing else { return }
+        summaryFailed = false
         isSummarizing = true
-        let currentMessages = messagesForCurrentReflection
-        let profile = appState.profile
         let world = appState.world
-        let direction = currentDirection
-        Task {
-            let result = await GrowthOrganizer.summarizeReflection(
-                messages: currentMessages,
-                profile: profile,
-                currentDirection: direction,
-                world: world
-            )
-            guard !Task.isCancelled else { return }
+        let input = GrowthOrganizeRules.currentUserInput(
+            from: messages,
+            isBoundary: { $0.role == .savedRecord },
+            isUser: { $0.role == .person && !AIBehaviorRules.requestsSummary($0.text) },
+            text: { $0.text }
+        )
+        let requestID = UUID()
+        summaryRequestID = requestID
+        summaryTask = Task {
+            let result = await GrowthOrganizer.organize(text: input, domainID: preferredDomainID, world: world, outputLanguagePreference: appState.profile.aiOutputLanguage, feature: .mimoOrganize)
+            guard !Task.isCancelled, summaryRequestID == requestID else { return }
             await MainActor.run {
-                reflectionSummary = result
+                summaryRequestID = nil
+                summaryTask = nil
                 isSummarizing = false
+                if result.failure != nil {
+                    summaryFailed = true
+                    return
+                }
+                guard !result.candidates.isEmpty else {
+                    let guidance = [result.followUpQuestion, result.reflection, result.nextStep]
+                        .first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                    guard let guidance else { summaryFailed = true; return }
+                    messages.append(ReflectionChatMessage(role: .mimo, text: guidance))
+                    persist()
+                    return
+                }
+                pendingDrafts = result.candidates.map(\.draft)
+                pendingUsedAI = result.usedAI
+                preparePendingDraft()
                 persist()
                 showsSummaryReview = true
             }
         }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            guard summaryRequestID == requestID, isSummarizing else { return }
+            summaryTask?.cancel()
+            summaryTask = nil
+            summaryRequestID = nil
+            isSummarizing = false
+            summaryFailed = true
+            AIExecution(.mimoOrganize).finish(.generationFailed, reason: .timeout)
+        }
+    }
+
+    private func prepareManualReflection() {
+        let input = GrowthOrganizeRules.currentUserInput(
+            from: messages,
+            isBoundary: { $0.role == .savedRecord },
+            isUser: { $0.role == .person && !AIBehaviorRules.requestsSummary($0.text) },
+            text: { $0.text }
+        ).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !input.isEmpty else { return }
+        let island = preferredDomainID.flatMap { appState.world.domain(id: $0) }
+        pendingDrafts = []
+        pendingUsedAI = false
+        reflectionSummary = ReflectionSummary(happened: input, insight: "", growthEvidence: input,
+                                              relatedIsland: island?.name ?? "", relatedSkill: "",
+                                              nextStep: "", usedAI: false, proposedDomainID: island?.id)
+        summaryFailed = false
+        persist()
+        showsSummaryReview = true
     }
 
     private func persist() {
@@ -506,26 +698,42 @@ struct ReflectionChatView: View {
                 dayKey: dayKey,
                 messages: messages,
                 summary: reflectionSummary,
-                updatedAt: .now
+                updatedAt: .now,
+                pendingDrafts: pendingDrafts,
+                pendingUsedAI: pendingUsedAI,
+                pendingReplyID: pendingReplyID
             )
         )
     }
 
     private func addSavedRecordToConversation() {
-        guard let completedDraft else { return }
-        messages.append(
-            ReflectionChatMessage(
-                role: .savedRecord,
-                text: "島：\(completedDraft.domainName)\n経験：\(completedDraft.skillName)\n詳細：\(completedDraft.evidenceText)"
-            )
-        )
+        guard completedDraft != nil else { return }
         self.completedDraft = nil
         persist()
+        if !pendingDrafts.isEmpty {
+            preparePendingDraft()
+            persist()
+            showsSummaryReview = true
+        }
+    }
+
+    private func preparePendingDraft() {
+        guard let draft = pendingDrafts.first else { return }
+        reflectionSummary = ReflectionSummary(
+            id: draft.id,
+            happened: draft.evidenceText, insight: "", growthEvidence: draft.evidenceText,
+            relatedIsland: draft.domainName, relatedSkill: draft.experienceTitle,
+            nextStep: "", usedAI: pendingUsedAI, stableSkill: draft.skillName,
+            occurredAt: draft.occurredAt, durationMinutes: draft.durationMinutes,
+            proposedDomainID: draft.domainId
+        )
     }
 }
 
 private struct ReflectionMessageBubble: View {
     let message: ReflectionChatMessage
+    var canContinue = false
+    var onContinue: () -> Void = {}
 
     var body: some View {
         if message.role == .savedRecord {
@@ -535,6 +743,7 @@ private struct ReflectionMessageBubble: View {
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(GrowColors.seaBlue)
                     Text(verbatim: message.text)
+                        .textSelection(.enabled)
                         .font(.system(size: 14, weight: .medium, design: .rounded))
                         .foregroundStyle(GrowColors.text)
                         .fixedSize(horizontal: false, vertical: true)
@@ -564,8 +773,16 @@ private struct ReflectionMessageBubble: View {
                         .foregroundStyle(message.role == .person ? Color.white.opacity(0.90) : GrowColors.secondaryText)
                 }
                 Text(verbatim: message.text)
+                    .textSelection(.enabled)
                     .font(.system(size: 15, weight: .regular, design: .rounded))
                     .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                if canContinue {
+                    Button("続きを見る", action: onContinue)
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .foregroundStyle(GrowColors.seaBlue)
+                        .padding(.top, 10)
+                }
             }
             .foregroundStyle(message.role == .person ? Color.white : GrowColors.text)
             .padding(.horizontal, 15)
@@ -591,7 +808,7 @@ private struct ReflectionSummaryReview: View {
     @Binding var summary: ReflectionSummary
     let currentDirection: String
     let onUpdate: (ReflectionSummary) -> Void
-    let onSaved: (ReflectionSummary, GrowthDraft, Double) -> Void
+    let onSaved: (ReflectionSummary, GrowthDraft, GrowthMoment?) -> Void
     @State private var errorMessage: String?
 
     var body: some View {
@@ -689,111 +906,34 @@ private struct ReflectionSummaryReview: View {
         guard !evidence.isEmpty else { return }
         let selectedDomain = appState.world.orderedDomains.first {
             GrowthWorld.matches($0.name, summary.relatedIsland)
-        } ?? appState.world.orderedDomains.first
-        guard let domain = selectedDomain else {
-            errorMessage = "先に島を一つ作ってから、記録してみましょう。"
+        }
+        let domainName = summary.relatedIsland.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !domainName.isEmpty else {
+            errorMessage = "島を選んでください。"
             return
         }
-        let skill = summary.relatedSkill.trimmingCharacters(in: .whitespacesAndNewlines)
+        let skill = (summary.stableSkill ?? summary.relatedSkill).trimmingCharacters(in: .whitespacesAndNewlines)
         let draft = GrowthDraft(
-            domainId: domain.id,
-            domainName: domain.name,
-            islandStyle: domain.islandStyle,
+            id: summary.id,
+            domainId: selectedDomain?.id,
+            domainName: domainName,
+            islandStyle: selectedDomain?.islandStyle ?? .suggested(for: domainName),
+            experienceTitle: summary.relatedSkill,
             skillName: skill.isEmpty ? "振り返り" : skill,
-            evidenceText: evidence
+            evidenceText: evidence,
+            occurredAt: summary.occurredAt,
+            durationMinutes: summary.durationMinutes
         )
-        let energyBeforeSave = appState.world.energyState(for: domain.id)
+        let worldBefore = appState.world
         do {
             try appState.confirm(draft)
-            let savedEnergy = appState.world.energyState(for: domain.id)
-            let energyStartProgress: Double
-            if savedEnergy.progress >= energyBeforeSave.progress {
-                energyStartProgress = energyBeforeSave.progress
-            } else {
-                energyStartProgress = savedEnergy.progressBeforeAdding(
-                    GrowthEvidence.defaultEnergy(
-                        photoCount: draft.photoCount,
-                        isNewSkill: true
-                    )
-                )
-            }
-            onSaved(summary, draft, energyStartProgress)
+            let moment = GrowthMoment.make(before: worldBefore, after: appState.world, evidenceID: draft.id)
+            onSaved(summary, draft, moment)
             dismiss()
         } catch let error as WorldError {
             errorMessage = L10n.string(error.messageKey)
         } catch {
             errorMessage = "記録を保存できませんでした。"
-        }
-    }
-}
-
-/// The same quiet completion moment used after a Quick Record.  A reflection
-/// only becomes part of the conversation after this confirmation is shown.
-private struct ReflectionRecordCompletionView: View {
-    @EnvironmentObject private var appState: GrowAppState
-    let draft: GrowthDraft
-    let startProgress: Double
-    let onDone: () -> Void
-
-    private var domain: GrowthDomain? {
-        if let domainID = draft.domainId, let domain = appState.world.domain(id: domainID) {
-            return domain
-        }
-        return appState.world.orderedDomains.first { GrowthWorld.matches($0.name, draft.domainName) }
-    }
-
-    private var energy: IslandEnergyState? {
-        domain.map { appState.world.energyState(for: $0.id) }
-    }
-
-    var body: some View {
-        ZStack {
-            GrowSeaBackground()
-                .ignoresSafeArea()
-
-            VStack(spacing: 12) {
-                if let domain {
-                    BundlePNGImage(name: domain.islandStyle.imageName)
-                        .scaledToFit()
-                        .frame(height: 154)
-                        .shadow(color: GrowColors.primary.opacity(0.24), radius: 17, y: 8)
-                }
-
-                Text("「\(draft.skillName)」が、この島の新しい力になりました。")
-                    .font(.system(size: 14, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText)
-                    .multilineTextAlignment(.center)
-
-                if let energy {
-                    GrowthEnergyBar(
-                        state: energy,
-                        animatesOnAppear: true,
-                        startingProgress: startProgress
-                    )
-                    .padding(.horizontal, 12)
-                }
-
-                Button(action: onDone) {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 42, height: 42)
-                        .background(GrowColors.primary, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("会話に戻る")
-            }
-            .padding(22)
-            .frame(maxWidth: 360, minHeight: 250)
-            .background {
-                BundlePNGImage(name: "growth_home_sea_bg")
-                    .scaledToFill()
-                    .overlay(Color.white.opacity(0.25))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Color.white.opacity(0.92), lineWidth: 1))
-            .shadow(color: GrowColors.shadow.opacity(1.5), radius: 28, y: 14)
-            .padding(24)
         }
     }
 }

@@ -207,12 +207,15 @@ final class AddGrowthSpeechController: NSObject, ObservableObject {
     @Published var isTranscribing = false
     @Published var transcript = ""
     @Published var statusMessage: String?
+    @Published private(set) var recordingDuration: TimeInterval = 0
+    @Published private(set) var recordingLevel: CGFloat = 0
 
     private let recognizer = SFSpeechRecognizer(locale: GrowLocale.presentation)
     private var audioRecorder: AVAudioRecorder?
     private var recordingURL: URL?
     private var recognitionTask: SFSpeechRecognitionTask?
     private var activeSessionID = UUID()
+    private var meterTimer: Timer?
 
     func toggleRecording() {
         guard !isPreparing && !isTranscribing else { return }
@@ -227,6 +230,7 @@ final class AddGrowthSpeechController: NSObject, ObservableObject {
 
     func stopRecording() {
         guard isRecording else { return }
+        stopMetering()
         audioRecorder?.stop()
         audioRecorder = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -243,6 +247,7 @@ final class AddGrowthSpeechController: NSObject, ObservableObject {
     }
 
     func cancelRecording() {
+        stopMetering()
         activeSessionID = UUID()
         isPreparing = false
         audioRecorder?.stop()
@@ -301,6 +306,9 @@ final class AddGrowthSpeechController: NSObject, ObservableObject {
             audioRecorder = recorder
             recordingURL = url
             isRecording = true
+            recordingDuration = 0
+            recordingLevel = 0
+            startMetering()
             statusMessage = L10n.string("phase1.voice.recording")
         } catch {
             debugPrint("Grow voice recording failed:", error.localizedDescription)
@@ -309,6 +317,7 @@ final class AddGrowthSpeechController: NSObject, ObservableObject {
     }
 
     private func cancelPreviousRecognition() {
+        stopMetering()
         audioRecorder?.stop()
         audioRecorder = nil
         recognitionTask?.cancel()
@@ -350,6 +359,7 @@ final class AddGrowthSpeechController: NSObject, ObservableObject {
     }
 
     private func finishTranscription(message: String) {
+        stopMetering()
         recognitionTask = nil
         isRecording = false
         isTranscribing = false
@@ -358,6 +368,7 @@ final class AddGrowthSpeechController: NSObject, ObservableObject {
     }
 
     private func failRecording(_ message: String) {
+        stopMetering()
         activeSessionID = UUID()
         audioRecorder?.stop()
         audioRecorder = nil
@@ -365,6 +376,24 @@ final class AddGrowthSpeechController: NSObject, ObservableObject {
         cleanupRecognition()
         releaseAudio()
         statusMessage = message
+    }
+
+    private func startMetering() {
+        meterTimer?.invalidate()
+        meterTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.isRecording, let recorder = self.audioRecorder else { return }
+                recorder.updateMeters()
+                self.recordingDuration = recorder.currentTime
+                self.recordingLevel = CGFloat(max(0, min(1, pow(10, recorder.averagePower(forChannel: 0) / 20))))
+            }
+        }
+    }
+
+    private func stopMetering() {
+        meterTimer?.invalidate()
+        meterTimer = nil
+        recordingLevel = 0
     }
 
     private func releaseAudio() {
