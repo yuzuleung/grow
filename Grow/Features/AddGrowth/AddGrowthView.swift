@@ -25,14 +25,27 @@ struct AddGrowthView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                 recordDirectionPicker
                 voiceRecorder
+                    .opacity(speechController.isRecording || speechController.isPreparing || speechController.isTranscribing ? 0 : 1)
+                    .allowsHitTesting(!speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing)
 
                 TextField(L10n.string("phase1.add.placeholder"), text: $appState.recordText, axis: .vertical)
                     .lineLimit(3...6)
                     .padding(16)
                     .background(.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
                     .focused($inputFocused)
+                    .opacity(speechController.isRecording || speechController.isPreparing || speechController.isTranscribing ? 0 : 1)
+                    .allowsHitTesting(!speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing)
+                    .overlay {
+                        if speechController.isRecording || speechController.isPreparing || speechController.isTranscribing {
+                            VoiceRecordingContent(controller: speechController) { speechController.stopRecording() }
+                                .frame(maxHeight: .infinity)
+                                .background(.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
+                        }
+                    }
 
                 photoPickerRow
+                    .opacity(speechController.isRecording || speechController.isPreparing || speechController.isTranscribing ? 0 : 1)
+                    .allowsHitTesting(!speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing)
 
                 GrowButton(
                     titleKey: "phase1.organize",
@@ -47,6 +60,7 @@ struct AddGrowthView: View {
                     (appState.recordText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && selectedPhotoData.isEmpty) ||
                     speechController.isRecording || speechController.isTranscribing || speechController.isPreparing
                 )
+                .opacity(speechController.isRecording || speechController.isPreparing || speechController.isTranscribing ? 0 : 1)
             }
             .padding(22)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -68,7 +82,9 @@ struct AddGrowthView: View {
                 selectedPhotoData = loaded
             }
         }
-        .onChange(of: speechController.transcript) { _, value in
+        .onChange(of: speechController.isTranscribing) { _, transcribing in
+            guard !transcribing else { return }
+            let value = speechController.transcript
             guard !value.isEmpty else { return }
             appState.recordText = [textBeforeRecording, value].filter { !$0.isEmpty }.joined(separator: "\n")
         }
@@ -93,7 +109,7 @@ struct AddGrowthView: View {
             .accessibilityLabel(L10n.string(speechController.isRecording ? "phase1.voice.stop" : "phase1.voice.start"))
             Text(L10n.key(speechController.isRecording ? "phase1.voice.recording" : "phase1.voice.start"))
                 .font(.title3.weight(.semibold))
-            if let status = speechController.statusMessage {
+            if let status = speechController.displayError {
                 Text(status).font(.caption).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
@@ -209,6 +225,15 @@ final class AddGrowthSpeechController: NSObject, ObservableObject {
     @Published var statusMessage: String?
     @Published private(set) var recordingDuration: TimeInterval = 0
     @Published private(set) var recordingLevel: CGFloat = 0
+
+    var displayError: String? {
+        guard !isRecording, !isPreparing, !isTranscribing, let message = statusMessage,
+              message != L10n.string("phase1.voice.ready") else { return nil }
+        if message == L10n.string("phase1.voice.transcribeError") {
+            return "音声を認識できませんでした。もう一度試すか、文字で入力してください。"
+        }
+        return message
+    }
 
     private let recognizer = SFSpeechRecognizer(locale: GrowLocale.presentation)
     private var audioRecorder: AVAudioRecorder?
@@ -424,6 +449,53 @@ final class AddGrowthSpeechController: NSObject, ObservableObject {
             statusMessage = L10n.string("phase1.voice.micPermission")
         }
         return microphoneAllowed
+    }
+}
+
+/// Shared inline recording presentation; the controller owns all audio work.
+struct VoiceRecordingContent: View {
+    @ObservedObject var controller: AddGrowthSpeechController
+    let onStop: () -> Void
+
+    private var time: String {
+        let seconds = max(0, Int(controller.recordingDuration))
+        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if controller.isRecording {
+                Button(action: onStop) {
+                    Image(systemName: "stop.fill")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 36, height: 36)
+                        .background(Color.red.opacity(0.88), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("録音を止める")
+                Text(verbatim: time)
+                    .font(.system(size: 13, weight: .medium, design: .monospaced)).monospacedDigit()
+                HStack(spacing: 3) {
+                    ForEach(0..<12, id: \.self) { index in
+                        Capsule().fill(GrowColors.seaBlue.opacity(0.8))
+                            .frame(width: 3, height: 3 + controller.recordingLevel * CGFloat(index.isMultiple(of: 3) ? 22 : 14))
+                    }
+                }
+                .frame(height: 28)
+                .animation(.easeOut(duration: 0.12), value: controller.recordingLevel)
+                .accessibilityHidden(true)
+                Spacer(minLength: 0)
+            } else {
+                ProgressView().controlSize(.small)
+                Text(controller.isTranscribing ? "文字に変換しています…" : "録音の準備をしています…")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                Spacer(minLength: 0)
+            }
+        }
+        .foregroundStyle(GrowColors.text)
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

@@ -8,7 +8,7 @@ struct IslandOverviewView: View {
     @State private var showsCalendar = false
     @State private var showsRecordPrompt = false
     @State private var recordDraftText = ""
-    @State private var recordKeyboardVisible = false
+    @State private var rewardStorageScenario = DemoStorage.activeScenario
     @State private var showsAllSkills = false
     @State private var pendingRewards: [IslandReward] = []
     @State private var rewardCelebrates = false
@@ -82,32 +82,31 @@ struct IslandOverviewView: View {
                 Color.black.opacity(0.12)
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
-                    .onTapGesture {
-                        if recordKeyboardVisible {
-                            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                        } else { showsRecordPrompt = false }
-                    }
+                    .onTapGesture(perform: dismissRecordPrompt)
                     .transition(.opacity)
-                ScrollView {
-                DailyPromptModal(
-                    isPresented: $showsRecordPrompt,
-                    preferredDomainID: domainID,
-                    marksDailyPromptSeen: false,
-                    initialText: recordDraftText,
-                    onInputUpdated: { recordDraftText = $0 },
-                    onRecordSaved: { _, _ in recordDraftText = "" }
-                )
-                .padding(.horizontal, 24)
-                .padding(.vertical, 16)
-                .frame(maxWidth: .infinity)
-                }
-                .scrollDismissesKeyboard(.interactively)
-                .background {
-                    Color.clear.contentShape(Rectangle()).onTapGesture {
-                        if recordKeyboardVisible {
-                            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                        } else { showsRecordPrompt = false }
+                GeometryReader { geometry in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            recordDismissArea.frame(minHeight: 16, maxHeight: .infinity)
+                            HStack(spacing: 0) {
+                                recordDismissArea.frame(minWidth: 24, maxWidth: .infinity)
+                                DailyPromptModal(
+                                    isPresented: $showsRecordPrompt,
+                                    preferredDomainID: domainID,
+                                    marksDailyPromptSeen: false,
+                                    initialText: recordDraftText,
+                                    onInputUpdated: { recordDraftText = $0 },
+                                    onRecordSaved: { _, _ in recordDraftText = "" }
+                                )
+                                .frame(width: max(0, min(360, geometry.size.width - 48)))
+                                recordDismissArea.frame(minWidth: 24, maxWidth: .infinity)
+                            }
+                            recordDismissArea.frame(minHeight: 16, maxHeight: .infinity)
+                        }
+                        .frame(minHeight: geometry.size.height)
                     }
+                    .scrollDismissesKeyboard(.interactively)
+                    .background { recordDismissArea }
                 }
                 .transition(.scale(scale: 0.96).combined(with: .opacity))
                 .zIndex(2)
@@ -161,8 +160,6 @@ struct IslandOverviewView: View {
                 .accessibilityLabel("記録を追加")
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in recordKeyboardVisible = true }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in recordKeyboardVisible = false }
         .onAppear { checkRewardUnlocks() }
         .onChange(of: energy.lifetimeEnergy) { _, _ in checkRewardUnlocks() }
         .onChange(of: pendingRewards.first?.id) { _, id in
@@ -172,9 +169,18 @@ struct IslandOverviewView: View {
         }
     }
 
+    private var recordDismissArea: some View {
+        Color.clear.contentShape(Rectangle()).onTapGesture(perform: dismissRecordPrompt)
+    }
+
+    private func dismissRecordPrompt() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        showsRecordPrompt = false
+    }
+
     private func checkRewardUnlocks() {
         guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" else { return }
-        let key = "grow.island.rewardHighWater.v1.\(domainID)"
+        let key = DemoStorage.key("grow.island.rewardHighWater.v1.\(domainID)", scenario: rewardStorageScenario)
         let defaults = UserDefaults.standard
         let current = max(0, energy.lifetimeEnergy)
         let previous: Int
@@ -936,7 +942,7 @@ private struct IslandSkillOverview: View {
             }
             ForEach(showsAllSkills ? skills : Array(skills.prefix(4))) { skill in
                 let items = evidence.filter { $0.skillId == skill.id }.sorted { $0.date > $1.date }
-                let durations = items.compactMap(\.durationMinutes)
+                let duration = GrowthDurationText.total(items.map(\.durationMinutes))
                 VStack(alignment: .leading, spacing: 6) {
                     Button {
                         withAnimation(.easeInOut(duration: 0.2)) {
@@ -948,7 +954,7 @@ private struct IslandSkillOverview: View {
                             Image(systemName: "sparkle").foregroundStyle(GrowColors.seaBlue)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(verbatim: skill.name).font(.system(size: 14, weight: .bold, design: .rounded))
-                                Text("足跡 \(items.count) · \(durationText(durations, total: items.count))")
+                                Text(verbatim: "足跡 \(items.count)" + (duration.map { " · \($0)" } ?? ""))
                                     .font(.system(size: 11)).foregroundStyle(GrowColors.secondaryText)
                             }
                             Spacer()
@@ -971,12 +977,6 @@ private struct IslandSkillOverview: View {
         }
     }
 
-    private func durationText(_ durations: [Int], total: Int) -> String {
-        guard !durations.isEmpty else { return "時間 未記録" }
-        let minutes = durations.reduce(0) { $0 + max(0, $1) }
-        let value = minutes >= 60 ? "\(minutes / 60)時間\(minutes % 60)分" : "\(minutes)分"
-        return durations.count < total ? "\(value)（記録分）" : value
-    }
 }
 
 private struct IslandBeforeNowComparison: View {

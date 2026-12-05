@@ -107,7 +107,14 @@ struct MeView: View {
                 settingRow("phase1.me.about", "info.circle") {
                     path.append(.meSetting("about"))
                 }
-                #if DEBUG
+                #if EXHIBITION
+                divider
+                NavigationLink { List { DemoControlsView() }.navigationTitle("展示用設定") } label: {
+                    Label("展示用設定", systemImage: "sparkles")
+                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                        .padding(.horizontal, 18)
+                }
+                #elseif DEBUG
                 divider
                 NavigationLink {
                     AIDiagnosticsView()
@@ -175,9 +182,9 @@ private struct AIDiagnosticsView: View {
     @ObservedObject private var diagnostics = AIDiagnostics.shared
     @EnvironmentObject private var appState: GrowAppState
     @State private var runningComparison = false
-
     var body: some View {
         List {
+            DemoControlsView()
             Section("AIタスク隔離（Debugのみ）") {
                 Toggle("World・Home・Morning・手紙のAI生成を停止", isOn: $diagnostics.disableBackgroundGeneration)
                 Text("MimoとQuick Recordの検証用です。手紙のAI生成も停止します。起動中のみ有効です。")
@@ -258,8 +265,102 @@ private struct AIDiagnosticsView: View {
             }
         }
         .navigationTitle("AI Debug")
+
     }
 }
+#endif
+#if DEBUG || EXHIBITION
+private struct DemoControlsView: View {
+    @EnvironmentObject private var appState: GrowAppState
+    @State private var demoChoice = DemoScenario.growingWorld
+    @State private var demoBusy = false
+    @State private var demoError: String?
+    @State private var demoConfirmation: DemoAction?
+
+    private enum DemoAction: String, Identifiable {
+        case reset, resetAll, exit
+        var id: String { rawValue }
+    }
+
+    private var demoMilestoneCount: Int {
+        appState.world.domains.reduce(0) { total, domain in
+            let energy = appState.world.energyState(for: domain.id).lifetimeEnergy
+            return total + IslandReward.all.filter { $0.threshold <= energy }.count
+        }
+    }
+
+    private func performDemo(_ action: @escaping () throws -> Void) {
+        demoBusy = true
+        Task { @MainActor in
+            await Task.yield()
+            do { try action() } catch { demoError = error.localizedDescription }
+            demoBusy = false
+        }
+    }
+
+    var body: some View {
+            Section("デモモード") {
+                #if !EXHIBITION
+                Toggle("デモモード", isOn: Binding(
+                    get: { appState.isDemoMode },
+                    set: { enabled in
+                        if enabled { performDemo { try appState.switchDataContext(to: demoChoice) } }
+                        else { demoConfirmation = .exit }
+                    }
+                ))
+                #endif
+                Text("現在のモード：\(appState.demoScenario?.title ?? "通常")")
+                Picker("デモシナリオ", selection: $demoChoice) {
+                    ForEach(DemoScenario.allCases) { scenario in Text(scenario.title).tag(scenario) }
+                }
+                Text(demoChoice.description).font(.caption).foregroundStyle(.secondary)
+                if let input = demoChoice.suggestedInput {
+                    Text("おすすめの操作：\(input)").font(.caption).textSelection(.enabled)
+                }
+                Button("このシナリオを読み込む") {
+                    performDemo { try appState.switchDataContext(to: demoChoice) }
+                }
+                if appState.isDemoMode {
+                    Button("現在のシナリオをリセット") { demoConfirmation = .reset }
+                    #if !EXHIBITION
+                    Button("通常モードに戻る") { demoConfirmation = .exit }
+                    Text("島：\(appState.world.domains.count)")
+                    ForEach(appState.world.orderedDomains) { domain in
+                        Text("\(domain.name)  Lv.\(appState.world.energyState(for: domain.id).level)")
+                    }
+                    Text("足跡：\(appState.world.evidence.count)　Skill：\(appState.world.skills.count)")
+                    Text("Milestone：\(demoMilestoneCount)")
+                    Text("Mimo：\(ReflectionChatStore.all().count)　手紙：\(appState.savedLetters.count)")
+                    if let first = appState.world.evidence.map(\.date).min(), let last = appState.world.evidence.map(\.date).max() {
+                        Text("期間：\(first.formatted(date: .abbreviated, time: .omitted)) 〜 \(last.formatted(date: .abbreviated, time: .omitted))")
+                    }
+                #endif
+                }
+                #if !EXHIBITION
+                Button("すべてのデモデータを初期化", role: .destructive) { demoConfirmation = .resetAll }
+                #endif
+                if demoBusy { ProgressView("データを準備中…") }
+            }
+            .disabled(demoBusy)
+        .confirmationDialog("デモデータの操作", isPresented: Binding(get: { demoConfirmation != nil }, set: { if !$0 { demoConfirmation = nil } }), titleVisibility: .visible, presenting: demoConfirmation) { action in
+            switch action {
+            case .reset:
+                Button("このシナリオを初期状態に戻す", role: .destructive) {
+                    if let current = appState.demoScenario { performDemo { try appState.switchDataContext(to: current, reset: true) } }
+                }
+            case .resetAll:
+                Button("すべてのデモデータを削除", role: .destructive) { performDemo { try appState.resetAllDemoData() } }
+            case .exit:
+                Button("通常モードに戻る") { performDemo { try appState.switchDataContext(to: nil) } }
+            }
+        } message: { _ in Text("通常モードのデータは変更されません。") }
+        .alert("デモデータを読み込めませんでした", isPresented: Binding(get: { demoError != nil }, set: { if !$0 { demoError = nil } })) {
+            Button("閉じる", role: .cancel) { demoError = nil }
+        } message: { Text(demoError ?? "") }
+        .onAppear { if let active = appState.demoScenario { demoChoice = active } }
+    }
+}
+
 #endif
 
 struct ProfileAvatarImage: View {

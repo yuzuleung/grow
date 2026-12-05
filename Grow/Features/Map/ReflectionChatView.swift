@@ -33,7 +33,7 @@ struct ReflectionChatDay: Codable, Identifiable {
 }
 
 enum ReflectionChatStore {
-    private static let storageKey = "grow.reflection.chat.days.v1"
+    static var storageKey: String { DemoStorage.key("grow.reflection.chat.days.v1", scenario: DemoStorage.activeScenario) }
 
     static func dayKey(for date: Date = .now) -> String {
         let formatter = DateFormatter()
@@ -43,30 +43,31 @@ enum ReflectionChatStore {
         return formatter.string(from: date)
     }
 
-    static func load(dayKey: String) -> ReflectionChatDay {
-        all().first { $0.dayKey == dayKey }
+    static func load(dayKey: String, key: String? = nil) -> ReflectionChatDay {
+        all(key: key).first { $0.dayKey == dayKey }
             ?? ReflectionChatDay(dayKey: dayKey, messages: [], summary: nil, updatedAt: .now)
     }
 
-    static func save(_ day: ReflectionChatDay) {
-        var days = all()
+    static func save(_ day: ReflectionChatDay, key: String? = nil) {
+        let destination = key ?? storageKey
+        var days = all(key: destination)
         days.removeAll { $0.dayKey == day.dayKey }
         days.append(day)
         days.sort { $0.dayKey > $1.dayKey }
         guard let data = try? JSONEncoder().encode(days) else { return }
-        UserDefaults.standard.set(data, forKey: storageKey)
+        UserDefaults.standard.set(data, forKey: destination)
     }
 
-    static func all() -> [ReflectionChatDay] {
-        guard let data = UserDefaults.standard.data(forKey: storageKey),
+    static func all(key: String? = nil) -> [ReflectionChatDay] {
+        guard let data = UserDefaults.standard.data(forKey: key ?? storageKey),
               let days = try? JSONDecoder().decode([ReflectionChatDay].self, from: data) else {
             return []
         }
         return days.sorted { $0.dayKey > $1.dayKey }
     }
 
-    static func latestSummary(excluding dayKey: String) -> ReflectionSummary? {
-        all()
+    static func latestSummary(excluding dayKey: String, key: String? = nil) -> ReflectionSummary? {
+        all(key: key)
             .filter { $0.dayKey != dayKey }
             .compactMap(\.summary)
             .sorted { $0.createdAt > $1.createdAt }
@@ -90,16 +91,23 @@ struct ReflectionChatView: View {
     @Environment(\.dismiss) private var dismiss
 
     let preferredDomainID: String?
+    private let initialGreeting: String?
+    private let onOrbStateChange: (MimoOrbState) -> Void
+    private let chatStorageKey: String
+    private let chatScenario: DemoScenario?
+    private let chatEpoch: String?
 
     @State private var dayKey = ReflectionChatStore.dayKey()
     @State private var messages: [ReflectionChatMessage] = []
     @State private var reflectionSummary: ReflectionSummary?
     @State private var pendingDrafts: [GrowthDraft] = []
+    @State private var suggestedIslands: [String: String] = [:]
     @State private var pendingUsedAI = false
     @State private var composer = ""
     @State private var composerRevision = 0
     @State private var isReplying = false
     @State private var isSummarizing = false
+    @State private var isPresentingReply = false
     @State private var pendingReplyID: String?
     @State private var summaryFailed = false
     @State private var summaryRequestID: UUID?
@@ -115,8 +123,13 @@ struct ReflectionChatView: View {
     @StateObject private var mimoSession = MimoSessionController()
     @FocusState private var composerFocused: Bool
 
-    init(preferredDomainID: String? = nil) {
+    init(preferredDomainID: String? = nil, initialGreeting: String? = nil, onOrbStateChange: @escaping (MimoOrbState) -> Void = { _ in }) {
         self.preferredDomainID = preferredDomainID
+        self.initialGreeting = initialGreeting
+        self.onOrbStateChange = onOrbStateChange
+        self.chatStorageKey = ReflectionChatStore.storageKey
+        self.chatScenario = DemoStorage.activeScenario
+        self.chatEpoch = DemoStorage.epoch(DemoStorage.activeScenario)
     }
 
     private var isToday: Bool { dayKey == ReflectionChatStore.dayKey() }
@@ -151,7 +164,7 @@ struct ReflectionChatView: View {
         return Array(messages[firstNewIndex...])
     }
 
-    private var history: [ReflectionChatDay] { ReflectionChatStore.all() }
+    private var history: [ReflectionChatDay] { ReflectionChatStore.all(key: chatStorageKey) }
 
     var body: some View {
         NavigationStack {
@@ -208,10 +221,17 @@ struct ReflectionChatView: View {
             .onChange(of: appState.morningSuggestion) { _, _ in
                 refreshUnusedWelcome()
             }
-            .onChange(of: speechController.transcript) { _, transcript in
-                let spoken = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard isVoiceCaptureActive, !spoken.isEmpty else { return }
+            .onChange(of: speechController.isRecording) { _, _ in updateOrbState() }
+            .onChange(of: speechController.isPreparing) { _, _ in updateOrbState() }
+            .onChange(of: speechController.isTranscribing) { _, _ in updateOrbState() }
+            .onChange(of: isReplying) { _, _ in updateOrbState() }
+            .onChange(of: isSummarizing) { _, _ in updateOrbState() }
+            .onChange(of: isPresentingReply) { _, _ in updateOrbState() }
+            .onChange(of: speechController.isTranscribing) { _, transcribing in
+                guard !transcribing, isVoiceCaptureActive else { return }
                 isVoiceCaptureActive = false
+                let spoken = speechController.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !spoken.isEmpty else { return }
                 let existing = composer.trimmingCharacters(in: .whitespacesAndNewlines)
                 composer = existing.isEmpty ? spoken : existing + " " + spoken
             }
@@ -226,7 +246,10 @@ struct ReflectionChatView: View {
                     await MainActor.run { photoData = loaded }
                 }
             }
-            .onDisappear { speechController.cancelRecording() }
+            .onDisappear {
+                speechController.cancelRecording()
+                onOrbStateChange(.idle)
+            }
             .sheet(isPresented: $showsSummaryReview) {
                 if reflectionSummary != nil {
                     ReflectionSummaryReview(
@@ -245,12 +268,14 @@ struct ReflectionChatView: View {
                             set: { self.reflectionSummary = $0 }
                         ),
                         currentDirection: currentDirection,
+                        suggestedIsland: reflectionSummary.flatMap { suggestedIslands[$0.id] },
                         onUpdate: { updated in
                             reflectionSummary = updated
                             persist()
                         },
                         onSaved: { updated, draft, moment in
                             reflectionSummary = updated
+                            suggestedIslands.removeValue(forKey: draft.id)
                             if !pendingDrafts.isEmpty { pendingDrafts.removeFirst() }
                             pendingReplyID = nil
                             messages.append(ReflectionChatMessage(
@@ -270,14 +295,7 @@ struct ReflectionChatView: View {
             }
             .fullScreenCover(isPresented: $showsRecordCompletion, onDismiss: addSavedRecordToConversation) {
                 if let completionMoment {
-                    ZStack {
-                        GrowSeaBackground().ignoresSafeArea()
-                        ScrollView {
-                            GrowthMomentView(moment: completionMoment) { showsRecordCompletion = false }
-                                .padding(20).frame(maxWidth: .infinity)
-                        }
-                    }
-                    .foregroundStyle(GrowColors.text)
+                    GrowthMomentOverlay(moment: completionMoment) { showsRecordCompletion = false }
                 }
             }
         }
@@ -395,35 +413,11 @@ struct ReflectionChatView: View {
                 .frame(height: 48)
             }
 
-            if speechController.isRecording {
-                HStack(spacing: 10) {
-                    Circle().fill(Color.red).frame(width: 7, height: 7)
-                    Text("録音中")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text(recordingTime)
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
-                        .monospacedDigit()
-                    HStack(spacing: 3) {
-                        ForEach(0..<12, id: \.self) { index in
-                            Capsule()
-                                .fill(GrowColors.seaBlue.opacity(0.82))
-                                .frame(width: 3, height: max(3, 4 + speechController.recordingLevel * CGFloat(index.isMultiple(of: 3) ? 22 : 14)))
-                        }
-                    }
-                    .frame(height: 28)
-                    .animation(.easeOut(duration: 0.1), value: speechController.recordingLevel)
-                    Spacer(minLength: 0)
-                }
-                .foregroundStyle(GrowColors.text)
-                .padding(.horizontal, 12)
-                .background(Color.white.opacity(0.58), in: Capsule())
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("録音中、\(recordingTime)")
-            } else if speechController.isPreparing || speechController.isTranscribing,
-                      let message = speechController.statusMessage {
+            if let message = speechController.displayError {
                 Text(verbatim: message)
                     .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(speechController.isRecording ? .red : GrowColors.secondaryText)
+                    .foregroundStyle(GrowColors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             HStack(alignment: .bottom, spacing: 9) {
@@ -469,6 +463,15 @@ struct ReflectionChatView: View {
                 .disabled(!canSend || isReplying || isSummarizing || speechController.isRecording || speechController.isPreparing || speechController.isTranscribing)
                 .accessibilityLabel("送信")
             }
+            .opacity(speechController.isRecording || speechController.isPreparing || speechController.isTranscribing ? 0 : 1)
+            .allowsHitTesting(!speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing)
+            .overlay {
+                if speechController.isRecording || speechController.isPreparing || speechController.isTranscribing {
+                    VoiceRecordingContent(controller: speechController) { speechController.stopRecording() }
+                        .frame(maxHeight: .infinity)
+                        .background(Color.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                }
+            }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
@@ -479,13 +482,8 @@ struct ReflectionChatView: View {
         !composer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !photoData.isEmpty
     }
 
-    private var recordingTime: String {
-        let seconds = max(0, Int(speechController.recordingDuration))
-        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
-    }
-
     private func loadCurrentDayIfNeeded() {
-        let stored = ReflectionChatStore.load(dayKey: dayKey)
+        let stored = ReflectionChatStore.load(dayKey: dayKey, key: chatStorageKey)
         messages = stored.messages
         reflectionSummary = stored.summary
         pendingDrafts = stored.pendingDrafts ?? []
@@ -493,7 +491,7 @@ struct ReflectionChatView: View {
         pendingReplyID = stored.pendingReplyID
         summaryFailed = false
         if isToday, messages.isEmpty {
-            messages = [ReflectionChatMessage(role: .mimo, text: welcomeMessage())]
+            messages = [ReflectionChatMessage(role: .mimo, text: initialGreeting ?? welcomeMessage())]
             persist()
         } else {
             refreshUnusedWelcome()
@@ -521,6 +519,7 @@ struct ReflectionChatView: View {
     }
 
     private func refreshUnusedWelcome() {
+        guard initialGreeting == nil else { return }
         guard isToday, messages.count == 1, messages[0].role == .mimo else { return }
         let welcome = welcomeMessage()
         guard messages[0].text != welcome else { return }
@@ -596,7 +595,7 @@ struct ReflectionChatView: View {
         let past = appState.world.evidence.sorted { $0.date > $1.date }.prefix(5).map {
             "\(formatter.string(from: $0.date)): \($0.text)"
         }
-        let previous = ReflectionChatStore.latestSummary(excluding: dayKey).map {
+        let previous = ReflectionChatStore.latestSummary(excluding: dayKey, key: chatStorageKey).map {
             "\(formatter.string(from: $0.createdAt)): \($0.happened) \($0.insight)"
         }
         Task {
@@ -607,6 +606,7 @@ struct ReflectionChatView: View {
                 recentConversation: context,
                 historicalEvidence: past,
                 previousSummary: previous,
+                islandContext: preferredDomainID.flatMap { appState.world.domain(id: $0)?.name },
                 topicID: topicID,
                 controller: mimoSession
             )
@@ -614,12 +614,24 @@ struct ReflectionChatView: View {
             await MainActor.run {
                 if let reply = reply.value {
                     messages.append(ReflectionChatMessage(role: .mimo, text: reply))
+                    isPresentingReply = true
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(1.5))
+                        isPresentingReply = false
+                    }
                     pendingReplyID = nil
                 }
                 isReplying = false
                 persist()
             }
         }
+    }
+
+    private func updateOrbState() {
+        if speechController.isRecording || speechController.isPreparing { onOrbStateChange(.listening) }
+        else if isReplying || isSummarizing || speechController.isTranscribing { onOrbStateChange(.thinking) }
+        else if isPresentingReply { onOrbStateChange(.responding) }
+        else { onOrbStateChange(.idle) }
     }
 
     private func summarize() {
@@ -654,7 +666,8 @@ struct ReflectionChatView: View {
                     persist()
                     return
                 }
-                pendingDrafts = result.candidates.map(\.draft)
+                suggestedIslands = Dictionary(result.candidates.map { ($0.id, $0.suggestedIsland) }, uniquingKeysWith: { first, _ in first })
+                pendingDrafts = result.candidates.map { $0.defaultingToIsland(preferredDomainID, world: world).draft }
                 pendingUsedAI = result.usedAI
                 preparePendingDraft()
                 persist()
@@ -693,6 +706,7 @@ struct ReflectionChatView: View {
     }
 
     private func persist() {
+        guard DemoStorage.epoch(chatScenario) == chatEpoch else { return }
         ReflectionChatStore.save(
             ReflectionChatDay(
                 dayKey: dayKey,
@@ -702,7 +716,7 @@ struct ReflectionChatView: View {
                 pendingDrafts: pendingDrafts,
                 pendingUsedAI: pendingUsedAI,
                 pendingReplyID: pendingReplyID
-            )
+            ), key: chatStorageKey
         )
     }
 
@@ -725,7 +739,7 @@ struct ReflectionChatView: View {
             relatedIsland: draft.domainName, relatedSkill: draft.experienceTitle,
             nextStep: "", usedAI: pendingUsedAI, stableSkill: draft.skillName,
             occurredAt: draft.occurredAt, durationMinutes: draft.durationMinutes,
-            proposedDomainID: draft.domainId
+            proposedDomainID: draft.domainId, proposedSkillID: draft.skillId
         )
     }
 }
@@ -807,9 +821,11 @@ private struct ReflectionSummaryReview: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var summary: ReflectionSummary
     let currentDirection: String
+    let suggestedIsland: String?
     let onUpdate: (ReflectionSummary) -> Void
     let onSaved: (ReflectionSummary, GrowthDraft, GrowthMoment?) -> Void
     @State private var errorMessage: String?
+    @State private var isSaving = false
 
     var body: some View {
         NavigationStack {
@@ -840,18 +856,57 @@ private struct ReflectionSummaryReview: View {
                         }
                     }
 
+                    if let suggestedIsland, !suggestedIsland.isEmpty,
+                       !GrowthWorld.matches(suggestedIsland, summary.relatedIsland) {
+                        Button {
+                            summary.relatedIsland = suggestedIsland
+                            summary.proposedSkillID = nil
+                        } label: {
+                            Label("「\(suggestedIsland)」の島も候補です", systemImage: "arrow.triangle.branch")
+                                .font(.caption.weight(.medium)).foregroundStyle(GrowColors.seaBlue)
+                        }.buttonStyle(.plain)
+                    }
+
                     summaryField("経験", text: $summary.relatedSkill, minHeight: 52)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Skill").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(GrowColors.secondaryText)
+                        TextField("Skill", text: Binding(get: { summary.stableSkill ?? "" }, set: { summary.stableSkill = $0; summary.proposedSkillID = nil }))
+                            .foregroundStyle(GrowColors.text).padding(13)
+                            .background(Color.white.opacity(0.70), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        Menu("既存のSkillから選ぶ") {
+                            ForEach(appState.world.skills.filter { skill in appState.world.domain(id: skill.domainId).map { GrowthWorld.matches($0.name, summary.relatedIsland) } ?? false }) { skill in
+                                Button(skill.name) { summary.stableSkill = skill.name; summary.proposedSkillID = skill.id }
+                            }
+                        }.foregroundStyle(GrowColors.seaBlue)
+                    }
                     summaryField("詳細", text: $summary.growthEvidence, minHeight: 108)
 
+                    HStack {
+                        Text("実施日").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(GrowColors.secondaryText)
+                        Spacer()
+                        DatePicker("実施日", selection: Binding(get: { summary.occurredAt ?? Date() }, set: { summary.occurredAt = $0 }), displayedComponents: .date).labelsHidden()
+                    }
+                    HStack {
+                        Text("行動時間").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(GrowColors.secondaryText)
+                        Spacer()
+                        TextField("未設定", text: Binding(get: { summary.durationMinutes.map(String.init) ?? "" }, set: { summary.durationMinutes = Int($0).flatMap { $0 > 0 ? $0 : nil } }))
+                            .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 70)
+                        Text("分").font(.caption)
+                    }
+                    if isNewSkillProposal(GrowthDraft(domainName: summary.relatedIsland, skillName: summary.stableSkill ?? summary.relatedSkill, evidenceText: summary.growthEvidence), in: appState.world) {
+                        Label("新しいスキルとして追加されます", systemImage: "sparkles")
+                            .font(.caption.weight(.medium)).foregroundStyle(GrowColors.seaBlue)
+                    }
+
                     Button(action: saveAsEvidence) {
-                        Text("記録")
+                        Text("この足跡を残す")
                             .font(.system(size: 16, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .background(GrowColors.seaBlue, in: Capsule())
                     }
                     .buttonStyle(.plain)
-                    .disabled(summary.growthEvidence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(isSaving || summary.growthEvidence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                     if let errorMessage {
                         Text(verbatim: errorMessage)
@@ -878,11 +933,6 @@ private struct ReflectionSummaryReview: View {
                     }
                     .accessibilityLabel("閉じる")
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("記録", action: saveAsEvidence)
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
-                        .disabled(summary.growthEvidence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
             }
         }
     }
@@ -902,6 +952,7 @@ private struct ReflectionSummaryReview: View {
     }
 
     private func saveAsEvidence() {
+        guard !isSaving else { return }
         let evidence = summary.growthEvidence.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !evidence.isEmpty else { return }
         let selectedDomain = appState.world.orderedDomains.first {
@@ -920,19 +971,23 @@ private struct ReflectionSummaryReview: View {
             islandStyle: selectedDomain?.islandStyle ?? .suggested(for: domainName),
             experienceTitle: summary.relatedSkill,
             skillName: skill.isEmpty ? "振り返り" : skill,
+            skillId: summary.proposedSkillID,
             evidenceText: evidence,
             occurredAt: summary.occurredAt,
             durationMinutes: summary.durationMinutes
         )
         let worldBefore = appState.world
+        isSaving = true
         do {
             try appState.confirm(draft)
             let moment = GrowthMoment.make(before: worldBefore, after: appState.world, evidenceID: draft.id)
             onSaved(summary, draft, moment)
             dismiss()
         } catch let error as WorldError {
+            isSaving = false
             errorMessage = L10n.string(error.messageKey)
         } catch {
+            isSaving = false
             errorMessage = "記録を保存できませんでした。"
         }
     }

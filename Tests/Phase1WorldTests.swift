@@ -38,6 +38,76 @@ struct Phase1WorldTests {
         _ = try levelAfter.confirm(levelDraft)
         let levelMoment = GrowthMoment.make(before: levelBefore, after: levelAfter, evidenceID: levelDraft.id)
         precondition(levelMoment?.kind == .levelUp && levelMoment?.before.level == 1 && levelMoment?.after.level == 2 && levelMoment?.rewards.contains(where: { $0.id == "palm" }) == true)
+        let demoIslands: [DemoIslandDefinition] = [
+            .init(id: "learning", name: "学び", style: .learning),
+            .init(id: "work", name: "仕事", style: .work),
+            .init(id: "health", name: "健康", style: .health),
+            .init(id: "mind", name: "こころ", style: .nature),
+            .init(id: "hobby", name: "趣味", style: .studio),
+            .init(id: "creative", name: "創作", style: .creative)
+        ]
+        for scenario in DemoScenario.allCases {
+            let first = try DemoDataSeeder.makeWorld(scenario: scenario, islands: demoIslands, now: feedNow)
+            let second = try DemoDataSeeder.makeWorld(scenario: scenario, islands: demoIslands, now: feedNow)
+            precondition(first == second && first.domains.count == 6)
+            precondition(first.domains.allSatisfy { first.energyState(for: $0.id).level <= 7 })
+            precondition(Set(first.evidence.map(\.id)).count == first.evidence.count)
+            precondition(Set(first.evidence.map(\.text)).count == first.evidence.count, "Demo descriptions must not repeat")
+            precondition(first.evidence.allSatisfy { first.skill(id: $0.skillId) != nil })
+            precondition(first.evidence.allSatisfy { $0.durationMinutes == GrowthOrganizeRules.duration(in: $0.text) }, "Recorded duration must agree with the evidence")
+            if scenario != .newWorld {
+                precondition(first.evidence.contains { Calendar.current.isDateInToday($0.date) })
+                precondition(first.evidence.contains { Calendar.current.isDateInYesterday($0.date) })
+            }
+            if scenario == .newWorld { precondition(first.evidence.isEmpty && first.skills.isEmpty) }
+            else { precondition(first.energyState(for: "demo.learning").level == 7) }
+            if scenario == .levelUp {
+                let state = first.energyState(for: "demo.health")
+                precondition(state.level == 4 && IslandEnergyState(lifetimeEnergy: state.lifetimeEnergy + GrowthEvidence.defaultEnergy(photoCount: 0, isNewSkill: false)).level == 5)
+            }
+            if [.growingWorld, .levelUp, .newSkill, .mimoReflection].contains(scenario) {
+                let expectations: [(String, Int, Double)] = [("learning", 7, 0.65), ("work", 5, 0.45), ("health", 4, scenario == .levelUp ? 1 : 0.80), ("mind", 2, 0.35), ("hobby", 6, 0.60), ("creative", 1, 0.20)]
+                for (id, level, progress) in expectations {
+                    let state = first.energyState(for: "demo.\(id)")
+                    precondition(state.level == level && abs(state.progress - progress) <= 0.03, "Demo level and in-level progress must be derived from evidence")
+                }
+            }
+            if scenario == .newSkill { precondition(!first.skills.contains { $0.name.contains("陶芸") }) }
+            if scenario == .growingWorld {
+                for (island, expected) in [("learning", 0.80), ("work", 0.40), ("health", 0.90), ("mind", 0.20), ("hobby", 0.50)] {
+                    let items = first.evidence(for: "demo.\(island)")
+                    let fraction = Double(items.filter { $0.durationMinutes != nil }.count) / Double(items.count)
+                    precondition(abs(fraction - expected) <= 0.06, "Demo duration coverage must match the intended scenario")
+                }
+                let skillCounts = first.skills.map { skill in first.evidence.filter { $0.skillId == skill.id } }.filter { !$0.isEmpty }
+                precondition(skillCounts.contains { $0.allSatisfy { $0.durationMinutes != nil } })
+                precondition(skillCounts.contains { $0.contains { $0.durationMinutes != nil } && $0.contains { $0.durationMinutes == nil } })
+                precondition(skillCounts.contains { $0.allSatisfy { $0.durationMinutes == nil } })
+            }
+        }
+        precondition(GrowthDurationText.total([nil, 0, -5]) == nil)
+        precondition(GrowthDurationText.total([30, nil, 1080]) == "18時間30分")
+        precondition(GrowthDurationText.total([60]) == "1時間")
+        precondition(GrowthDurationText.total([15]) == "15分")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let realStore = GrowthWorldStore(url: DemoStorage.worldURL(root: root, scenario: nil))
+        let demoStore = GrowthWorldStore(url: DemoStorage.worldURL(root: root, scenario: .levelUp))
+        var realWorld = GrowthWorld()
+        _ = try realWorld.addDomain(name: "本物の世界", style: .learning)
+        try realStore.save(realWorld)
+        var demoWorld = try DemoDataSeeder.makeWorld(scenario: .levelUp, islands: demoIslands, now: feedNow)
+        try demoStore.save(demoWorld)
+        let running = GrowthDraft(domainId: "demo.health", experienceTitle: "ランニング", skillName: "ランニング", evidenceText: "30分間ランニングをした。", occurredAt: feedNow, durationMinutes: 30)
+        _ = try demoWorld.confirm(running, date: feedNow)
+        precondition(demoWorld.energyState(for: "demo.health").level == 5)
+        try demoStore.save(demoWorld)
+        let reloadedReal = try realStore.load()
+        let reloadedDemo = try demoStore.load()
+        precondition(reloadedReal == realWorld)
+        precondition(reloadedDemo == demoWorld)
+        precondition(DemoStorage.key("grow.profile.v1", scenario: nil) != DemoStorage.key("grow.profile.v1", scenario: .levelUp))
+        precondition(DemoStorage.key("grow.profile.v1", scenario: .newWorld) != DemoStorage.key("grow.profile.v1", scenario: .levelUp))
         var world = GrowthWorld()
         let photo = try world.addDomain(name: "写真", style: .studio)
         try expectError(.duplicateName) { try world.addDomain(name: " 写真 ", style: .generic) }
@@ -171,6 +241,8 @@ struct Phase1WorldTests {
         let existing = [GrowthSkill(id: "illustrator", domainId: "creative", name: "Adobe Illustrator"), GrowthSkill(id: "run", domainId: "health", name: "ランニング")]
         precondition(GrowthOrganizeRules.matchingSkill("Illustrator", in: existing)?.id == "illustrator")
         precondition(GrowthOrganizeRules.matchingSkill("ジョギング", in: existing)?.id == "run")
+        precondition(GrowthOrganizeRules.matchingSkill("jogging", in: existing)?.id == "run")
+        precondition(GrowthOrganizeRules.matchingSkill("React.js", in: [GrowthSkill(id: "react", domainId: "learning", name: "React")])?.id == "react")
         precondition(GrowthOrganizeRules.matchingSkill("陶芸", in: existing) == nil, "Unrelated skills remain new proposals")
         precondition(GrowthOrganizeRules.specificSkill("学習", source: "昨日Adobe Illustratorを30分勉強しました") == "Adobe Illustrator")
         precondition(GrowthOrganizeRules.specificSkill("運動", source: "30分走りました") == "ランニング")
@@ -200,6 +272,12 @@ struct Phase1WorldTests {
         candidateWorld.skills.append(GrowthSkill(id: "matching-react", domainId: candidateIsland, name: "React"))
         let filteredContext = GrowthOrganizeRules.quickContext(world: candidateWorld, input: "Reactを勉強しました", selectedID: nil)
         precondition(filteredContext.skills.map(\.id) == ["matching-react"] && filteredContext.domains.count == 1, "Only relevant skills are included even with a large world")
+        var islandContextWorld = GrowthWorld()
+        let preferredIsland = try islandContextWorld.addDomain(name: "学び", style: .learning)
+        let otherIsland = try islandContextWorld.addDomain(name: "仕事", style: .work)
+        islandContextWorld.skills = [GrowthSkill(id: "other", domainId: otherIsland, name: "React"), GrowthSkill(id: "preferred", domainId: preferredIsland, name: "React")]
+        let islandContext = GrowthOrganizeRules.quickContext(world: islandContextWorld, input: "Reactを勉強しました", selectedID: preferredIsland)
+        precondition(islandContext.skills.first?.id == "preferred", "The current island's matching Skill takes priority")
         let shortMimo = "今日は30分ランニングしました"
         precondition(!GrowthOrganizeRules.candidateIsPlausible(title: "30分ランニング", detail: shortMimo, skill: "ランニング", source: shortMimo, modelMinutes: 30, durationSource: shortMimo))
         precondition(GrowthOrganizeRules.candidateIsPlausible(title: "30分ランニング", detail: shortMimo, skill: "ランニング", source: shortMimo, modelMinutes: 30, durationSource: shortMimo, allowShortFaithfulDetail: true))
@@ -277,8 +355,19 @@ struct Phase1WorldTests {
         _ = try datedWorld.confirm(GrowthDraft(domainId: pottery.id, skillName: "釉薬", evidenceText: "釉薬を試した"), date: now)
         precondition(datedWorld.skills.filter { $0.domainId == pottery.id }.count == 2, "A new island and an independent new skill must be preserved")
         let originalEnergy = savedDated.energyValue
+        let reused = try datedWorld.confirm(GrowthDraft(domainId: drawing, skillName: "Illustrator", evidenceText: "練習した"), date: now)
+        precondition(reused.skillId == savedDated.skillId, "Aliases reuse the existing ID at save time")
+        datedWorld.evidence.removeAll { $0.id == reused.id }
         datedWorld.skills.append(GrowthSkill(id: "duplicate", domainId: drawing, name: " adobe illustrator "))
         datedWorld.evidence.append(GrowthEvidence(id: "old", skillId: "duplicate", text: "練習した", date: now, energyValue: 18))
+        let preserveStore = GrowthWorldStore(url: directory.appendingPathComponent("preserve.json"))
+        try preserveStore.save(datedWorld)
+        let preserved = try preserveStore.load()
+        precondition(preserved == datedWorld, "Loading must never merge or rewrite historical skills")
+        try expectError(.duplicateName) { try datedWorld.confirm(GrowthDraft(domainId: drawing, skillName: "Illustrator", evidenceText: "練習した")) }
+        let selectedExisting = try datedWorld.confirm(GrowthDraft(domainId: drawing, skillName: "Adobe Illustrator", skillId: "duplicate", evidenceText: "練習した"))
+        precondition(selectedExisting.skillId == "duplicate", "Explicit selection disambiguates duplicate names")
+        datedWorld.evidence.removeAll { $0.id == selectedExisting.id }
         precondition(datedWorld.mergeDuplicateSkills())
         precondition(datedWorld.skills.filter { $0.domainId == drawing }.count == 1 && datedWorld.evidence(for: drawing).count == 2 && datedWorld.evidence(for: drawing).allSatisfy { $0.skillId == savedDated.skillId })
         precondition(datedWorld.energyState(for: drawing).lifetimeEnergy == originalEnergy + 18)

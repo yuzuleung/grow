@@ -314,6 +314,17 @@ struct GrowthEvidence: Identifiable, Codable, Equatable {
     }
 }
 
+enum GrowthDurationText {
+    static func total(_ values: [Int?]) -> String? {
+        let valid = values.compactMap { $0 }.filter { $0 > 0 }
+        guard !valid.isEmpty else { return nil }
+        let minutes = valid.reduce(0, +)
+        let hours = minutes / 60, remainder = minutes % 60
+        if hours == 0 { return "\(remainder)分" }
+        return remainder == 0 ? "\(hours)時間" : "\(hours)時間\(remainder)分"
+    }
+}
+
 struct GrowthDraft: Identifiable, Codable {
     let id: String
     var domainId: String?
@@ -323,18 +334,20 @@ struct GrowthDraft: Identifiable, Codable {
     var experienceTitle: String
     /// The reusable Skill the occurrence belongs to.
     var skillName: String
+    var skillId: String?
     var evidenceText: String
     var photoCount: Int
     var occurredAt: Date?
     var durationMinutes: Int?
 
-    init(id: String = UUID().uuidString, domainId: String? = nil, domainName: String = "", islandStyle: IslandStyle = .generic, experienceTitle: String = "", skillName: String = "", evidenceText: String, photoCount: Int = 0, occurredAt: Date? = nil, durationMinutes: Int? = nil) {
+    init(id: String = UUID().uuidString, domainId: String? = nil, domainName: String = "", islandStyle: IslandStyle = .generic, experienceTitle: String = "", skillName: String = "", skillId: String? = nil, evidenceText: String, photoCount: Int = 0, occurredAt: Date? = nil, durationMinutes: Int? = nil) {
         self.id = id
         self.domainId = domainId
         self.domainName = domainName
         self.islandStyle = islandStyle
         self.experienceTitle = experienceTitle
         self.skillName = skillName
+        self.skillId = skillId
         self.evidenceText = evidenceText
         self.photoCount = photoCount
         self.occurredAt = occurredAt
@@ -445,9 +458,14 @@ struct GrowthWorld: Codable, Equatable {
         }
         let skillId: String
         let isNewSkill: Bool
-        if let existing = next.skills.first(where: { $0.domainId == domainId && Self.matches(Self.normalizedSkillName($0.name), skillName) }) {
+        let choices = next.skills.filter { $0.domainId == domainId }
+        let selected = draft.skillId.flatMap { id in choices.first { $0.id == id && Self.matches(Self.normalizedSkillName($0.name), skillName) } }
+        let matches = GrowthOrganizeRules.matchingSkills(skillName, in: choices)
+        if let existing = selected ?? (matches.count == 1 ? matches.first : nil) {
             skillId = existing.id
             isNewSkill = false
+        } else if matches.count > 1 {
+            throw WorldError.duplicateName
         } else {
             skillId = UUID().uuidString
             next.skills.append(GrowthSkill(id: skillId, domainId: domainId, name: skillName))
@@ -1055,10 +1073,30 @@ enum GrowthOrganizeRules {
             if GrowthWorld.matches(key, "Adobe Illustrator") && normalized.contains("illustrator") { return true }
             if GrowthWorld.matches(key, "ランニング") && normalized.contains("ジョギング") { return true }
             if GrowthWorld.matches(key, "ランニング") && normalized.contains("走") { return true }
+            let aliases = ["ランニング", "ジョギング", "ジョグ", "running", "jogging", "ウォーキング", "walking", "illustrator", "adobe illustrator", "react", "react.js", "reactjs"]
+            if aliases.contains(where: { normalized.contains($0) && !matchingSkills($0, in: [skill]).isEmpty }) { return true }
             return false
         }
         let cap = compact ? 4 : 12
-        let skills = Array(directlyRelevant.prefix(cap))
+        // Look through the whole local world first, then send a bounded set to
+        // the on-device model. Parent IDs and recent facts help disambiguate
+        // skills; they are classification context, never new evidence.
+        let relevantDomains = Set(domains.filter { !$0.name.isEmpty && normalized.contains($0.name.folding(options: [.caseInsensitive, .widthInsensitive], locale: Locale(identifier: "ja_JP"))) }.map(\.id))
+        let historyMatches = world.skills.filter { skill in
+            world.evidence.filter { $0.skillId == skill.id }.contains { item in
+                let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                return title.count >= 4 && normalized.contains(title.folding(options: [.caseInsensitive, .widthInsensitive], locale: Locale(identifier: "ja_JP")))
+            }
+        }
+        let related = world.skills.filter { $0.domainId == selectedID || relevantDomains.contains($0.domainId) }
+        var seen = Set<String>()
+        let preferred = (directlyRelevant + historyMatches).filter { selectedID != nil && $0.domainId == selectedID }
+        let ranked = preferred + directlyRelevant + historyMatches + related
+        let fallback = ranked.isEmpty ? world.skills.sorted { a, b in
+            (world.evidence.filter { $0.skillId == a.id }.map(\.date).max() ?? .distantPast) >
+            (world.evidence.filter { $0.skillId == b.id }.map(\.date).max() ?? .distantPast)
+        } : []
+        let skills = Array((ranked + fallback).filter { seen.insert($0.id).inserted }.prefix(cap))
         return (Array(domains.prefix(8)), skills)
     }
 
@@ -1183,17 +1221,26 @@ enum GrowthOrganizeRules {
         ["一昨日", "おととい", "昨日", "きのう", "今日", "きょう", "先週"].contains(where: text.contains)
     }
 
-    static func matchingSkill(_ proposed: String, in skills: [GrowthSkill]) -> GrowthSkill? {
+    static func matchingSkills(_ proposed: String, in skills: [GrowthSkill]) -> [GrowthSkill] {
         func key(_ value: String) -> String {
             let normalized = GrowthWorld.normalizedSkillName(value).folding(options: [.caseInsensitive, .widthInsensitive], locale: Locale(identifier: "ja_JP"))
                 .replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "　", with: "")
             switch normalized {
             case "illustrator", "adobeillustrator": return "adobeillustrator"
-            case "ジョギング", "ランニング": return "ランニング"
+            case "ジョギング", "ジョグ", "ランニング", "running", "jogging": return "ランニング"
+            case "ウォーキング", "walking": return "ウォーキング"
+            case "reactjs", "react.js", "react": return "react"
             default: return normalized
             }
         }
-        return skills.first { key($0.name) == key(proposed) }
+        let target = key(proposed)
+        guard !target.isEmpty else { return [] }
+        return skills.filter { key($0.name) == target }
+    }
+
+    static func matchingSkill(_ proposed: String, in skills: [GrowthSkill]) -> GrowthSkill? {
+        let matches = matchingSkills(proposed, in: skills)
+        return matches.count == 1 ? matches.first : nil
     }
 
     static func cleanedDetail(_ value: String) -> String {
@@ -1289,16 +1336,241 @@ enum GrowthOrganizeRules {
 
 struct GrowthWorldStore {
     let url: URL
-    func load() throws -> GrowthWorld {
+    func load(migrateDuplicateSkills: Bool = false) throws -> GrowthWorld {
         guard FileManager.default.fileExists(atPath: url.path) else { return GrowthWorld() }
         var world = try JSONDecoder().decode(GrowthWorld.self, from: Data(contentsOf: url))
         try world.validate()
-        if world.mergeDuplicateSkills() { try save(world) }
+        if migrateDuplicateSkills && world.mergeDuplicateSkills() { try save(world) }
         return world
     }
     func save(_ world: GrowthWorld) throws {
         try world.validate()
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(world).write(to: url, options: .atomic)
+    }
+}
+
+/// Stable scenario identifiers are independent of any real user's world.
+enum DemoScenario: String, CaseIterable, Codable, Identifiable {
+    case newWorld, growingWorld, levelUp, newSkill, mimoReflection, longTerm
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .newWorld: return "はじまりの世界"
+        case .growingWorld: return "育ち続ける世界"
+        case .levelUp: return "もうすぐレベルアップ"
+        case .newSkill: return "新しいスキルの発見"
+        case .mimoReflection: return "Mimoとの振り返り"
+        case .longTerm: return "一年間の成長"
+        }
+    }
+    var description: String {
+        switch self {
+        case .newWorld: return "最初の足跡から始める世界です。"
+        case .growingWorld: return "半年間の学びと暮らしを振り返ります。"
+        case .levelUp: return "健康の島が次のステージに近づいています。"
+        case .newSkill: return "新しいスキルとの出会いを試します。"
+        case .mimoReflection: return "Mimoとの会話から経験を振り返ります。"
+        case .longTerm: return "一年間の歩みを振り返ります。"
+        }
+    }
+    var suggestedInput: String? {
+        switch self {
+        case .levelUp: return "今日は30分間ランニングをした。"
+        case .newSkill: return "今日は初めて陶芸教室に参加して、自分で器を作った。"
+        case .mimoReflection: return "「振り返りをまとめる」を押してください。"
+        default: return nil
+        }
+    }
+}
+
+struct DemoIslandDefinition {
+    let id: String
+    let name: String
+    let style: IslandStyle
+}
+
+/// Builds an independent fixture; it has no access to the user's persisted world.
+enum DemoDataSeeder {
+    private struct Story {
+        let skill: String
+        let entries: [(String, String)]
+    }
+    private static let stories: [String: [Story]] = [
+        "learning": [
+            Story(skill: "サービスデザイン", entries: [("基本概念を学ぶ", "サービスデザインの基本概念と考え方を学んだ。"), ("人間中心設計を知る", "人間中心設計とサービスデザインの関係を調べた。"), ("ジャーニーを描く", "身近なサービスのカスタマージャーニーマップを作った。"), ("利用者に話を聞く", "ユーザーインタビューを実施し、気づきを整理した。"), ("体験と業務を整理", "サービスブループリントを作り、体験と業務の関係を整理した。"), ("改善案を考える", "調査結果をもとにサービスの改善案をまとめた。")]),
+            Story(skill: "人間中心設計", entries: [("観察から考える", "利用者の立場からサービスの使いにくさを観察した。"), ("問いを整理する", "観察した内容から調査で確かめたい問いを整理した。")]),
+            Story(skill: "英語", entries: [("英語で説明する", "学んだ内容を短い英語で説明してみた。"), ("英語の記事を読む", "興味のあるテーマの英語記事を読み、表現を調べた。")]),
+            Story(skill: "読書", entries: [("本を読む", "気になっていた本を読み、印象に残ったことをメモした。"), ("読書を振り返る", "本で読んだ考え方を自分の経験と照らし合わせた。")]),
+            Story(skill: "UI/UXデザイン", entries: [("画面を観察する", "使いやすい画面の情報の並び方を観察した。"), ("画面を試作する", "利用者が迷わないように画面の流れを試作した。")]),
+            Story(skill: "プログラミング", entries: [("画面を作る", "学んだ内容を使い、小さな画面を作ってみた。"), ("動作を確認する", "コードの動きを確かめ、分からなかった部分を調べた。")])
+        ],
+        "work": [
+            Story(skill: "プロダクト企画", entries: [("課題を整理する", "ユーザーの課題を整理し、改善案を考えた。"), ("企画書を見直す", "フィードバックをもとに企画書の説明を見直した。")]),
+            Story(skill: "ファシリテーション", entries: [("レビューを進行する", "要件レビューを一人で進行し、確認事項を整理した。"), ("話し合いを支える", "会議の論点をまとめ、参加者の意見を聞いた。")]),
+            Story(skill: "プレゼンテーション", entries: [("進捗を伝える", "プロジェクトの進捗を英語で説明した。"), ("伝え方を工夫する", "相手に伝わる順番を考えて資料を整えた。")]),
+            Story(skill: "要件整理", entries: [("認識をそろえる", "チーム内で認識がずれていた要件を整理した。"), ("条件を確認する", "実装前に必要な条件と確認事項をまとめた。")]),
+            Story(skill: "コミュニケーション", entries: [("相談する", "迷っていた点をチームに相談し、次の進め方を確認した。"), ("意見を聞く", "関係者の意見を聞き、共通する課題をまとめた。")])
+        ],
+        "hobby": [
+            Story(skill: "写真", entries: [("風景を撮る", "朝の風景を撮影し、光の方向を意識して構図を考えた。"), ("写真を選ぶ", "撮影した写真を見比べ、お気に入りの一枚を選んだ。")]),
+            Story(skill: "フィルム写真", entries: [("フィルムで撮影", "フィルムカメラを持って街を歩き、景色を撮影した。"), ("仕上がりを振り返る", "現像した写真を見返し、光の写り方を確かめた。")]),
+            Story(skill: "画像編集", entries: [("色を調整する", "写真の明るさと色味を変え、印象の違いを試した。"), ("編集を試す", "写真編集で新しい色調整の方法を試した。")]),
+            Story(skill: "イラスト", entries: [("色を試す", "描いた絵に色を重ね、組み合わせを試した。"), ("小物を描く", "身近な小物を観察し、スケッチした。")]),
+            Story(skill: "旅行", entries: [("旅の記録", "訪れた場所の写真を整理し、印象に残った景色を記録した。"), ("旅の準備", "行きたい場所を調べ、無理のない予定を考えた。")])
+        ],
+        "health": [
+            Story(skill: "ランニング", entries: [("ランニング", "30分間ランニングをした。"), ("自分のペースで走る", "無理のないペースを意識して走った。"), ("距離を走る", "途中で呼吸を整えながら走った。"), ("走る準備をする", "走る前に足首を動かし、体の調子を確かめた。"), ("走る道を選ぶ", "走りやすい道を探しながら、落ち着いたペースで走った。"), ("走り方を振り返る", "走った後の呼吸を振り返り、自分に合うペースを考えた。"), ("運動を再開する", "少し間が空いた後、無理のない距離から走る習慣を再開した。")]),
+            Story(skill: "ウォーキング", entries: [("散歩する", "近所を歩き、季節の変化を楽しんだ。"), ("少し長く歩く", "いつもより少し長い道を歩いてみた。"), ("朝の道を歩く", "朝の空気を感じながら近所を歩いた。"), ("歩く時間を取る", "座って過ごした後、気分転換に外を歩いた。"), ("歩幅を意識する", "歩幅と姿勢を意識しながら、いつもの道を歩いた。"), ("緑の中を歩く", "公園の緑を眺めながら、自分のペースで歩いた。")]),
+            Story(skill: "ヨガ", entries: [("ヨガを試す", "呼吸を意識しながらヨガをした。"), ("呼吸を整える", "呼吸に合わせてゆっくり体を動かした。"), ("朝に体を動かす", "朝にヨガをして、無理なく体を目覚めさせた。"), ("ポーズを見直す", "ヨガの姿勢を確認し、心地よく続けられる形を探した。"), ("夜にヨガをする", "一日の終わりにヨガをして、体の緊張をほぐした。")]),
+            Story(skill: "ストレッチ", entries: [("体をほぐす", "寝る前にストレッチをして体をほぐした。"), ("肩をほぐす", "長く座った後、肩をゆっくり動かしてほぐした。"), ("足を伸ばす", "歩いた後に足を伸ばし、体の状態を確かめた。"), ("休憩を取る", "作業の合間に立ち上がり、背中を伸ばした。"), ("体調に合わせる", "疲れを感じたので、負担の少ないストレッチを選んだ。")])
+        ],
+        "mind": [
+            Story(skill: "自己理解", entries: [("気持ちを振り返る", "不安を感じた場面について、思い当たることを書き出した。"), ("考えを整理する", "気持ちを文章にして、今の考えを整理した。")]),
+            Story(skill: "セルフケア", entries: [("休む時間を取る", "疲れに気づき、予定を減らして休む時間を取った。"), ("自分をいたわる", "一日の終わりに、できたことを一つ思い出した。")]),
+            Story(skill: "気持ちの切り替え", entries: [("気持ちを整える", "気分を変えたくて、外の空気を吸いに出かけた。")])
+        ],
+        "creative": [
+            Story(skill: "イラスト制作", entries: [("アイデアを描く", "思いついたイメージを紙に描いて整理した。"), ("線を試す", "イラストの線を描き直し、表情の違いを比べた。")]),
+            Story(skill: "タイポグラフィ", entries: [("文字を組む", "文字の大きさと間隔を変えて読みやすい配置を考えた。"), ("文字を見直す", "見出しと本文の書体を比べ、文字の組み合わせを考えた。")]),
+            Story(skill: "作品制作", entries: [("手を動かす", "身近な材料で小さな作品を作ってみた。")])
+        ]
+    ]
+
+    // Small, factual follow-ups make repeated practice distinct without changing
+    // the skill, inventing dates, or treating future plans as completed work.
+    private static let practiceNotes = [
+        "気づいた点をノートに書き残した。", "前回のメモを見返してから取り組んだ。",
+        "途中で気になったことを一つ調べた。", "終わった後に手順を振り返った。",
+        "分からなかった点を整理しておいた。", "取り組みながら感じたことを短く記録した。",
+        "以前の記録と見比べてみた。", "自分に合う進め方を考えながら取り組んだ。",
+        "試した内容をあとで見返せるようにまとめた。", "迷ったところをメモに残した。",
+        "一つずつ確かめながら進めた。", "終わってから印象に残ったことを書いた。",
+        "前に気になった点をもう一度確かめた。", "取り組む順番を考えてから始めた。",
+        "途中で見つけた疑問を書き出した。", "自分なりに要点を整理した。",
+        "前回との違いをノートに残した。", "次に見返したい部分に印をつけた。",
+        "試したことを短い言葉でまとめた。", "一日の終わりに取り組みを振り返った。"
+    ]
+
+    /// Deliberate coverage by activity; non-timed reflections stay untimed.
+    private static func duration(for island: String, skill: String, title: String, detail: String, round: Int, skillIndex: Int) -> Int? {
+        if detail.contains("30分") { return 30 }
+        let coverage: [String: [Int]] = [
+            "learning": [10, 8, 8, 8, 8, 6], "work": [8, 4, 4, 4, 0],
+            "health": [10, 9, 9, 8], "mind": [5, 0, 0],
+            "hobby": [10, 6, 6, 3, 0], "creative": [10, 6, 5]
+        ]
+        guard let levels = coverage[island], levels.indices.contains(skillIndex),
+              (round * 7 + skillIndex * 3) % 10 < levels[skillIndex] else { return nil }
+        switch skill {
+        case "サービスデザイン", "人間中心設計", "プログラミング", "プロダクト企画", "要件整理": return 60
+        case "UI/UXデザイン", "写真", "フィルム写真": return 120
+        case "イラスト制作", "作品制作": return 180
+        case "画像編集", "タイポグラフィ", "プレゼンテーション", "イラスト": return 60
+        case "ランニング": return title == "走る準備をする" ? 10 : 30
+        case "ウォーキング": return 30
+        case "ヨガ": return 20
+        case "ストレッチ": return 10
+        case "ファシリテーション": return 45
+        case "英語", "読書": return 30
+        case "自己理解", "セルフケア": return 15
+        default: return nil
+        }
+    }
+
+    static func makeWorld(scenario: DemoScenario, islands: [DemoIslandDefinition], now: Date = .now, calendar: Calendar = .current) throws -> GrowthWorld {
+        guard islands.count == 6, Set(islands.map(\.id)).count == 6 else { throw WorldError.invalidData }
+        let anchor = calendar.startOfDay(for: now)
+        let days = scenario == .longTerm ? 365 : 180
+        let beginning = scenario == .newWorld ? anchor : (calendar.date(byAdding: .day, value: -days, to: anchor) ?? anchor)
+        var world = GrowthWorld()
+        world.domains = islands.enumerated().map { index, seed in
+            GrowthDomain(id: "demo.\(seed.id)", name: seed.name, islandStyle: seed.style, createdAt: beginning, order: index)
+        }
+        if scenario == .newWorld { try world.validate(); return world }
+        let targets: [String: Int] = scenario == .longTerm
+            ? ["learning": 7, "work": 5, "hobby": 7, "health": 4, "mind": 3, "creative": 2]
+            : ["learning": 7, "work": 5, "hobby": 6, "health": 4, "mind": 2, "creative": 1]
+        let targetProgress: [String: Int] = ["learning": 65, "work": 45, "health": 80, "mind": 35, "hobby": 60, "creative": 20]
+        for seed in islands {
+            let domainID = "demo.\(seed.id)"
+            guard let entries = stories[seed.id], !entries.isEmpty else { throw WorldError.invalidData }
+            let usedStories = entries
+            for (index, story) in usedStories.enumerated() {
+                world.skills.append(GrowthSkill(id: "demo.\(seed.id).skill.\(index)", domainId: domainID, name: story.skill))
+            }
+            let level = targets[seed.id] ?? 1
+            let start = IslandEnergyState.levelThresholds[level - 1]
+            let end = IslandEnergyState.levelThresholds[level]
+            let target: Int
+            if scenario == .levelUp && seed.id == "health" {
+                target = end - GrowthEvidence.defaultEnergy(photoCount: 0, isNewSkill: false)
+            } else if scenario == .longTerm {
+                target = start
+            } else {
+                target = start + (end - start) * (targetProgress[seed.id] ?? 0) / 100
+            }
+            var total = 0
+            var count = 0
+            let firstEvidenceIndex = world.evidence.count
+            let minimum = seed.id == "creative" && scenario != .longTerm ? 1 : usedStories.count
+            while total < target || count < minimum {
+                let skillIndex = count % usedStories.count
+                let story = usedStories[skillIndex]
+                let choice = story.entries[(count / usedStories.count) % story.entries.count]
+                let round = count / usedStories.count
+                let noteIndex = round / story.entries.count
+                var detail = noteIndex == 0 ? choice.1 : choice.1 + practiceNotes[(noteIndex - 1) % practiceNotes.count]
+                let durationMinutes = duration(for: seed.id, skill: story.skill, title: choice.0, detail: choice.1, round: round, skillIndex: skillIndex)
+                if let durationMinutes, !choice.1.contains("30分"), let time = GrowthDurationText.total([durationMinutes]) {
+                    detail += "この取り組みには\(time)かけた。"
+                }
+                // The creative starter skills already exist before its first
+                // demo record, so saving that record uses the ordinary bonus.
+                let isNew = count < usedStories.count && !(seed.id == "creative" && scenario != .longTerm)
+                let energy = GrowthEvidence.defaultEnergy(photoCount: 0, isNewSkill: isNew)
+                // Pick the nearest achievable value without adding a record
+                // that needlessly overshoots the desired point in the level.
+                if scenario != .longTerm, !(scenario == .levelUp && seed.id == "health"), count >= minimum, total < target,
+                   target - total < energy - (target - total) { break }
+                total += energy
+                let offset = count == 0 ? days - 1 : (count == 1 ? 1 : (count == 2 ? 0 : (count * 17 + seed.id.count * 13) % days))
+                let date = calendar.date(byAdding: .day, value: -offset, to: anchor) ?? anchor
+                world.evidence.append(GrowthEvidence(id: "demo.\(scenario.rawValue).\(seed.id).\(count)", skillId: "demo.\(seed.id).skill.\(skillIndex)", title: choice.0, text: detail, date: date, createdAt: date, durationMinutes: durationMinutes, energyValue: energy))
+                count += 1
+            }
+            // Reassign generated dates in chronological order so first-use
+            // Skill bonuses and derived milestone history agree with time.
+            let dates = world.evidence[firstEvidenceIndex...].map(\.date).sorted()
+            for offset in 0..<count {
+                let index = firstEvidenceIndex + offset
+                let item = world.evidence[index]
+                world.evidence[index] = GrowthEvidence(id: item.id, skillId: item.skillId, title: item.title, text: item.text,
+                                                       date: dates[offset], createdAt: dates[offset], durationMinutes: item.durationMinutes,
+                                                       photoCount: item.photoCount, energyValue: item.energyValue)
+            }
+        }
+        try world.validate()
+        return world
+    }
+}
+
+/// Namespaces every demo preference without changing existing production keys.
+enum DemoStorage {
+    static let activeKey = "grow.demo.activeScenario"
+    static var activeScenario: DemoScenario? {
+        UserDefaults.standard.string(forKey: activeKey).flatMap(DemoScenario.init(rawValue:))
+    }
+    static func epoch(_ scenario: DemoScenario?) -> String? {
+        guard let scenario else { return nil }
+        return UserDefaults.standard.string(forKey: key("epoch", scenario: scenario))
+    }
+    static func key(_ base: String, scenario: DemoScenario?) -> String {
+        guard let scenario else { return base }
+        return "grow.demo.\(scenario.rawValue).\(base)"
+    }
+    static func worldURL(root: URL, scenario: DemoScenario?) -> URL {
+        guard let scenario else { return root.appendingPathComponent("Grow/world-v1.json") }
+        return root.appendingPathComponent("Grow/Demo/\(scenario.rawValue)/world-v1.json")
     }
 }

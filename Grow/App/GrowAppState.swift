@@ -151,28 +151,53 @@ struct SavedAILetter: Identifiable, Codable, Equatable {
 final class GrowAppState: ObservableObject {
     @Published private(set) var world = GrowthWorld()
     @Published private(set) var lastEvidenceID: String?
+    // Transient presentation events only; never persisted or used in Energy calculation.
+    @Published private(set) var pendingWorldLevelUps: [String: Int] = [:]
     @Published var storageError: String?
     @Published var recordText = ""
     @Published private(set) var profile: GrowProfile
     @Published private(set) var savedLetters: [SavedAILetter]
+    @Published private(set) var demoScenario: DemoScenario? = DemoStorage.activeScenario
+    @Published private(set) var dataContextRevision = 0
+    var isDemoMode: Bool { demoScenario != nil }
     @Published private(set) var morningSuggestion = MorningSuggestion.fallback
     private var morningTask: Task<Void, Never>?
     private var letterTasks: [String: Task<SavedAILetter?, Never>] = [:]
     private var loadFailed = false
-    private let dailyPromptSeenDateKey = "grow.dailyPromptSeenDate"
-    private let firstPromptSeenDateKey = "grow.firstPromptSeenDate"
-    private let starterOnboardingCompletedKey = "grow.starterOnboardingCompleted.v1"
-    private let profileKey = "grow.profile.v1"
-    private let lettersKey = "grow.aiLetters.v1"
-    private let store: GrowthWorldStore
+    private var dailyPromptSeenDateKey: String { DemoStorage.key("grow.dailyPromptSeenDate", scenario: demoScenario) }
+    private var firstPromptSeenDateKey: String { DemoStorage.key("grow.firstPromptSeenDate", scenario: demoScenario) }
+    private var starterOnboardingCompletedKey: String { DemoStorage.key("grow.starterOnboardingCompleted.v1", scenario: demoScenario) }
+    private var profileKey: String { DemoStorage.key("grow.profile.v1", scenario: demoScenario) }
+    private var lettersKey: String { DemoStorage.key("grow.aiLetters.v1", scenario: demoScenario) }
+    private var store: GrowthWorldStore
     private var isPreview = false
 
     init() {
-        profile = Self.loadProfile(key: profileKey)
-        savedLetters = Self.loadLetters(key: lettersKey)
+        #if EXHIBITION
+        let scenario: DemoScenario? = DemoStorage.activeScenario ?? .growingWorld
+        #elseif DEBUG
+        let scenario = DemoStorage.activeScenario
+        #else
+        // Release has no developer controls; never strand someone in Demo.
+        let scenario: DemoScenario? = nil
+        UserDefaults.standard.removeObject(forKey: DemoStorage.activeKey)
+        #endif
+        demoScenario = scenario
+        profile = Self.loadProfile(key: DemoStorage.key("grow.profile.v1", scenario: scenario))
+        savedLetters = Self.loadLetters(key: DemoStorage.key("grow.aiLetters.v1", scenario: scenario))
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        store = GrowthWorldStore(url: directory.appendingPathComponent("Grow/world-v1.json"))
-        do { world = try store.load() }
+        store = GrowthWorldStore(url: DemoStorage.worldURL(root: directory, scenario: scenario))
+        do {
+            #if EXHIBITION
+            if let scenario, !FileManager.default.fileExists(atPath: store.url.path) {
+                try DemoScenarioManager.seed(scenario, store: store)
+            }
+            if let scenario { UserDefaults.standard.set(scenario.rawValue, forKey: DemoStorage.activeKey) }
+            profile = Self.loadProfile(key: profileKey)
+            savedLetters = Self.loadLetters(key: lettersKey)
+            #endif
+            world = try store.load()
+        }
         catch {
             loadFailed = true
             storageError = L10n.string("phase1.error.load")
@@ -202,7 +227,7 @@ final class GrowAppState: ObservableObject {
     }
 
     var shouldShowStarterOnboarding: Bool {
-        !loadFailed && world.domains.isEmpty && !UserDefaults.standard.bool(forKey: starterOnboardingCompletedKey)
+        !isDemoMode && !loadFailed && world.domains.isEmpty && !UserDefaults.standard.bool(forKey: starterOnboardingCompletedKey)
     }
 
     var shouldShowFirstUsePersonalization: Bool {
@@ -397,6 +422,7 @@ final class GrowAppState: ObservableObject {
 
     /// Automatic daily mail is one shared letter; world week/month mail is on demand.
     func ensureTodayLetters() async {
+        guard !isDemoMode else { return }
         let dates = AILetterScope.today.dates(anchor: .now, profile: profile, world: world)
         _ = await generateLetter(scope: .today, domainID: nil, start: dates.start, end: dates.end, title: "今日の手紙")
     }
@@ -406,6 +432,7 @@ final class GrowAppState: ObservableObject {
         if let existing = existingLetterForGeneration(scopeRawValue: scope.rawValue, domainID: domainID, periodStart: start) { return existing }
         if let existingTask = letterTasks[key] { return await existingTask.value }
         let snapshot = world
+        let contextRevision = dataContextRevision
         let language = profile.aiOutputLanguage
         let facts = snapshot.reflectionFacts(from: start, to: end, domainID: domainID)
         guard facts.hasChanges else { return nil }
@@ -418,7 +445,7 @@ final class GrowAppState: ObservableObject {
                 periodTitle: title, facts: facts, world: snapshot, outputLanguagePreference: language,
                 crossIslandWorldLetter: domainID == nil && (scope == .week || scope == .month)
             )
-            guard let self, !Task.isCancelled, generated.usedAI else { return nil }
+            guard let self, !Task.isCancelled, self.dataContextRevision == contextRevision, generated.usedAI else { return nil }
             self.saveLetter(scopeRawValue: scope.rawValue, domainID: domainID, outputLanguage: language, periodStart: start, periodEnd: end, letter: generated)
             return self.existingLetterForGeneration(scopeRawValue: scope.rawValue, domainID: domainID, periodStart: start)
         }
@@ -438,9 +465,25 @@ final class GrowAppState: ObservableObject {
         try update { $0.deleteDomain(id: id) }
     }
     func confirm(_ draft: GrowthDraft) throws {
+        let before = world
         try update { try $0.confirm(draft) }
+        if let evidence = world.evidence.first(where: { $0.id == draft.id }),
+           !before.evidence.contains(where: { $0.id == draft.id }),
+           let skill = world.skill(id: evidence.skillId) {
+            let oldLevel = before.energyState(for: skill.domainId).level
+            let newLevel = world.energyState(for: skill.domainId).level
+            if newLevel > oldLevel, pendingWorldLevelUps[skill.domainId] == nil {
+                pendingWorldLevelUps[skill.domainId] = oldLevel
+            }
+        }
         lastEvidenceID = draft.id
         recordText = ""
+    }
+
+    func consumeWorldLevelUps() -> [String: Int] {
+        let events = pendingWorldLevelUps
+        pendingWorldLevelUps = [:]
+        return events
     }
 
     private func update(_ change: (inout GrowthWorld) throws -> Void) throws {
@@ -455,6 +498,7 @@ final class GrowAppState: ObservableObject {
     func refreshMorningReminder() {
         guard !isPreview, !loadFailed else { return }
         morningTask?.cancel()
+        guard !isDemoMode else { morningSuggestion = .fallback; return }
         let now = Date()
         let calendar = Calendar.current
         let nextMorning = calendar.nextDate(after: now, matching: DateComponents(hour: 8, minute: 0), matchingPolicy: .nextTime) ?? now
@@ -469,6 +513,52 @@ final class GrowAppState: ObservableObject {
             let next = todayContext.cacheKey == nextContext.cacheKey ? today : await nextContext.resolve()
             guard !Task.isCancelled else { return }
             GrowReminderScheduler.sync(isEnabled: profile.dailyPromptEnabled, suggestion: next)
+        }
+    }
+
+    /// Change stores only after the destination has been fully prepared and read.
+    func switchDataContext(to scenario: DemoScenario?, reset: Bool = false) throws {
+        #if EXHIBITION
+        guard scenario != nil else { throw WorldError.invalidData }
+        #endif
+        let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let nextStore = GrowthWorldStore(url: DemoStorage.worldURL(root: root, scenario: scenario))
+        if let scenario, reset || !FileManager.default.fileExists(atPath: nextStore.url.path) {
+            try DemoScenarioManager.seed(scenario, store: nextStore)
+        }
+        let nextWorld = try nextStore.load(migrateDuplicateSkills: false)
+        let nextProfile = Self.loadProfile(key: DemoStorage.key("grow.profile.v1", scenario: scenario))
+        let nextLetters = Self.loadLetters(key: DemoStorage.key("grow.aiLetters.v1", scenario: scenario))
+        morningTask?.cancel()
+        letterTasks.values.forEach { $0.cancel() }
+        letterTasks.removeAll()
+        dataContextRevision += 1
+        store = nextStore
+        demoScenario = scenario
+        if let scenario { UserDefaults.standard.set(scenario.rawValue, forKey: DemoStorage.activeKey) }
+        else { UserDefaults.standard.removeObject(forKey: DemoStorage.activeKey) }
+        world = nextWorld
+        profile = nextProfile
+        savedLetters = nextLetters
+        recordText = ""
+        lastEvidenceID = nil
+        pendingWorldLevelUps = [:]
+        loadFailed = false
+        storageError = nil
+        morningSuggestion = .fallback
+        refreshMorningReminder()
+    }
+
+    func resetAllDemoData() throws {
+        // First restore the real context; failure leaves all demo data untouched.
+        if isDemoMode { try switchDataContext(to: nil) }
+        let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let directory = root.appendingPathComponent("Grow/Demo", isDirectory: true)
+        if FileManager.default.fileExists(atPath: directory.path) { try FileManager.default.removeItem(at: directory) }
+        let defaults = UserDefaults.standard
+        for scenario in DemoScenario.allCases {
+            let prefix = "grow.demo.\(scenario.rawValue)."
+            for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) { defaults.removeObject(forKey: key) }
         }
     }
 
@@ -682,5 +772,133 @@ private struct MorningReminderContext {
         #endif
         execution.finish(.unavailable, fallback: true, reason: .modelUnavailable)
         return .fallback
+    }
+}
+
+/// Seed data is written only to a scenario's independent persistent namespace.
+enum DemoScenarioManager {
+    static func seed(_ scenario: DemoScenario, store: GrowthWorldStore, now: Date = .now) throws {
+        let chosen = Set(["learning", "work", "health", "mind", "hobby", "creative"])
+        let islands = StarterIslandSeed.recommended.filter { chosen.contains($0.id) }.map {
+            DemoIslandDefinition(id: $0.id, name: $0.name, style: $0.style)
+        }
+        let world = try DemoDataSeeder.makeWorld(scenario: scenario, islands: islands, now: now)
+        var profile = GrowProfile()
+        profile.nickname = "Yuzu"
+        profile.createdAt = world.domains.first?.createdAt
+        profile.purposes = [.preserveLearning, .growHobbies]
+        // Demo loading must not schedule or present a real-user reminder.
+        profile.dailyPromptEnabled = false
+        let chats = makeChats(scenario: scenario, world: world, now: now)
+        let letters = makeLetters(scenario: scenario, world: world, profile: profile, now: now)
+        let encoder = JSONEncoder()
+        let profileData = try encoder.encode(profile)
+        let chatData = try encoder.encode(chats)
+        let letterData = try encoder.encode(letters)
+        try store.save(world)
+        let defaults = UserDefaults.standard
+        let prefix = "grow.demo.\(scenario.rawValue)."
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) { defaults.removeObject(forKey: key) }
+        defaults.set(UUID().uuidString, forKey: DemoStorage.key("epoch", scenario: scenario))
+        defaults.set(profileData, forKey: DemoStorage.key("grow.profile.v1", scenario: scenario))
+        defaults.set(chatData, forKey: DemoStorage.key("grow.reflection.chat.days.v1", scenario: scenario))
+        defaults.set(letterData, forKey: DemoStorage.key("grow.aiLetters.v1", scenario: scenario))
+        for domain in world.domains {
+            let key = DemoStorage.key("grow.island.rewardHighWater.v1.\(domain.id)", scenario: scenario)
+            defaults.set(world.energyState(for: domain.id).lifetimeEnergy, forKey: key)
+        }
+    }
+
+    private static func makeChats(scenario: DemoScenario, world: GrowthWorld, now: Date) -> [ReflectionChatDay] {
+        guard scenario != .newWorld else { return [] }
+        let calendar = Calendar.current
+        func day(_ offset: Int, _ pairs: [(ReflectionChatMessage.Role, String)], evidenceID: String? = nil) -> ReflectionChatDay {
+            let date = calendar.date(byAdding: .day, value: offset, to: now) ?? now
+            let messages = pairs.enumerated().map { index, pair in
+                ReflectionChatMessage(id: "demo.chat.\(offset).\(index)", role: pair.0, text: pair.1,
+                                      createdAt: date.addingTimeInterval(Double(index * 60)),
+                                      evidenceID: pair.0 == .savedRecord ? evidenceID : nil)
+            }
+            return ReflectionChatDay(dayKey: ReflectionChatStore.dayKey(for: date), messages: messages, summary: nil, updatedAt: date)
+        }
+        var result: [ReflectionChatDay] = []
+        if let item = world.evidence.first(where: { $0.title == "画面を観察する" }) {
+            let offset = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: item.date)).day ?? -3
+            var completed = day(offset, [(.person, item.text),
+                (.mimo, "使う人の視点から観察したんですね。どんなことに気づきましたか？"),
+                (.savedRecord, item.text)], evidenceID: item.id)
+            completed.summary = ReflectionSummary(id: "demo.chat.summary", createdAt: item.date,
+                happened: item.text, insight: "", growthEvidence: item.text, relatedIsland: "学び",
+                relatedSkill: "UI/UXデザイン", nextStep: "", usedAI: true)
+            result.append(completed)
+        }
+        // One conversation per day, anchored to an actual demo record.
+        let reserved = Set([0, -1, -2, -3])
+        let limit = scenario == .longTerm ? 32 : 17
+        var usedDays = Set(result.map(\.dayKey))
+        for item in world.evidence.sorted(by: { $0.date > $1.date }) {
+            guard result.count < limit else { break }
+            let offset = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: item.date)).day ?? 0
+            guard !reserved.contains(offset), !usedDays.contains(ReflectionChatStore.dayKey(for: item.date)),
+                  let skill = world.skill(id: item.skillId), let island = world.domain(id: skill.domainId) else { continue }
+            let replies = ["具体的に取り組んだことを教えてくれてありがとう。次に確かめたいことはありますか？",
+                           "試してみたことで、どんなところが印象に残りましたか？",
+                           "自分のペースで続けてきたんですね。今回気づいたことはありますか？"]
+            let dialogue = day(offset, [(.person, item.text), (.mimo, replies[result.count % replies.count])])
+            var completed = dialogue
+            if result.count % 3 == 0 {
+                completed.messages.append(ReflectionChatMessage(id: "demo.chat.saved.\(offset)", role: .savedRecord,
+                    text: item.text, createdAt: item.date, evidenceID: item.id))
+                completed.summary = ReflectionSummary(id: "demo.summary.\(offset)", createdAt: item.date,
+                    happened: item.text, insight: "", growthEvidence: item.text, relatedIsland: island.name,
+                    relatedSkill: skill.name, nextStep: "", usedAI: true)
+            }
+            result.append(completed)
+            usedDays.insert(dialogue.dayKey)
+        }
+        result.append(day(-2, [(.person, "サービスデザインとは何ですか？"),
+                (.mimo, "サービスデザインは、利用者の体験と、それを支える人や仕組みを一緒に考える方法です。利用者への調査やカスタマージャーニーを通して課題を見つけ、改善案を試します。")]))
+            result.append(day(-1, [(.person, "サービスデザインを1週間で勉強したい。どんな順番で学べばいい？"),
+                (.mimo, "1日目は基本概念、2日目はユーザー調査、3日目はカスタマージャーニー、4日目はサービスブループリント。5日目に改善案を考え、6日目に簡単なプロトタイプを作り、7日目に振り返ってみましょう。")]))
+        if scenario == .mimoReflection {
+            result.append(day(0, [(.person, "今日はサービスデザインについて1時間勉強して、初めてカスタマージャーニーマップを作ってみたよ。"),
+                (.mimo, "初めてマップを作ってみたんですね。作りながらどんなことに気づきましたか？"),
+                (.person, "ユーザーの行動だけでなく、そのときの気持ちも整理することが大切だと分かった。")]))
+        }
+        return result
+    }
+
+    private static func makeLetters(scenario: DemoScenario, world: GrowthWorld, profile: GrowProfile, now: Date) -> [SavedAILetter] {
+        guard scenario != .newWorld else { return [] }
+        let calendar = Calendar.current
+        let length = scenario == .longTerm ? 18 : 10
+        var definitions: [(AILetterScope, String?, Int)] = [(.today, nil, 0)]
+        definitions += (1...length).map { (.today, nil, -$0 * 3) }
+        definitions += (0..<(scenario == .longTerm ? 10 : 7)).map { (.week, nil, -$0 * 7) }
+        definitions += (0..<(scenario == .longTerm ? 8 : 4)).map { (.month, nil, -$0 * 31) }
+        let islands = ["demo.learning", "demo.work", "demo.health", "demo.mind", "demo.hobby", "demo.creative"]
+        definitions += (0..<(scenario == .longTerm ? 12 : 8)).map { (.month, islands[$0 % islands.count], -($0 / islands.count) * 31) }
+        return definitions.compactMap { scope, domainID, offset in
+            let anchor = calendar.date(byAdding: .day, value: offset, to: now) ?? now
+            let period = scope.dates(anchor: anchor, now: now, profile: profile, world: world)
+            let evidence = (domainID.map { world.evidence(for: $0) } ?? world.evidence)
+                .filter { $0.date >= period.start && $0.date <= period.end }.sorted { $0.date > $1.date }
+            guard let first = evidence.first, let skill = world.skill(id: first.skillId) else { return nil }
+            let domain = world.domain(id: skill.domainId)?.name ?? ""
+            let opening = scope == .today ? "今日は「\(first.title)」に取り組んだね。" : "\(domain)の「\(skill.name)」に少しずつ向き合ってきたね。"
+            let dateLabel = first.date.formatted(.dateTime.month().day().locale(Locale(identifier: "ja_JP")))
+            let letterKind = domainID == nil ? "世界" : domain
+            let periodLabel = period.start.formatted(.dateTime.year().month().day().locale(Locale(identifier: "ja_JP")))
+            let crossIsland = domainID == nil && scope != .today
+                ? evidence.first(where: { world.skill(id: $0.skillId)?.domainId != skill.domainId }) : nil
+            let changes = crossIsland.map { first.text + " また、" + $0.text } ?? first.text
+            let message = GrowthLetter(opening: opening, changes: changes,
+                remember: "\(periodLabel)からの\(letterKind)・\(scope.title)。\(dateLabel)の「\(skill.name)」も大切な歩みです。",
+                nextStep: "\(skill.name)で気になったことを、また一つ試してみませんか？", usedAI: true)
+            var letter = SavedAILetter(scopeRawValue: scope.rawValue, domainID: domainID, outputLanguage: .automatic,
+                                       periodStart: period.start, periodEnd: period.end, letter: message, createdAt: period.end)
+            if offset <= -9 || scope == .month { letter.readAt = now }
+            return letter
+        }
     }
 }

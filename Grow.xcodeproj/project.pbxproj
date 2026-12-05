@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+        F1B100000000000000000001 /* MimoGreeting.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B200000000000000000001 /* MimoGreeting.swift */; };
+        F1A100000000000000000002 /* mimo_orb.gif in Resources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000002 /* mimo_orb.gif */; };
 		F10000000000000000000010 /* reward_palm_tre.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000010 /* reward_palm_tre.png */; };
 		F10000000000000000000011 /* reward_double_palms.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000011 /* reward_double_palms.png */; };
 		F10000000000000000000012 /* reward_tropical_hut.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000012 /* reward_tropical_hut.png */; };
@@ -60,6 +62,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+        F1B200000000000000000001 /* MimoGreeting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MimoGreeting.swift; sourceTree = "<group>"; };
+        F1A200000000000000000002 /* mimo_orb.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = mimo_orb.gif; sourceTree = "<group>"; };
 		F20000000000000000000010 /* reward_palm_tre.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_palm_tre.png; sourceTree = "<group>"; };
 		F20000000000000000000011 /* reward_double_palms.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_double_palms.png; sourceTree = "<group>"; };
 		F20000000000000000000012 /* reward_tropical_hut.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_tropical_hut.png; sourceTree = "<group>"; };
@@ -165,6 +169,7 @@
 		A40000000000000000000004 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				F1B200000000000000000001 /* MimoGreeting.swift */,
 				A20000000000000000000019 /* GrowthWorld.swift */,
 			);
 			path = Models;
@@ -245,6 +250,7 @@
 				F20000000000000000000018 /* reward_upgraded_dock_boat.png */,
 				F20000000000000000000019 /* reward_waterfall_pool.png */,
 				F2000000000000000000001A /* reward_mediterranean_villa.png */,
+				F1A200000000000000000002 /* mimo_orb.gif */,
 				A2000000000000000000001F /* growth_home_sea_bg.png */,
 				A20000000000000000000020 /* growth_island_mind.png */,
 				A20000000000000000000021 /* growth_island_health.png */,
@@ -329,6 +335,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+                F1A100000000000000000002 /* mimo_orb.gif in Resources */,
 				F10000000000000000000010 /* reward_palm_tre.png in Resources */,
 				F10000000000000000000011 /* reward_double_palms.png in Resources */,
 				F10000000000000000000012 /* reward_tropical_hut.png in Resources */,
@@ -372,6 +379,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+                F1B100000000000000000001 /* MimoGreeting.swift in Sources */,
 				A10000000000000000000001 /* GrowApp.swift in Sources */,
 				A10000000000000000000002 /* GrowAppState.swift in Sources */,
 				D10000000000000000000001 /* PreviewSupport.swift in Sources */,
@@ -393,6 +401,8 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+
 
 /* Begin XCBuildConfiguration section */
 		A90000000000000000000003 /* Debug */ = {

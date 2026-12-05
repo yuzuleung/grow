@@ -1,4 +1,5 @@
 import PhotosUI
+import ImageIO
 import SwiftUI
 import UIKit
 
@@ -10,6 +11,7 @@ struct WorldView: View {
 struct WorldScene: View {
     @EnvironmentObject private var appState: GrowAppState
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var path: [GrowRoute]
     @State private var showsFirstPrompt = false
     @State private var showsOrganizeReview = false
@@ -18,7 +20,16 @@ struct WorldScene: View {
     @State private var replayEnergyDomainID: String?
     @State private var replayEnergyStartProgress = 0.0
     @State private var energyReplayRevision = 0
+    @State private var levelUpRevision = 0
+    @State private var levelUpPreviousLevels: [String: Int] = [:]
     @State private var showsMimoChat = false
+    @State private var portalEntering = false
+    @State private var portalTask: Task<Void, Never>?
+    @State private var mimoOrbState: MimoOrbState = .idle
+    @State private var worldVisible = false
+    @StateObject private var greetingProvider = MimoGreetingProvider()
+    @State private var foregroundVisitRegistered = false
+    @State private var selectedPortalGreeting: String?
     @State private var composerText = ""
     @State private var selectedPhotos: [PhotosPickerItem] = []
     @State private var photoData: [Data] = []
@@ -26,7 +37,6 @@ struct WorldScene: View {
     @State private var isLoadingPhotos = false
     @State private var photoError: String?
     @State private var isVoiceCaptureActive = false
-    @State private var mapReferenceHeight: CGFloat = 0
     @State private var keyboardVisible = false
     @StateObject private var speechController = AddGrowthSpeechController()
     @FocusState private var isComposerFocused: Bool
@@ -37,39 +47,24 @@ struct WorldScene: View {
                 GrowSeaBackground()
                 VStack(spacing: 0) {
                     HStack(alignment: .center, spacing: 4) {
+                        worldHomeButton
                         worldTopFeedback
                         worldInbox
                     }
                     .padding(.leading, 20)
                     .padding(.trailing, 18)
-                    .padding(.top, 8)
+                    .padding(.top, appState.isDemoMode ? 20 : 8)
                     .padding(.bottom, 6)
-                    .overlay {
-                        if isComposerFocused {
-                            Color.clear.contentShape(Rectangle()).onTapGesture { isComposerFocused = false }
-                        }
-                    }
+                    .background { keyboardDismissArea }
+                    .opacity(portalEntering ? 0 : 1)
+                    .allowsHitTesting(!portalEntering)
 
-                    GeometryReader { mapProxy in
-                        // The cached height is only for keeping the map steady
-                        // while editing. Once focus leaves the composer, the
-                        // current viewport must be authoritative, including
-                        // after returning from another screen.
-                        let mapHeight = isComposerFocused && mapReferenceHeight > 0 ? mapReferenceHeight : mapProxy.size.height
-                        worldCanvas(width: mapProxy.size.width, height: max(1, mapHeight))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                            .clipped()
-                            .overlay {
-                                if isComposerFocused {
-                                    Color.clear.contentShape(Rectangle()).onTapGesture { isComposerFocused = false }
-                                }
-                            }
-                            .onAppear {
-                                if !keyboardVisible && !isComposerFocused { mapReferenceHeight = mapProxy.size.height }
-                            }
-                            .onChange(of: mapProxy.size.height) { _, height in
-                                if !keyboardVisible && !isComposerFocused { mapReferenceHeight = height }
-                            }
+                    GeometryReader { map in
+                        worldCanvas(in: map.size)
+                            .background { keyboardDismissArea }
+                            .onAppear { updateGreetingWidth(map.size) }
+                            .onChange(of: map.size) { _, size in updateGreetingWidth(size) }
+                            .onChange(of: appState.world.domains.count) { _, _ in updateGreetingWidth(map.size) }
                     }
 
                     worldBottomControls
@@ -79,6 +74,8 @@ struct WorldScene: View {
                         .background {
                             Color.clear.contentShape(Rectangle()).onTapGesture { isComposerFocused = false }
                         }
+                        .opacity(portalEntering ? 0 : 1)
+                        .allowsHitTesting(!portalEntering)
                 }
 
                 if showsFirstPrompt || showsOrganizeReview {
@@ -143,29 +140,58 @@ struct WorldScene: View {
         .foregroundStyle(GrowColors.text)
         .toolbar(.hidden, for: .navigationBar)
         .fullScreenCover(isPresented: $showsMimoChat) {
-            ReflectionChatView()
+            ReflectionChatView(initialGreeting: selectedPortalGreeting, onOrbStateChange: { mimoOrbState = $0 })
                 .environmentObject(appState)
         }
+        .onChange(of: showsMimoChat) { _, showing in
+            if !showing { portalEntering = false; mimoOrbState = .idle; playPendingLevelUps() }
+        }
         .onAppear {
+            worldVisible = true
+            playPendingLevelUps()
+            if scenePhase == .active { registerForegroundVisitIfNeeded() }
             presentOpenPromptIfNeeded()
             Task { await appState.ensureTodayLetters() }
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" {
+                    greetingProvider.noteBackground(scenario: appState.demoScenario)
+                }
+                foregroundVisitRegistered = false
+            }
             guard phase == .active else { return }
+            playPendingLevelUps()
+            registerForegroundVisitIfNeeded()
             presentOpenPromptIfNeeded()
             Task { await appState.ensureTodayLetters() }
         }
+        .onChange(of: appState.world) { _, world in greetingProvider.refreshIfNeeded(world: world) }
+        .onChange(of: appState.pendingWorldLevelUps) { _, _ in playPendingLevelUps() }
+        .onChange(of: path) { _, _ in playPendingLevelUps() }
+        .onChange(of: showsFirstPrompt) { _, showing in if !showing { playPendingLevelUps() } }
+        .task(id: greetingActive) {
+            guard greetingActive else { return }
+            greetingProvider.refreshIfNeeded(world: appState.world)
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(10)) } catch { return }
+                guard !Task.isCancelled, greetingActive else { return }
+                greetingProvider.rotate(world: appState.world)
+            }
+        }
         .onChange(of: showsOrganizeReview) { _, isPresented in
+            if !isPresented { playPendingLevelUps() }
             guard !isPresented, let domainID = pendingEnergyDomainID else { return }
             replayEnergyDomainID = domainID
             replayEnergyStartProgress = pendingEnergyStartProgress
             energyReplayRevision += 1
             pendingEnergyDomainID = nil
         }
-        .onChange(of: speechController.transcript) { _, transcript in
-            let spoken = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard isVoiceCaptureActive, !spoken.isEmpty else { return }
+        .onChange(of: speechController.isTranscribing) { _, transcribing in
+            guard !transcribing, isVoiceCaptureActive else { return }
             isVoiceCaptureActive = false
+            let spoken = speechController.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !spoken.isEmpty else { return }
             let existing = composerText.trimmingCharacters(in: .whitespacesAndNewlines)
             composerText = existing.isEmpty ? spoken : existing + " " + spoken
         }
@@ -186,9 +212,64 @@ struct WorldScene: View {
             }
         }
         .onDisappear {
+            worldVisible = false
+            portalTask?.cancel()
+            portalTask = nil
+            if !showsMimoChat { portalEntering = false }
             speechController.cancelRecording()
         }
 
+    }
+
+    private func playPendingLevelUps() {
+        guard worldVisible, scenePhase == .active, path.isEmpty, !showsMimoChat,
+              !showsOrganizeReview, !showsFirstPrompt, !appState.pendingWorldLevelUps.isEmpty else { return }
+        levelUpPreviousLevels = appState.consumeWorldLevelUps()
+        levelUpRevision += 1
+        let revision = levelUpRevision
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            if revision == levelUpRevision { levelUpPreviousLevels = [:] }
+        }
+    }
+
+    private var greetingActive: Bool {
+        worldVisible && scenePhase == .active && path.isEmpty && !showsMimoChat &&
+        !showsFirstPrompt && !showsOrganizeReview && !portalEntering
+    }
+
+    private func registerForegroundVisitIfNeeded() {
+        guard !foregroundVisitRegistered else { return }
+        foregroundVisitRegistered = true
+        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
+            greetingProvider.refreshIfNeeded(world: appState.world)
+            return
+        }
+        greetingProvider.beginVisit(world: appState.world, scenario: appState.demoScenario)
+    }
+
+    private func updateGreetingWidth(_ viewport: CGSize) {
+        let portalWidth = WorldMapLayout.mimoWidth(for: viewport.width, count: appState.world.domains.count)
+        let bubbleWidth = WorldMimoPortal.bubbleWidth(viewport: viewport, portalWidth: portalWidth)
+        let labelWidth = WorldMapLayout.labelWidth(for: viewport.width, count: appState.world.domains.count)
+        greetingProvider.setBubbleWidth(max(0, bubbleWidth - 16), fontSize: WorldMapLayout.islandLabelFontSize(labelWidth), world: appState.world)
+    }
+
+    private func openMimoPortal() {
+        guard !portalEntering, !showsMimoChat else { return }
+        selectedPortalGreeting = greetingProvider.text
+        isComposerFocused = false
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        withAnimation(.easeInOut(duration: reduceMotion ? 0.15 : 0.6)) { portalEntering = true }
+        portalTask?.cancel()
+        portalTask = Task { @MainActor in
+            do { try await Task.sleep(for: .milliseconds(reduceMotion ? 150 : 600)) }
+            catch { return }
+            guard !Task.isCancelled, scenePhase == .active, path.isEmpty else { portalEntering = false; return }
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { showsMimoChat = true }
+        }
     }
 
     private func presentOpenPromptIfNeeded() {
@@ -205,35 +286,7 @@ struct WorldScene: View {
 
     private var worldBottomControls: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Text("記録")
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 13).frame(height: 32)
-                    .background(GrowColors.seaBlue, in: Capsule())
-                    .accessibilityAddTraits(.isSelected)
-                Button {
-                    isComposerFocused = false
-                    showsMimoChat = true
-                } label: {
-                    Label("Mimo", systemImage: "sparkles")
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(GrowColors.text)
-                        .padding(.horizontal, 13).frame(height: 32)
-                        .background(Color.white.opacity(0.70), in: Capsule())
-                }
-                .buttonStyle(.plain)
-                Spacer(minLength: 0)
-            }
-
-            if speechController.isRecording {
-                HStack(spacing: 7) {
-                    Circle().fill(Color.red).frame(width: 7, height: 7)
-                    Text(String(format: "録音中 %02d:%02d", Int(speechController.recordingDuration) / 60, Int(speechController.recordingDuration) % 60))
-                    Image(systemName: "waveform").scaleEffect(y: max(0.5, min(1.3, 0.5 + speechController.recordingLevel * 2)))
-                }.foregroundStyle(GrowColors.text)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-            } else if let status = photoError ?? speechController.statusMessage, !status.isEmpty {
+            if let status = speechController.displayError ?? photoError, !status.isEmpty {
                 Text(verbatim: status).font(.system(size: 12, weight: .medium, design: .rounded))
                     .foregroundStyle(GrowColors.text).fixedSize(horizontal: false, vertical: true)
             }
@@ -301,6 +354,13 @@ struct WorldScene: View {
                 .accessibilityLabel("AIに整理")
                 .padding(.trailing, 5).padding(.bottom, 2)
             }
+            .opacity(speechController.isRecording || speechController.isPreparing || speechController.isTranscribing ? 0 : 1)
+            .allowsHitTesting(!speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing)
+            .overlay {
+                if speechController.isRecording || speechController.isPreparing || speechController.isTranscribing {
+                    VoiceRecordingContent(controller: speechController) { speechController.stopRecording() }
+                }
+            }
             .background(Color.white.opacity(0.94), in: RoundedRectangle(cornerRadius: 24))
             .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white, lineWidth: 1))
             .shadow(color: GrowColors.seaBlue.opacity(0.16), radius: 10, y: 4)
@@ -312,6 +372,27 @@ struct WorldScene: View {
         !speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing && !isLoadingPhotos
     }
 
+    @ViewBuilder private var keyboardDismissArea: some View {
+        if isComposerFocused {
+            Color.clear.contentShape(Rectangle()).onTapGesture { isComposerFocused = false }
+        }
+    }
+
+    private var worldHomeButton: some View {
+        Button {
+            isComposerFocused = false
+            path.append(.home)
+        } label: {
+            Image(systemName: "house.fill")
+                .font(.system(size: 21, weight: .semibold))
+                .foregroundStyle(GrowColors.seaBlue)
+                .frame(width: 48, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Home")
+    }
+
     private var worldTopFeedback: some View {
         WorldDynamicFeedback(world: appState.world)
             .frame(maxWidth: .infinity)
@@ -321,6 +402,7 @@ struct WorldScene: View {
     private var worldInbox: some View {
         let unreadCount = appState.unreadLetterCount
         return Button {
+            isComposerFocused = false
             path.append(.aiLetters())
         } label: {
             ZStack(alignment: .topTrailing) {
@@ -342,50 +424,81 @@ struct WorldScene: View {
         .animation(.spring(response: 0.32, dampingFraction: 0.82), value: unreadCount)
     }
 
-    private func worldCanvas(width: CGFloat, height: CGFloat) -> some View {
-        let canvas = CGSize(width: width, height: height)
-        let count = appState.world.orderedDomains.count
-        let peripheralCount = count
-        let islandWidth = min(WorldMapLayout.islandWidth(for: width, count: peripheralCount), max(48, height * 0.18))
-        let homeWidth = min(WorldMapLayout.homeWidth(for: width, count: peripheralCount), max(96, height * 0.32))
-        let center = WorldMapLayout.homePoint(in: canvas, homeWidth: homeWidth)
-        let points = WorldMapLayout.peripheralPoints(
-            count: peripheralCount,
-            in: canvas,
-            nodeWidth: islandWidth
-        )
+    private func worldCanvas(in viewport: CGSize) -> some View {
+        let domains = appState.world.orderedDomains
+        let mimoWidth = WorldMapLayout.mimoWidth(for: viewport.width, count: domains.count)
+        let maxLevel = domains.map { appState.world.energyState(for: $0.id).level }.max() ?? 1
+        let islandWidth = WorldMapLayout.islandWidth(for: viewport, count: domains.count, maxLevel: maxLevel)
+        let maximumIslandWidth = islandWidth * WorldMapLayout.levelScale(maxLevel) * 1.04
+        // Keep space for the level ring and a two-line name at each pole.
+        // Captions use their own size; changing a level only changes art.
+        let labelWidth = WorldMapLayout.labelWidth(for: viewport.width, count: domains.count)
+        let labelFont = UIFont.systemFont(ofSize: WorldMapLayout.islandLabelFontSize(labelWidth), weight: .bold)
+        let nameHeights = domains.map { domain in
+            let islandLevel = appState.world.energyState(for: domain.id).level
+            let nodeWidth = max(labelWidth, islandWidth * WorldMapLayout.levelScale(islandLevel) * 1.04)
+            return ceil((domain.name as NSString).boundingRect(
+                with: CGSize(width: nodeWidth, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin, .usesFontLeading],
+                attributes: [.font: labelFont], context: nil
+            ).height)
+        }
+        let referenceWidth = WorldMapLayout.islandWidth(for: viewport, count: domains.count, maxLevel: 7) * WorldMapLayout.levelScale(7) * 1.04
+        // Measure names against a fixed maximum-level width, independent of
+        // current levels, so growth never moves the six image anchors.
+        let referenceCaptionHeight = WorldMapLayout.captionBaseHeight + (domains.map { domain in
+            ceil((domain.name as NSString).boundingRect(
+                with: CGSize(width: max(labelWidth, referenceWidth), height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin, .usesFontLeading],
+                attributes: [.font: labelFont], context: nil
+            ).height)
+        }.max() ?? 0)
+        let poleHeight = domains.isEmpty ? 0 : maximumIslandWidth + WorldMapLayout.captionBaseHeight + (nameHeights.max() ?? 0) + 6
+        let canvas = CGSize(width: viewport.width, height: viewport.height)
+        let center = CGPoint(x: canvas.width / 2, y: canvas.height * 0.52)
+        let points = WorldMapLayout.peripheralPoints(count: domains.count, in: canvas, nodeWidth: max(labelWidth, maximumIslandWidth), nodeHeight: poleHeight, referenceImageWidth: referenceWidth, referenceCaptionHeight: referenceCaptionHeight)
         let highlightedDomainID = appState.lastEvidenceID
             .flatMap { id in appState.world.evidence.first(where: { $0.id == id }) }
             .flatMap { item in appState.world.skill(id: item.skillId)?.domainId }
 
         return ZStack {
-            WorldTideRoutes(canvasSize: canvas)
-            WorldSeaDetails(canvasSize: canvas)
+            WorldTideRoutes(canvasSize: canvas).opacity(portalEntering ? 0 : 1)
+            WorldSeaDetails(canvasSize: canvas).opacity(portalEntering ? 0 : 1)
 
-            WorldHomeIslandNode(width: homeWidth) {
-                path.append(.home)
-            }
+            WorldMimoPortal(width: mimoWidth, viewport: viewport, fontSize: WorldMapLayout.islandLabelFontSize(labelWidth), greeting: greetingProvider.text, state: mimoOrbState,
+                            active: worldVisible && scenePhase == .active && path.isEmpty && !showsMimoChat && !showsFirstPrompt && !showsOrganizeReview,
+                            entering: portalEntering, action: openMimoPortal)
+            // Preserve the orb centre when increasing the gap below it.
+            .offset(y: viewport.height < 480 ? 0 : 1.5)
             .position(center)
 
-            ForEach(Array(appState.world.orderedDomains.enumerated()), id: \.element.id) { index, domain in
+            ForEach(Array(domains.enumerated()), id: \.element.id) { index, domain in
                 WorldDomainIslandNode(
                     domain: domain,
                     width: islandWidth,
+                    labelWidth: labelWidth,
+                    imageArea: islandWidth * WorldMapLayout.levelScale(appState.world.energyState(for: domain.id).level) * 1.04,
                     spots: appState.world.growthSpots(for: domain.id),
                     energy: appState.world.energyState(for: domain.id),
                     highlighted: highlightedDomainID == domain.id,
                     energyCelebrationToken: replayEnergyDomainID == domain.id ? energyReplayRevision : nil,
-                    energyAnimationStartProgress: replayEnergyDomainID == domain.id ? replayEnergyStartProgress : nil
+                    energyAnimationStartProgress: replayEnergyDomainID == domain.id ? replayEnergyStartProgress : nil,
+                    levelUpToken: levelUpPreviousLevels[domain.id] == nil ? nil : levelUpRevision,
+                    previousLevel: levelUpPreviousLevels[domain.id]
                 ) {
+                    isComposerFocused = false
                     path.append(.island(domain.id))
                 }
-                .position(points[index])
+                .position(x: points[index].x, y: points[index].y + (domains.count == 6 ? (WorldMapLayout.captionBaseHeight + nameHeights[index]) / 2 : 0))
+                .opacity(portalEntering ? 0 : 1)
+                .allowsHitTesting(!portalEntering)
             }
 
 
         }
-        .frame(width: width, height: height)
-        .animation(.spring(response: 0.45, dampingFraction: 0.82), value: count)
+        .frame(width: canvas.width, height: canvas.height)
+        .frame(width: viewport.width, height: viewport.height)
+        .animation(.spring(response: 0.45, dampingFraction: 0.82), value: domains.count)
     }
 }
 
@@ -429,12 +542,14 @@ struct AILetterInboxControl: View {
 }
 
 private enum WorldMapLayout {
-    static func homeWidth(for width: CGFloat, count: Int) -> CGFloat {
+    static let captionBaseHeight: CGFloat = 22
+    static func islandLabelFontSize(_ width: CGFloat) -> CGFloat { max(12, min(15, width * 0.13)) }
+    static func mimoWidth(for width: CGFloat, count: Int) -> CGFloat {
         let base = min(184, max(132, width * 0.43))
         return count >= 8 ? base * 0.90 : base
     }
 
-    static func islandWidth(for width: CGFloat, count: Int) -> CGFloat {
+    static func labelWidth(for width: CGFloat, count: Int) -> CGFloat {
         let base = min(124, max(80, width * 0.275))
         switch count {
         case 8...: return base * 0.76
@@ -444,12 +559,35 @@ private enum WorldMapLayout {
         }
     }
 
-    static func homePoint(in canvas: CGSize, homeWidth: CGFloat) -> CGPoint {
-        CGPoint(x: canvas.width / 2, y: max(homeWidth * 0.76, canvas.height * 0.52))
+    static func islandWidth(for viewport: CGSize, count: Int, maxLevel: Int) -> CGFloat {
+        let desired = viewport.width * 0.20
+        let multiplier = levelScale(maxLevel) * 1.04
+        // Six islands occupy three columns at their widest point. Keep the
+        // art inside those columns; only reduce it further for short screens.
+        let horizontalLimit = count >= 6 ? max(0, (viewport.width - 12) / 3) : viewport.width * 0.44
+        let verticalLimit = max(0, (viewport.height - 90) / 3)
+        return min(desired, min(horizontalLimit, verticalLimit) / multiplier)
     }
 
-    static func peripheralPoints(count: Int, in canvas: CGSize, nodeWidth: CGFloat) -> [CGPoint] {
+    static func levelScale(_ level: Int) -> CGFloat {
+        let scales: [CGFloat] = [1.0, 1.08, 1.16, 1.27, 1.4, 1.52, 1.65]
+        return scales[min(max(level, 1), 7) - 1]
+    }
+
+    static func peripheralPoints(count: Int, in canvas: CGSize, nodeWidth: CGFloat, nodeHeight: CGFloat, referenceImageWidth: CGFloat, referenceCaptionHeight: CGFloat) -> [CGPoint] {
         guard count > 0 else { return [] }
+        if count == 6 {
+            let centerX = canvas.width / 2
+            let centerY = canvas.height * 0.52
+            let sideX = canvas.width * 0.168
+            let top = min(centerY, referenceImageWidth / 2 + 4)
+            let bottom = max(centerY, canvas.height - referenceImageWidth / 2 - referenceCaptionHeight - 4)
+            let upper = centerY - (centerY - top) * 0.52
+            let lower = centerY + (bottom - centerY) * 0.52
+            return [CGPoint(x: centerX, y: top), CGPoint(x: canvas.width - sideX, y: upper),
+                    CGPoint(x: canvas.width - sideX, y: lower), CGPoint(x: centerX, y: bottom),
+                    CGPoint(x: sideX, y: lower), CGPoint(x: sideX, y: upper)]
+        }
         let half = nodeWidth / 2
         let horizontalRadius = max(82, canvas.width / 2 - half - 16)
         let verticalRadius = max(0, canvas.height / 2 - half - 48)
@@ -467,7 +605,7 @@ private enum WorldMapLayout {
             // image and its two-line name within the visible world.
             return CGPoint(
                 x: min(max(raw.x, half + 8), canvas.width - half - 8),
-                y: min(max(raw.y, half + 42), canvas.height - half - 42)
+                y: min(max(raw.y, nodeHeight / 2 + 4), canvas.height - nodeHeight / 2 - 4)
             )
         }
     }
@@ -526,52 +664,250 @@ private struct WorldSeaDetails: View {
     }
 }
 
-private struct WorldHomeIslandNode: View {
+enum MimoOrbState: Equatable {
+    case idle, listening, thinking, responding
+}
+
+/// Plays the bundled transparent GIF. Replacing the file updates the portal.
+struct MimoOrbView: View {
+    let state: MimoOrbState
+    var isActive = true
+    var isEntering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        MimoGIFPlayer(isPlaying: isActive && !reduceMotion)
+            .aspectRatio(1, contentMode: .fit)
+            .scaleEffect(isEntering && !reduceMotion ? 1.25 : 1)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct MimoGIFPlayer: UIViewRepresentable {
+    let isPlaying: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UIImageView {
+        let view = UIImageView()
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        view.contentMode = .scaleAspectFit
+        view.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        view.setContentHuggingPriority(.defaultLow, for: .vertical)
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        context.coordinator.configure(view)
+        return view
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIImageView, context: Context) -> CGSize? {
+        guard let width = proposal.width, let height = proposal.height else { return nil }
+        return CGSize(width: width, height: height)
+    }
+
+    func updateUIView(_ view: UIImageView, context: Context) {
+        context.coordinator.setPlaying(isPlaying)
+    }
+
+    static func dismantleUIView(_ view: UIImageView, coordinator: Coordinator) {
+        coordinator.setPlaying(false)
+    }
+
+    final class Coordinator: NSObject {
+        private struct Frame {
+            let image: UIImage
+            let duration: TimeInterval
+        }
+
+        private weak var imageView: UIImageView?
+        private var frames: [Frame] = []
+        private var frameIndex = 0
+        private var elapsed: TimeInterval = 0
+        private var previousTimestamp: CFTimeInterval?
+        private var displayLink: CADisplayLink?
+
+        func configure(_ view: UIImageView) {
+            imageView = view
+            guard let url = Bundle.main.url(forResource: "mimo_orb", withExtension: "gif"),
+                  let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return }
+            for index in 0..<CGImageSourceGetCount(source) {
+                guard let image = CGImageSourceCreateImageAtIndex(source, index, nil) else { continue }
+                let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
+                let gif = properties?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
+                let delay = (gif?[kCGImagePropertyGIFUnclampedDelayTime] as? Double)
+                    ?? (gif?[kCGImagePropertyGIFDelayTime] as? Double) ?? 0.1
+                frames.append(Frame(image: UIImage(cgImage: image), duration: max(0.02, delay)))
+            }
+            view.image = frames.first?.image
+        }
+
+        func setPlaying(_ playing: Bool) {
+            guard playing, frames.count > 1 else {
+                displayLink?.invalidate()
+                displayLink = nil
+                previousTimestamp = nil
+                return
+            }
+            guard displayLink == nil else { return }
+            let link = CADisplayLink(target: self, selector: #selector(advance(_:)))
+            link.add(to: .main, forMode: .common)
+            displayLink = link
+        }
+
+        @objc private func advance(_ link: CADisplayLink) {
+            defer { previousTimestamp = link.timestamp }
+            guard let previousTimestamp, !frames.isEmpty else { return }
+            elapsed += min(link.timestamp - previousTimestamp, 0.5)
+            while elapsed >= frames[frameIndex].duration {
+                elapsed -= frames[frameIndex].duration
+                frameIndex = (frameIndex + 1) % frames.count
+            }
+            imageView?.image = frames[frameIndex].image
+        }
+    }
+}
+
+private struct WorldMimoPortal: View {
     let width: CGFloat
+    let viewport: CGSize
+    let fontSize: CGFloat
+    let greeting: String
+    let state: MimoOrbState
+    let active: Bool
+    let entering: Bool
     let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var compact: Bool { viewport.height < 480 }
+    private var bubbleWidth: CGFloat { Self.bubbleWidth(viewport: viewport, portalWidth: width) }
+
+    static func bubbleWidth(viewport: CGSize, portalWidth: CGFloat) -> CGFloat {
+        let previousWidth = min(portalWidth * (viewport.height < 480 ? 0.68 : 0.80), 140) + 16
+        return min(viewport.width * 0.48, previousWidth * 1.32)
+    }
+
+    private var displayGreeting: String {
+        let descriptor = UIFont.systemFont(ofSize: fontSize, weight: .bold).fontDescriptor.withDesign(.rounded)
+        let font = descriptor.map { UIFont(descriptor: $0, size: fontSize) } ?? .systemFont(ofSize: fontSize, weight: .bold)
+        let singleLineWidth = (greeting as NSString).size(withAttributes: [.font: font]).width
+        return singleLineWidth <= bubbleWidth - 16 ? greeting : MimoGreetingData.displayText(for: greeting)
+    }
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 2) {
-                BundlePNGImage(name: IslandStyle.home.imageName)
-                    .scaledToFit()
-                    .frame(width: width, height: width)
-                    .shadow(color: GrowColors.primary.opacity(0.18), radius: 14, y: 8)
-                Text("Home")
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
-                    .foregroundStyle(GrowColors.text)
+            VStack(spacing: compact ? 3 : 6) {
+                MimoOrbView(state: state, isActive: active, isEntering: entering)
+                    .frame(width: width * (compact ? 0.80 : 0.88), height: width * (compact ? 0.80 : 0.88))
+                    .overlay {
+                        ZStack {
+                            Text(verbatim: displayGreeting)
+                                .id(greeting)
+                                .font(.system(size: fontSize, weight: .bold, design: .rounded))
+                                .multilineTextAlignment(.center)
+                                .lineLimit(2)
+                                .allowsTightening(true)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .transition(reduceMotion ? .identity : .opacity)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .frame(width: bubbleWidth)
+                        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 16))
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: greeting)
+                        .allowsHitTesting(false)
+                    }
+                    .padding(.bottom, 4)
+                MimoInvitationWave(active: active && !entering)
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
             }
-            .frame(width: width)
+            .foregroundStyle(GrowColors.text)
+            .frame(width: max(width, max(190, bubbleWidth)))
+            .contentShape(Rectangle())
         }
         .buttonStyle(WorldIslandButtonStyle())
-        .accessibilityLabel("Home")
+        .disabled(entering)
+        .accessibilityLabel("Mimoと話す")
+        .accessibilityHint("Mimoとの対話を始めます")
+    }
+}
+
+private struct MimoInvitationWave: View {
+    let active: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let characters = Array("Mimoと話す")
+    private func letter(_ index: Int) -> some View {
+        return Text(String(characters[index]))
+            .foregroundStyle(LinearGradient(stops: [
+                .init(color: Color(red: 0.12, green: 0.34, blue: 0.47), location: 0),
+                .init(color: GrowColors.text, location: 0.55),
+                .init(color: Color(red: 0.05, green: 0.22, blue: 0.34), location: 1)
+            ], startPoint: .top, endPoint: .bottom))
+            .shadow(color: Color.black.opacity(0.12), radius: 0.5, y: 0.5)
+    }
+
+    var body: some View {
+        Group {
+            if active && !reduceMotion {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+                    let phase = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 4)
+                    HStack(spacing: 0) {
+                        ForEach(characters.indices, id: \.self) { index in
+                            let local = phase - Double(index) * 0.075
+                            let offset = (0...0.5).contains(local) ? -3.5 * sin(.pi * local / 0.5) : 0
+                            letter(index).offset(y: offset)
+                        }
+                    }
+                }
+            } else {
+                HStack(spacing: 0) {
+                    ForEach(characters.indices, id: \.self) { index in letter(index) }
+                }
+            }
+        }
+        .fixedSize()
+        .accessibilityHidden(true)
     }
 }
 
 private struct WorldDomainIslandNode: View {
     let domain: GrowthDomain
     let width: CGFloat
+    let labelWidth: CGFloat
+    let imageArea: CGFloat
     let spots: [GrowthSpotSnapshot]
     let energy: IslandEnergyState
     let highlighted: Bool
     let energyCelebrationToken: Int?
     let energyAnimationStartProgress: Double?
+    let levelUpToken: Int?
+    let previousLevel: Int?
     let action: () -> Void
-    @State private var glowing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showPrevious = false
+    @State private var levelUpScale: CGFloat = 1
+    @State private var halo = false
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 0) {
-                ZStack {
-                    BundlePNGImage(name: energy.islandImageName)
+                ZStack(alignment: .bottom) {
+                    if let previousLevel, showPrevious {
+                        VisibleIslandImage(level: previousLevel)
+                            .scaledToFit()
+                            .frame(width: width * WorldMapLayout.levelScale(previousLevel), height: width * WorldMapLayout.levelScale(previousLevel), alignment: .bottom)
+                            .transition(.opacity)
+                    }
+                    VisibleIslandImage(level: energy.level)
                         .scaledToFit()
-                        .frame(width: width, height: width)
-                        .shadow(color: GrowColors.seaBlue.opacity(0.11), radius: 10, y: 5)
+                        .frame(width: width * WorldMapLayout.levelScale(energy.level), height: width * WorldMapLayout.levelScale(energy.level), alignment: .bottom)
+                        .opacity(showPrevious ? 0 : 1)
                 }
-                .shadow(
-                    color: highlighted && glowing ? GrowColors.primary.opacity(0.48) : .clear,
-                    radius: highlighted && glowing ? 15 : 0
-                )
+                .frame(width: imageArea, height: imageArea, alignment: .bottom)
+                .scaleEffect(levelUpScale, anchor: .bottom)
+                .shadow(color: GrowColors.seaBlue.opacity(0.11), radius: 10, y: 5)
+                .shadow(color: halo ? GrowColors.primary.opacity(0.48) : .clear, radius: halo ? 16 : 0)
                 HStack(spacing: 5) {
                     GrowthEnergyRing(
                         state: energy,
@@ -580,28 +916,74 @@ private struct WorldDomainIslandNode: View {
                         startingProgress: energyAnimationStartProgress
                     )
                     Text("Lv. \(energy.level)")
-                        .font(.system(size: max(10, min(12, width * 0.10)), weight: .bold, design: .rounded))
+                        .font(.system(size: max(10, min(12, labelWidth * 0.10)), weight: .bold, design: .rounded))
                         .foregroundStyle(GrowColors.text.opacity(0.68))
                 }
-                .padding(.top, -5)
                 Text(verbatim: domain.name)
                     .padding(.top, 2)
-                    .font(.system(size: max(12, min(15, width * 0.13)), weight: .bold, design: .rounded))
+                    .font(.system(size: WorldMapLayout.islandLabelFontSize(labelWidth), weight: .bold, design: .rounded))
                     .foregroundStyle(GrowColors.text)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(width: width)
+            .frame(width: max(labelWidth, imageArea))
         }
         .buttonStyle(WorldIslandButtonStyle())
         .accessibilityLabel(domain.name)
-        .onAppear {
-            guard highlighted else { return }
-            withAnimation(.easeInOut(duration: 0.8).repeatCount(3, autoreverses: true)) {
-                glowing = true
-            }
+        .task(id: levelUpToken) {
+            guard levelUpToken != nil, previousLevel != nil, !reduceMotion else { return }
+            showPrevious = true
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.55)) { showPrevious = false; levelUpScale = 1.04; halo = true }
+            try? await Task.sleep(for: .milliseconds(650))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.55)) { levelUpScale = 1; halo = false }
         }
-        .animation(.spring(response: 0.45, dampingFraction: 0.78), value: energy.lifetimeEnergy)
+    }
+}
+
+/// Trim low-alpha PNG margins once per asset so level sizes describe the
+/// visible illustration, not the varying transparent export canvas.
+private struct VisibleIslandImage: View {
+    let level: Int
+    var body: some View {
+        if let image = VisibleIslandImageCache.image(level: level) {
+            Image(uiImage: image).resizable()
+        } else {
+            Color.clear
+        }
+    }
+}
+
+@MainActor private enum VisibleIslandImageCache {
+    static var images: [Int: UIImage] = [:]
+
+    static func image(level: Int) -> UIImage? {
+        let level = min(max(level, 1), 7)
+        if let cached = images[level] { return cached }
+        let name = "island_lv\(level)"
+        guard let url = Bundle.main.url(forResource: name, withExtension: "png") ?? Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Images"),
+              let source = UIImage(contentsOfFile: url.path), let cg = source.cgImage else { return nil }
+        let width = cg.width, height = cg.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let bounds: CGRect? = pixels.withUnsafeMutableBytes { bytes in
+            guard let context = CGContext(data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue) else { return nil }
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+            let data = bytes.bindMemory(to: UInt8.self)
+            var minX = width, minY = height, maxX = -1, maxY = -1
+            for y in 0..<height {
+                for x in 0..<width where data[(y * width + x) * 4 + 3] > 8 {
+                    minX = min(minX, x); minY = min(minY, y)
+                    maxX = max(maxX, x); maxY = max(maxY, y)
+                }
+            }
+            guard maxX >= minX, maxY >= minY else { return nil }
+            return CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
+        }
+        let result = bounds.flatMap { cg.cropping(to: $0) }.map { UIImage(cgImage: $0, scale: source.scale, orientation: source.imageOrientation) } ?? source
+        images[level] = result
+        return result
     }
 }
 
@@ -851,11 +1233,9 @@ struct GrowthMomentView: View {
             .frame(height: 9)
             .accessibilityLabel("次のステージへの進み具合")
             .accessibilityValue("\(Int(moment.after.progress * 100))パーセント")
-            Button("つづける", action: onDone)
+            Button("よく頑張ったね！", action: onDone)
                 .font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 44).background(GrowColors.primary, in: Capsule())
-            Button("スキップ", action: onDone)
-                .font(.system(size: 12, weight: .medium, design: .rounded)).foregroundStyle(GrowColors.secondaryText)
         }
         .padding(20).frame(maxWidth: 360)
         .background(Color(red: 0.91, green: 0.97, blue: 1), in: RoundedRectangle(cornerRadius: 26))
@@ -878,6 +1258,36 @@ struct GrowthMomentView: View {
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.4)) { celebrating = false }
         }
+    }
+}
+
+struct GrowthMomentOverlay: View {
+    let moment: GrowthMoment
+    let onDone: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.25).ignoresSafeArea()
+                .contentShape(Rectangle()).onTapGesture(perform: onDone)
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(minHeight: 20, maxHeight: .infinity)
+                            .contentShape(Rectangle()).onTapGesture(perform: onDone)
+                        HStack(spacing: 0) {
+                            Color.clear.frame(width: 20).contentShape(Rectangle()).onTapGesture(perform: onDone)
+                            GrowthMomentView(moment: moment, onDone: onDone).id(moment.id)
+                            Color.clear.frame(width: 20).contentShape(Rectangle()).onTapGesture(perform: onDone)
+                        }.frame(maxWidth: .infinity)
+                        Color.clear.frame(minHeight: 20, maxHeight: .infinity)
+                            .contentShape(Rectangle()).onTapGesture(perform: onDone)
+                    }
+                    .frame(minHeight: geometry.size.height)
+                }
+            }
+        }
+        .foregroundStyle(GrowColors.text)
+        .presentationBackground(.clear)
     }
 }
 
@@ -1005,9 +1415,11 @@ struct FirstPromptModal: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Image(systemName: isMorning ? "sunrise.fill" : "sparkles")
-                .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(GrowColors.seaBlue)
+            Image("MorningReminderIcon")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .padding(.top, 4)
 
             VStack(spacing: 9) {
@@ -1120,38 +1532,46 @@ struct DailyPromptModal: View {
         _stage = State(initialValue: entryMode == .prepared ? .organizing : .capture)
     }
 
+    private var islandGuidance: (title: String, placeholder: String) {
+        switch preferredDomainID.flatMap({ appState.world.domain(id: $0)?.name }) {
+        case "学び": return ("今日は何を学んだ？", "例：サービスデザインの本を1時間読んだ")
+        case "仕事": return ("今日はどんなことに取り組んだ？", "例：初めて会議の進行を担当した")
+        case "健康": return ("今日は体のために何をした？", "例：30分間ランニングをした")
+        case "こころ": return ("今日はどんな気づきがあった？", "例：自分の気持ちをゆっくり整理できた")
+        case "趣味": return ("今日は何を楽しんだ？", "例：公園で季節の風景を撮影した")
+        case "創作": return ("今日は何をつくった？", "例：イラストのラフを描いた")
+        default: return ("今日は何に取り組んだ？", "文字を入力…")
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             if stage == .capture {
-                HStack(spacing: 0) {
-                    Color.clear
-                        .frame(width: 28, height: 28)
-
-                    Text("今日はどんな一日だった？")
+                VStack(spacing: 6) {
+                    if let name = preferredDomainID.flatMap({ appState.world.domain(id: $0)?.name }) {
+                        Text(verbatim: name)
+                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .foregroundStyle(GrowColors.secondaryText)
+                    }
+                    Text(verbatim: islandGuidance.title)
                         .font(.system(size: 21, weight: .semibold, design: .rounded))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.80)
-                        .frame(maxWidth: .infinity)
-
-                    Color.clear
-                        .frame(width: 28, height: 28)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                .frame(maxWidth: .infinity)
             }
 
             switch stage {
             case .capture:
                 VStack(spacing: 14) {
-                    // Keep the photo control attached to the lower-right of
-                    // voice capture without placing either hit target on top
-                    // of the other.
-                    HStack(alignment: .bottom, spacing: 10) {
+                    HStack {
                         Button {
                             recordVoiceDirectly()
                         } label: {
                             Image(systemName: speechController.isRecording ? "stop.fill" : "mic.fill")
-                                .font(.system(size: 38, weight: .medium))
+                                .font(.system(size: 30, weight: .medium))
                                 .foregroundStyle(speechController.isRecording ? Color.red : GrowColors.seaBlue)
-                                .frame(width: 132, height: 132)
+                                .frame(width: 104, height: 104)
                                 .background(
                                     Circle()
                                         .fill(GrowColors.softBlue.opacity(0.96))
@@ -1168,17 +1588,12 @@ struct DailyPromptModal: View {
                         .disabled(speechController.isPreparing || speechController.isTranscribing)
                         .accessibilityLabel(speechController.isRecording ? "録音を止める" : "声で記録")
 
-                        PhotosPicker(selection: $selectedPhotos, maxSelectionCount: 8, matching: .images) {
-                            promptSecondaryLabel(icon: "photo")
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(photoData.isEmpty ? "写真を追加" : "写真 \(photoData.count)枚を追加")
-                        .padding(.bottom, -10)
                     }
-                    .frame(height: 142)
+                    .frame(maxWidth: .infinity)
+                    .opacity(speechController.isRecording || speechController.isPreparing || speechController.isTranscribing ? 0 : 1)
+                    .allowsHitTesting(!speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing)
 
-                    if speechController.isRecording || speechController.isPreparing || speechController.isTranscribing,
-                       let status = speechController.statusMessage {
+                    if let status = speechController.displayError {
                         Text(verbatim: status)
                             .font(.system(size: 12, weight: .medium, design: .rounded))
                             .foregroundStyle(speechController.isRecording ? Color.red.opacity(0.82) : GrowColors.secondaryText)
@@ -1186,7 +1601,7 @@ struct DailyPromptModal: View {
 
                     ZStack(alignment: .topLeading) {
                         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Text("文字を入力…")
+                            Text(verbatim: islandGuidance.placeholder)
                                 .font(.system(size: 14, weight: .medium, design: .rounded))
                                 .foregroundStyle(GrowColors.secondaryText.opacity(0.72))
                                 .padding(.horizontal, 14)
@@ -1195,12 +1610,33 @@ struct DailyPromptModal: View {
                         }
                         TextEditor(text: $text)
                             .focused($isTextFocused)
-                            .frame(height: 70)
+                                .frame(height: 100)
                             .padding(8)
+                                .padding(.bottom, 32)
                             .scrollContentBackground(.hidden)
                     }
+                    .opacity(speechController.isRecording || speechController.isPreparing || speechController.isTranscribing ? 0 : 1)
+                    .allowsHitTesting(!speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing)
                     .background(Color.white.opacity(0.62), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.72)))
+                    .overlay(alignment: .bottomTrailing) {
+                        if !speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing {
+                            PhotosPicker(selection: $selectedPhotos, maxSelectionCount: 8, matching: .images) {
+                                Image(systemName: "photo")
+                                    .font(.system(size: 19, weight: .semibold))
+                                    .foregroundStyle(GrowColors.seaBlue)
+                                    .frame(width: 44, height: 44)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(photoData.isEmpty ? "写真を追加" : "写真 \(photoData.count)枚を追加")
+                            .padding(.trailing, 4)
+                        }
+                    }
+                    .overlay {
+                        if speechController.isRecording || speechController.isPreparing || speechController.isTranscribing {
+                            VoiceRecordingContent(controller: speechController) { speechController.stopRecording() }
+                        }
+                    }
                     .accessibilityLabel("記録の内容")
 
                     if !photoData.isEmpty {
@@ -1237,14 +1673,15 @@ struct DailyPromptModal: View {
                 .frame(maxWidth: .infinity)
 
                 Button(action: organize) {
-                    Text("AIに整理")
+                    Text("Mimoで整理する")
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(GrowColors.seaBlue, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && photoData.isEmpty)
+                .disabled((text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && photoData.isEmpty) || speechController.isRecording || speechController.isPreparing || speechController.isTranscribing)
+                .opacity(speechController.isRecording || speechController.isPreparing || speechController.isTranscribing ? 0 : 1)
 
                 Button {
                     showsReflectionChat = true
@@ -1290,18 +1727,20 @@ struct DailyPromptModal: View {
                 }
             }
         }
-        .padding(22)
+        .padding(stage == .saved ? 0 : 22)
         .frame(maxWidth: 360)
         .background {
-            BundlePNGImage(name: "growth_home_sea_bg")
-                .scaledToFill()
-                .overlay(Color.white.opacity(0.25))
-                .contentShape(Rectangle())
-                .onTapGesture { dismissKeyboard() }
+            if stage != .saved {
+                BundlePNGImage(name: "growth_home_sea_bg")
+                    .scaledToFill()
+                    .overlay(Color.white.opacity(0.25))
+                    .contentShape(Rectangle())
+                    .onTapGesture { dismissKeyboard() }
+            }
         }
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Color.white.opacity(0.92), lineWidth: 1))
-        .shadow(color: GrowColors.shadow.opacity(1.5), radius: 28, y: 14)
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Color.white.opacity(stage == .saved ? 0 : 0.92), lineWidth: 1))
+        .shadow(color: GrowColors.shadow.opacity(stage == .saved ? 0 : 1.5), radius: 28, y: 14)
         .onAppear {
             hasDisappeared = false
             switch entryMode {
@@ -1345,13 +1784,13 @@ struct DailyPromptModal: View {
                 }
             }
         }
-        .onChange(of: speechController.transcript) { _, transcript in
-            let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard isVoiceCaptureActive, !trimmed.isEmpty else { return }
-            // Keep the recognized words in the always-visible editor so the
-            // person can confirm or amend them before AI organization.
+        .onChange(of: speechController.isTranscribing) { _, transcribing in
+            guard !transcribing, isVoiceCaptureActive else { return }
             isVoiceCaptureActive = false
-            text = trimmed
+            let trimmed = speechController.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return }
+            let existing = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            text = existing.isEmpty ? trimmed : existing + " " + trimmed
         }
         .onDisappear {
             hasDisappeared = true
@@ -1421,28 +1860,27 @@ struct DailyPromptModal: View {
                                 .keyboardType(.numberPad).focused($inputFocus, equals: .duration).multilineTextAlignment(.trailing).frame(width: 70)
                             Text("分").font(.caption)
                         }
-                        HStack(alignment: .top) {
-                            Text("Growth Type").font(.caption.weight(.semibold))
-                            Spacer()
-                            Text(currentCandidate?.growthTypes.isEmpty == false ? currentCandidate!.growthTypes.joined(separator: " / ") : "未設定")
-                                .font(.caption).multilineTextAlignment(.trailing)
-                        }
-                        Text("Growth Typeは今回の整理結果です。記録には保存されません。")
-                            .font(.caption2).foregroundStyle(GrowColors.secondaryText)
-                        HStack {
-                            Text("Energy").font(.caption.weight(.semibold))
-                            Spacer()
-                            Text(previewEnergy.map { "+\($0)" } ?? "入力後に計算")
-                                .font(.system(size: 15, weight: .bold, design: .rounded))
-                        }
                     }
                     .padding(12)
                     .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 16))
                     if let notice = currentCandidate?.newIslandNotice { proposalNotice(notice, icon: "plus.circle.fill") }
-                    if let notice = currentCandidate?.newSkillNotice { proposalNotice(notice, icon: "sparkles") }
-                    Toggle("この候補を残す", isOn: currentSelection)
-                        .tint(GrowColors.seaBlue)
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    if let preferredDomainID, draft.domainId == preferredDomainID,
+                       let suggestion = currentCandidate?.suggestedIsland.trimmingCharacters(in: .whitespacesAndNewlines),
+                       !suggestion.isEmpty, !GrowthWorld.matches(suggestion, draft.domainName) {
+                        Button {
+                            let alternative = appState.world.orderedDomains.first { GrowthWorld.matches($0.name, suggestion) }
+                            draft.domainId = alternative?.id
+                            draft.domainName = alternative?.name ?? suggestion
+                            draft.islandStyle = alternative?.islandStyle ?? .suggested(for: suggestion)
+                            let matching = alternative.flatMap { domain in GrowthOrganizeRules.matchingSkill(draft.skillName, in: appState.world.skills.filter { $0.domainId == domain.id }) }
+                            draft.skillName = matching?.name ?? draft.skillName
+                            draft.skillId = matching?.id
+                        } label: {
+                            Label("「\(suggestion)」の島も候補です", systemImage: "arrow.triangle.branch")
+                                .font(.caption.weight(.medium)).foregroundStyle(GrowColors.seaBlue)
+                        }.buttonStyle(.plain)
+                    }
+                    if isNewSkillProposal(draft, in: appState.world) { proposalNotice("新しいスキルとして追加されます", icon: "sparkles") }
                     if let errorMessage { Text(verbatim: errorMessage).font(.caption).foregroundStyle(.red) }
                 }
                 .foregroundStyle(GrowColors.text)
@@ -1468,18 +1906,6 @@ struct DailyPromptModal: View {
             }
             .buttonStyle(.plain)
         }
-    }
-
-    private var previewEnergy: Int? {
-        var preview = appState.world
-        for index in candidates.indices where index <= candidateIndex {
-            let item = candidates[index]
-            let currentDraft = index == candidateIndex ? draft : item.draft
-            guard index == candidateIndex || selectedCandidateIDs.contains(item.id) else { continue }
-            guard let result = try? preview.confirm(currentDraft) else { return nil }
-            if index == candidateIndex { return result.energyValue }
-        }
-        return nil
     }
 
     @ViewBuilder
@@ -1514,6 +1940,11 @@ struct DailyPromptModal: View {
                     TextField("Skill", text: $draft.skillName, axis: .vertical)
                         .focused($inputFocus, equals: .skill)
                         .lineLimit(1...3)
+                    Menu("既存のSkillから選ぶ") {
+                        ForEach(appState.world.skills.filter { $0.domainId == draft.domainId }) { skill in
+                            Button(skill.name) { draft.skillName = skill.name; draft.skillId = skill.id }
+                        }
+                    }.foregroundStyle(GrowColors.seaBlue)
                 case .detail:
                     TextEditor(text: $draft.evidenceText)
                         .focused($inputFocus, equals: .detail)
@@ -1698,12 +2129,12 @@ struct DailyPromptModal: View {
             )
             guard !Task.isCancelled else { return }
             candidates = result.candidates.map { candidate in
-                var candidate = candidate
+                var candidate = candidate.defaultingToIsland(preferredDomainID, world: appState.world)
                 candidate.draft.photoCount = photoData.count
                 return candidate
             }
             candidateIndex = 0
-            selectedCandidateIDs = Set(candidates.prefix(1).map(\.id))
+            selectedCandidateIDs = Set(candidates.map(\.id))
             if let first = candidates.first { draft = first.draft }
             followUpQuestion = result.followUpQuestion
             nonGrowthReflection = result.reflection
@@ -1746,8 +2177,9 @@ struct DailyPromptModal: View {
             let energyBeforeSave = existingDomainID.map { appState.world.energyState(for: $0) }
             for candidateDraft in drafts {
                 let before = appState.world
+                let wasSaved = before.evidence.contains { $0.id == candidateDraft.id }
                 try appState.confirm(candidateDraft)
-                if let moment = GrowthMoment.make(before: before, after: appState.world, evidenceID: candidateDraft.id) {
+                if !wasSaved, let moment = GrowthMoment.make(before: before, after: appState.world, evidenceID: candidateDraft.id) {
                     savedMoments.append(moment)
                 }
             }
@@ -2098,7 +2530,9 @@ struct HomeChatView: View {
     @State private var isReplying = false
     @State private var hasLoadedMessages = false
 
-    private let messagesKey = "grow.homeChat.messages.v1"
+    private let messagesKey = DemoStorage.key("grow.homeChat.messages.v1", scenario: DemoStorage.activeScenario)
+    private let messagesScenario = DemoStorage.activeScenario
+    private let messagesEpoch = DemoStorage.epoch(DemoStorage.activeScenario)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -2238,6 +2672,7 @@ struct HomeChatView: View {
     }
 
     private func persistMessages() {
+        guard DemoStorage.epoch(messagesScenario) == messagesEpoch else { return }
         guard let data = try? JSONEncoder().encode(messages) else { return }
         UserDefaults.standard.set(data, forKey: messagesKey)
     }

@@ -90,11 +90,6 @@ struct SkillExtractionView: View {
                         Text(L10n.key("phase1.ai.unavailable"))
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
-                    if aiFailure == nil && !manualMode {
-                        Text("AIは候補を整理します。最後に決めるのはあなたです。")
-                            .font(.caption).foregroundStyle(GrowColors.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
                     if candidates.isEmpty && !manualMode {
                         if aiFailure != nil {
                             VStack(alignment: .leading, spacing: 14) {
@@ -119,7 +114,7 @@ struct SkillExtractionView: View {
                         Text(L10n.key("phase1.error.islandLimit")).font(.subheadline)
                     }
                     if !candidates.isEmpty || manualMode {
-                        GrowButton(titleKey: "phase1.confirm", icon: "checkmark") {
+                        GrowButton(titleKey: "この足跡を残す", icon: "checkmark", isVerbatim: true) {
                             saveSelectedCandidates()
                         }
                         .disabled(!canConfirm || confirmed)
@@ -141,17 +136,12 @@ struct SkillExtractionView: View {
         .foregroundStyle(GrowColors.text)
         .background { GrowSeaBackground() }
         .fullScreenCover(isPresented: $showsGrowthMoment) {
-            ZStack {
-                GrowSeaBackground().ignoresSafeArea()
-                ScrollView {
-                    if let moment = savedMoments.first {
-                        GrowthMomentView(moment: moment) {
-                            savedMoments.removeFirst()
-                            if savedMoments.isEmpty { showsGrowthMoment = false; path.removeAll() }
-                        }.id(moment.id).padding(20).frame(maxWidth: .infinity)
-                    }
+            if let moment = savedMoments.first {
+                GrowthMomentOverlay(moment: moment) {
+                    savedMoments.removeFirst()
+                    if savedMoments.isEmpty { showsGrowthMoment = false; path.removeAll() }
                 }
-            }.foregroundStyle(GrowColors.text)
+            }
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
@@ -174,7 +164,7 @@ struct SkillExtractionView: View {
                 return candidate
             }
             candidateIndex = 0
-            selectedCandidateIDs = Set(candidates.prefix(1).map(\.id))
+            selectedCandidateIDs = Set(candidates.map(\.id))
             if let first = candidates.first { draft = first.draft }
             followUpQuestion = result.followUpQuestion
             nonGrowthReflection = result.reflection
@@ -227,7 +217,7 @@ struct SkillExtractionView: View {
     }
 
     private var summary: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Image(systemName: "sparkles")
                     .foregroundStyle(GrowColors.seaBlue)
@@ -241,15 +231,24 @@ struct SkillExtractionView: View {
             candidateRow(.experience, label: "経験", value: draft.experienceTitle)
             candidateRow(.skill, label: "Skill", value: draft.skillName)
             candidateRow(.detail, label: "詳細", value: draft.evidenceText)
+            HStack {
+                Text("実施日").font(.caption.weight(.semibold))
+                Spacer()
+                DatePicker("実施日", selection: Binding(get: { draft.occurredAt ?? Date() }, set: { draft.occurredAt = $0 }), displayedComponents: .date).labelsHidden()
+            }
+            HStack {
+                Text("行動時間").font(.caption.weight(.semibold))
+                Spacer()
+                TextField("未設定", text: Binding(get: { draft.durationMinutes.map(String.init) ?? "" }, set: { draft.durationMinutes = Int($0).flatMap { $0 > 0 ? $0 : nil } }))
+                    .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 70)
+                Text("分").font(.caption)
+            }
             if let notice = currentCandidate?.newIslandNotice {
                 proposalNotice(notice, icon: "plus.circle.fill")
             }
-            if let notice = currentCandidate?.newSkillNotice {
-                proposalNotice(notice, icon: "sparkles")
+            if isNewSkillProposal(draft, in: appState.world) {
+                proposalNotice("新しいスキルとして追加されます", icon: "sparkles")
             }
-            Toggle("この候補を保存する", isOn: currentSelection)
-                .tint(GrowColors.seaBlue)
-                .font(.subheadline.weight(.medium))
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -289,6 +288,11 @@ struct SkillExtractionView: View {
                         .lineLimit(1...3)
                         .padding(12)
                         .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    Menu("既存のSkillから選ぶ") {
+                        ForEach(appState.world.skills.filter { $0.domainId == draft.domainId }) { skill in
+                            Button(skill.name) { draft.skillName = skill.name; draft.skillId = skill.id }
+                        }
+                    }.foregroundStyle(GrowColors.seaBlue)
                 case .detail:
                     TextEditor(text: $draft.evidenceText)
                         .frame(minHeight: 96)
@@ -433,8 +437,9 @@ struct SkillExtractionView: View {
         do {
             for draft in drafts {
                 let before = appState.world
+                let wasSaved = before.evidence.contains { $0.id == draft.id }
                 try appState.confirm(draft)
-                if let moment = GrowthMoment.make(before: before, after: appState.world, evidenceID: draft.id) { savedMoments.append(moment) }
+                if !wasSaved, let moment = GrowthMoment.make(before: before, after: appState.world, evidenceID: draft.id) { savedMoments.append(moment) }
             }
             confirmed = true
             if savedMoments.isEmpty { path.removeAll() } else { showsGrowthMoment = true }

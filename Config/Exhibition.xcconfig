@@ -1,0 +1,4 @@
+// Build with Release configuration and this xcconfig. A distinct bundle ID
+// gives the exhibition app a separate iOS container from production.
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = EXHIBITION
+PRODUCT_BUNDLE_IDENTIFIER = com.yuzu.Grow.Exhibition

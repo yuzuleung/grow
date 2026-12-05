@@ -61,7 +61,20 @@ struct ContentView: View {
             }
             .growNavigationDestinations(path: $path)
         }
+        .id(appState.dataContextRevision)
+        .overlay(alignment: .topLeading) {
+            if appState.isDemoMode {
+                Text("DEMO").font(.caption2.weight(.bold)).foregroundStyle(.white)
+                    .padding(.horizontal, 7).padding(.vertical, 3)
+                    .background(Color.blue.opacity(0.8), in: Capsule())
+                    .padding(.leading, 8).padding(.top, 4).allowsHitTesting(false)
+            }
+        }
         .tint(GrowColors.primary)
+        .onChange(of: appState.dataContextRevision) { _, _ in
+            path.removeAll()
+            didFinishStarterOnboarding = false
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active || phase == .background {
                 appState.refreshMorningReminder()
