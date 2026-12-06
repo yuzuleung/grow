@@ -10,9 +10,12 @@ struct HomeMapView: View {
 }
 
 struct BundlePNGImage: View {
+    @Environment(\.growTheme) private var theme
     let name: String
     var body: some View {
-        if let image {
+        if theme.isConstellation && (name.hasPrefix("island_lv") || name.hasPrefix("growth_island_") || name.hasPrefix("reward_")) {
+            Image(systemName: "sparkle").resizable().scaledToFit().foregroundStyle(theme.accent.opacity(0.8)).padding(8)
+        } else if let image {
             Image(uiImage: image).resizable()
         } else {
             Color.clear

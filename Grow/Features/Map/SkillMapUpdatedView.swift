@@ -109,7 +109,7 @@ private struct ResultIslandScene: View {
                     .foregroundStyle(GrowColors.seaBlue)
                     .padding(.horizontal, 11)
                     .padding(.vertical, 7)
-                    .background(Color.white.opacity(0.76), in: Capsule())
+                    .background(GrowColors.adaptiveWhite.opacity(0.76), in: Capsule())
                     .offset(x: 72, y: -66)
                     .scaleEffect(appeared ? 1 : 0.7)
                     .opacity(appeared ? 1 : 0)

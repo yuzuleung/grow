@@ -39,7 +39,7 @@ struct MeView: View {
                             Image(systemName: "pencil.circle.fill")
                                 .font(.system(size: 19, weight: .semibold))
                                 .foregroundStyle(GrowColors.seaBlue)
-                                .background(Color.white, in: Circle())
+                                .background(GrowColors.adaptiveWhite, in: Circle())
                         }
                 }
                 .buttonStyle(.plain)
@@ -67,13 +67,13 @@ struct MeView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(GrowColors.text)
                     .frame(maxWidth: .infinity, minHeight: 42)
-                    .background(Color.white.opacity(0.68), in: Capsule())
+                    .background(GrowColors.adaptiveWhite.opacity(0.68), in: Capsule())
             }
             .buttonStyle(.plain)
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.58), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(GrowColors.adaptiveWhite.opacity(0.58), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.white.opacity(0.76)))
     }
 
@@ -90,6 +90,10 @@ struct MeView: View {
                 divider
                 settingRow("phase1.me.personalization", "paintpalette") {
                     path.append(.meSetting("personalization"))
+                }
+                divider
+                settingRowText("世界のスタイル", "globe") {
+                    path.append(.meSetting("worldStyle"))
                 }
                 divider
                 settingRowText("島を管理", "square.grid.2x2") {
@@ -126,7 +130,7 @@ struct MeView: View {
                 #endif
             }
             .padding(.vertical, 4)
-            .background(Color.white.opacity(0.48), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(GrowColors.adaptiveWhite.opacity(0.48), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(GrowColors.line))
         }
     }
@@ -378,7 +382,7 @@ struct ProfileAvatarImage: View {
                     .font(.system(size: size * 0.42, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.92))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(GrowColors.seaBlue)
+                    .background(GrowColors.primary)
             }
         }
         .frame(width: size, height: size)
@@ -460,7 +464,7 @@ struct ProfileEditorView: View {
                 .lineLimit(1...5)
                 .keyboardType(keyboardType)
                 .padding(14)
-                .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(GrowColors.adaptiveWhite.opacity(0.82), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
     }
 }
@@ -480,9 +484,81 @@ struct MeSettingDetailView: View {
             LanguageSettingsView()
         case "islands":
             IslandManagementSettingsView()
+        case "worldStyle":
+            WorldVisualStyleSettingsView()
         default:
             AboutGrowView()
         }
+    }
+}
+
+private struct WorldVisualStyleSettingsView: View {
+    @EnvironmentObject private var appState: GrowAppState
+    @Environment(\.growTheme) private var theme
+    @AppStorage(WorldVisualStyle.storageKey) private var styleValue = WorldVisualStyle.island.rawValue
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(WorldVisualStyle.allCases) { style in
+                    Button {
+                        // Xcode launch arguments are a volatile defaults domain and otherwise
+                        // mask later user choices until the app is restarted.
+                        WorldVisualStyle.clearLaunchOverride()
+                        styleValue = style.rawValue
+                    } label: {
+                        VStack(alignment: .leading, spacing: 9) {
+                            WorldStylePreview(style: style, world: appState.world)
+                                .frame(height: 146).clipShape(RoundedRectangle(cornerRadius: 14))
+                            HStack {
+                                Text(verbatim: style.title).font(.system(size: 16, weight: .semibold, design: .rounded))
+                                Spacer()
+                                if WorldVisualStyle.resolve(styleValue) == style {
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(theme.accent)
+                                }
+                            }
+                        }
+                        .padding(12)
+                        .background(theme.surface.opacity(theme.isConstellation ? 1 : 0.7), in: RoundedRectangle(cornerRadius: 20))
+                        .overlay(RoundedRectangle(cornerRadius: 20).stroke(WorldVisualStyle.resolve(styleValue) == style ? theme.accent.opacity(0.7) : theme.border, lineWidth: 1))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(WorldVisualStyle.resolve(styleValue) == style ? .isSelected : [])
+                }
+                Text("スタイルを変えても、記録や成長、会話、手紙はそのまま引き継がれます。")
+                    .font(.system(size: 12)).foregroundStyle(theme.secondaryText).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(GrowMetrics.pagePadding)
+        }
+        .background { GrowSeaBackground() }
+        .foregroundStyle(theme.text)
+        .navigationTitle("世界のスタイル")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct WorldStylePreview: View {
+    let style: WorldVisualStyle
+    let world: GrowthWorld
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            ZStack {
+                if style == .constellation {
+                    ConstellationBackground()
+                    ConstellationWorldView(world: world, greeting: "", active: false, entering: false, onMimo: {}, onIsland: { _ in })
+                } else {
+                    BundlePNGImage(name: "growth_home_sea_bg").scaledToFill().frame(width: size.width, height: size.height).clipped()
+                    ForEach(Array(world.orderedDomains.prefix(6).enumerated()), id: \.element.id) { index, domain in
+                        let spots: [(CGFloat, CGFloat)] = [(0.5,0.18),(0.80,0.32),(0.80,0.68),(0.5,0.83),(0.20,0.68),(0.20,0.32)]
+                        BundlePNGImage(name: world.energyState(for: domain.id).islandImageName)
+                            .scaledToFit().frame(width: 40, height: 34).position(x: size.width * spots[index].0, y: size.height * spots[index].1)
+                    }
+                    Image(systemName: "sparkles").foregroundStyle(Color(red: 0.33, green: 0.62, blue: 0.78)).font(.system(size: 22))
+                }
+            }.frame(width: size.width, height: size.height).clipped().allowsHitTesting(false)
+        }.environment(\.growTheme, GrowTheme(style: style)).accessibilityHidden(true)
     }
 }
 
@@ -506,7 +582,7 @@ private struct IslandManagementSettingsView: View {
                     Label("島を追加", systemImage: "plus.circle.fill")
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
                         .frame(maxWidth: .infinity, minHeight: 46)
-                        .background(Color.white.opacity(0.68), in: Capsule())
+                        .background(GrowColors.adaptiveWhite.opacity(0.68), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .disabled(appState.world.domains.count >= GrowthWorld.islandLimit)
@@ -521,7 +597,7 @@ private struct IslandManagementSettingsView: View {
                                 .font(.system(size: 17, weight: .semibold))
                                 .foregroundStyle(GrowColors.primary)
                                 .frame(width: 40, height: 40)
-                                .background(Color.white.opacity(0.66), in: Circle())
+                                .background(GrowColors.adaptiveWhite.opacity(0.66), in: Circle())
 
                             Text(verbatim: domain.name)
                                 .font(.system(size: 16, weight: .semibold, design: .rounded))
@@ -533,7 +609,7 @@ private struct IslandManagementSettingsView: View {
                                 Image(systemName: "pencil")
                                     .font(.system(size: 14, weight: .semibold))
                                     .frame(width: 36, height: 36)
-                                    .background(Color.white.opacity(0.62), in: Circle())
+                                    .background(GrowColors.adaptiveWhite.opacity(0.62), in: Circle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(domain.name)を編集")
@@ -544,13 +620,13 @@ private struct IslandManagementSettingsView: View {
                                 Image(systemName: "trash")
                                     .font(.system(size: 13, weight: .semibold))
                                     .frame(width: 36, height: 36)
-                                    .background(Color.white.opacity(0.62), in: Circle())
+                                    .background(GrowColors.adaptiveWhite.opacity(0.62), in: Circle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("\(domain.name)を削除")
                         }
                         .padding(13)
-                        .background(Color.white.opacity(0.48), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .background(GrowColors.adaptiveWhite.opacity(0.48), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
                 }
             }
@@ -615,7 +691,7 @@ private struct PersonalizationSettingsView: View {
                 }
                 .pickerStyle(.inline)
                 .padding(14)
-                .background(Color.white.opacity(0.64), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(GrowColors.adaptiveWhite.opacity(0.64), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
             .padding(22)
         }

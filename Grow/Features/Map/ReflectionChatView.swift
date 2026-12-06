@@ -196,7 +196,7 @@ struct ReflectionChatView: View {
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(GrowColors.text)
                             .frame(width: 38, height: 38)
-                            .background(Color.white.opacity(0.62), in: Circle())
+                            .background(GrowColors.adaptiveWhite.opacity(0.62), in: Circle())
                     }
                     .accessibilityLabel("閉じる")
                 }
@@ -377,7 +377,7 @@ struct ReflectionChatView: View {
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
                 .foregroundStyle(hasNewConversationToSummarize ? GrowColors.seaBlue : GrowColors.secondaryText.opacity(0.62))
                 .frame(maxWidth: .infinity, minHeight: 42)
-                .background(Color.white.opacity(0.76), in: Capsule())
+                .background(GrowColors.adaptiveWhite.opacity(0.76), in: Capsule())
                 .overlay(Capsule().stroke(GrowColors.seaBlue.opacity(0.16), lineWidth: 1))
             }
             .buttonStyle(.plain)
@@ -401,7 +401,7 @@ struct ReflectionChatView: View {
                                         Image(systemName: "minus.circle.fill")
                                             .font(.system(size: 16, weight: .semibold))
                                             .foregroundStyle(GrowColors.text)
-                                            .background(Color.white, in: Circle())
+                                            .background(GrowColors.adaptiveWhite, in: Circle())
                                     }
                                     .buttonStyle(.plain)
                                     .offset(x: 5, y: -5)
@@ -426,7 +426,7 @@ struct ReflectionChatView: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(speechController.isRecording ? Color.red : GrowColors.seaBlue)
                         .frame(width: 42, height: 42)
-                        .background(Color.white.opacity(0.68), in: Circle())
+                        .background(GrowColors.adaptiveWhite.opacity(0.68), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .disabled(isReplying || speechController.isPreparing || speechController.isTranscribing)
@@ -437,7 +437,7 @@ struct ReflectionChatView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(GrowColors.seaBlue)
                         .frame(width: 42, height: 42)
-                        .background(Color.white.opacity(0.68), in: Circle())
+                        .background(GrowColors.adaptiveWhite.opacity(0.68), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("写真を追加")
@@ -450,7 +450,7 @@ struct ReflectionChatView: View {
                     .tint(GrowColors.seaBlue)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 11)
-                    .background(Color.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(GrowColors.adaptiveWhite.opacity(0.78), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
 
                 Button(action: send) {
                     Image(systemName: "arrow.up")
@@ -469,7 +469,7 @@ struct ReflectionChatView: View {
                 if speechController.isRecording || speechController.isPreparing || speechController.isTranscribing {
                     VoiceRecordingContent(controller: speechController) { speechController.stopRecording() }
                         .frame(maxHeight: .infinity)
-                        .background(Color.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .background(GrowColors.adaptiveWhite.opacity(0.78), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
             }
         }
@@ -745,6 +745,7 @@ struct ReflectionChatView: View {
 }
 
 private struct ReflectionMessageBubble: View {
+    @Environment(\.growTheme) private var theme
     let message: ReflectionChatMessage
     var canContinue = false
     var onContinue: () -> Void = {}
@@ -764,7 +765,7 @@ private struct ReflectionMessageBubble: View {
                 }
                 .padding(14)
                 .frame(maxWidth: 286, alignment: .leading)
-                .background(Color.white.opacity(0.80), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .background(GrowColors.adaptiveWhite.opacity(0.80), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(GrowColors.seaBlue.opacity(0.22)))
                 Spacer(minLength: 36)
             }
@@ -775,7 +776,7 @@ private struct ReflectionMessageBubble: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(GrowColors.seaBlue)
                     .frame(width: 30, height: 30)
-                    .background(Color.white.opacity(0.72), in: Circle())
+                    .background(GrowColors.adaptiveWhite.opacity(0.72), in: Circle())
             } else {
                 Spacer(minLength: 56)
             }
@@ -784,7 +785,7 @@ private struct ReflectionMessageBubble: View {
                 if message.photoCount > 0 {
                     Label("写真 \(message.photoCount)枚", systemImage: "photo")
                         .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .foregroundStyle(message.role == .person ? Color.white.opacity(0.90) : GrowColors.secondaryText)
+                        .foregroundStyle(message.role == .person && !theme.isConstellation ? Color.white.opacity(0.90) : GrowColors.secondaryText)
                 }
                 Text(verbatim: message.text)
                     .textSelection(.enabled)
@@ -798,11 +799,11 @@ private struct ReflectionMessageBubble: View {
                         .padding(.top, 10)
                 }
             }
-            .foregroundStyle(message.role == .person ? Color.white : GrowColors.text)
+            .foregroundStyle(message.role == .person && !theme.isConstellation ? Color.white : GrowColors.text)
             .padding(.horizontal, 15)
             .padding(.vertical, 11)
             .background(
-                message.role == .person ? GrowColors.seaBlue : Color.white.opacity(0.76),
+                message.role == .person && !theme.isConstellation ? GrowColors.seaBlue : GrowColors.adaptiveWhite.opacity(0.90),
                 in: RoundedRectangle(cornerRadius: 20, style: .continuous)
             )
             .shadow(color: GrowColors.shadow.opacity(0.18), radius: 6, y: 3)
@@ -852,7 +853,7 @@ private struct ReflectionSummaryReview: View {
                             .font(.system(size: 15, weight: .medium, design: .rounded))
                             .foregroundStyle(GrowColors.text)
                             .padding(13)
-                            .background(Color.white.opacity(0.70), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(GrowColors.adaptiveWhite.opacity(0.70), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
                     }
 
@@ -872,7 +873,7 @@ private struct ReflectionSummaryReview: View {
                         Text("Skill").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(GrowColors.secondaryText)
                         TextField("Skill", text: Binding(get: { summary.stableSkill ?? "" }, set: { summary.stableSkill = $0; summary.proposedSkillID = nil }))
                             .foregroundStyle(GrowColors.text).padding(13)
-                            .background(Color.white.opacity(0.70), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(GrowColors.adaptiveWhite.opacity(0.70), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         Menu("既存のSkillから選ぶ") {
                             ForEach(appState.world.skills.filter { skill in appState.world.domain(id: skill.domainId).map { GrowthWorld.matches($0.name, summary.relatedIsland) } ?? false }) { skill in
                                 Button(skill.name) { summary.stableSkill = skill.name; summary.proposedSkillID = skill.id }
@@ -903,7 +904,7 @@ private struct ReflectionSummaryReview: View {
                             .font(.system(size: 16, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(GrowColors.seaBlue, in: Capsule())
+                            .background(GrowColors.primary, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(isSaving || summary.growthEvidence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -929,7 +930,7 @@ private struct ReflectionSummaryReview: View {
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(GrowColors.text)
                             .frame(width: 38, height: 38)
-                            .background(Color.white.opacity(0.62), in: Circle())
+                            .background(GrowColors.adaptiveWhite.opacity(0.62), in: Circle())
                     }
                     .accessibilityLabel("閉じる")
                 }
@@ -947,7 +948,7 @@ private struct ReflectionSummaryReview: View {
                 .frame(minHeight: minHeight)
                 .padding(9)
                 .scrollContentBackground(.hidden)
-                .background(Color.white.opacity(0.70), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(GrowColors.adaptiveWhite.opacity(0.70), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
     }
 

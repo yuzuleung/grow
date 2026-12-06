@@ -8,6 +8,9 @@
 
 /* Begin PBXBuildFile section */
         F1B100000000000000000001 /* MimoGreeting.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B200000000000000000001 /* MimoGreeting.swift */; };
+        F1B100000000000000000002 /* WorldVisualStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B200000000000000000002 /* WorldVisualStyle.swift */; };
+        F1B100000000000000000003 /* ConstellationLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B200000000000000000003 /* ConstellationLayout.swift */; };
+        F1B100000000000000000004 /* ConstellationWorldView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B200000000000000000004 /* ConstellationWorldView.swift */; };
         F1A100000000000000000002 /* mimo_orb.gif in Resources */ = {isa = PBXBuildFile; fileRef = F1A200000000000000000002 /* mimo_orb.gif */; };
 		F10000000000000000000010 /* reward_palm_tre.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000010 /* reward_palm_tre.png */; };
 		F10000000000000000000011 /* reward_double_palms.png in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000011 /* reward_double_palms.png */; };
@@ -63,6 +66,9 @@
 
 /* Begin PBXFileReference section */
         F1B200000000000000000001 /* MimoGreeting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MimoGreeting.swift; sourceTree = "<group>"; };
+        F1B200000000000000000002 /* WorldVisualStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldVisualStyle.swift; sourceTree = "<group>"; };
+        F1B200000000000000000003 /* ConstellationLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConstellationLayout.swift; sourceTree = "<group>"; };
+        F1B200000000000000000004 /* ConstellationWorldView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConstellationWorldView.swift; sourceTree = "<group>"; };
         F1A200000000000000000002 /* mimo_orb.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = mimo_orb.gif; sourceTree = "<group>"; };
 		F20000000000000000000010 /* reward_palm_tre.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_palm_tre.png; sourceTree = "<group>"; };
 		F20000000000000000000011 /* reward_double_palms.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = reward_double_palms.png; sourceTree = "<group>"; };
@@ -170,6 +176,8 @@
 			isa = PBXGroup;
 			children = (
 				F1B200000000000000000001 /* MimoGreeting.swift */,
+				F1B200000000000000000002 /* WorldVisualStyle.swift */,
+				F1B200000000000000000003 /* ConstellationLayout.swift */,
 				A20000000000000000000019 /* GrowthWorld.swift */,
 			);
 			path = Models;
@@ -210,6 +218,7 @@
 			children = (
 				A20000000000000000000009 /* HomeMapView.swift */,
 				A2000000000000000000001A /* WorldView.swift */,
+				F1B200000000000000000004 /* ConstellationWorldView.swift */,
 				A2000000000000000000001B /* IslandOverviewView.swift */,
 				F20000000000000000000001 /* ReflectionChatView.swift */,
 				A2000000000000000000000A /* SkillMapUpdatedView.swift */,
@@ -380,6 +389,9 @@
 			buildActionMask = 2147483647;
 			files = (
                 F1B100000000000000000001 /* MimoGreeting.swift in Sources */,
+                F1B100000000000000000002 /* WorldVisualStyle.swift in Sources */,
+                F1B100000000000000000003 /* ConstellationLayout.swift in Sources */,
+                F1B100000000000000000004 /* ConstellationWorldView.swift in Sources */,
 				A10000000000000000000001 /* GrowApp.swift in Sources */,
 				A10000000000000000000002 /* GrowAppState.swift in Sources */,
 				D10000000000000000000001 /* PreviewSupport.swift in Sources */,

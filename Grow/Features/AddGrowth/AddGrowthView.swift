@@ -31,7 +31,7 @@ struct AddGrowthView: View {
                 TextField(L10n.string("phase1.add.placeholder"), text: $appState.recordText, axis: .vertical)
                     .lineLimit(3...6)
                     .padding(16)
-                    .background(.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
+                    .background(GrowColors.adaptiveWhite.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
                     .focused($inputFocused)
                     .opacity(speechController.isRecording || speechController.isPreparing || speechController.isTranscribing ? 0 : 1)
                     .allowsHitTesting(!speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing)
@@ -39,7 +39,7 @@ struct AddGrowthView: View {
                         if speechController.isRecording || speechController.isPreparing || speechController.isTranscribing {
                             VoiceRecordingContent(controller: speechController) { speechController.stopRecording() }
                                 .frame(maxHeight: .infinity)
-                                .background(.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
+                                .background(GrowColors.adaptiveWhite.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
                         }
                     }
 
@@ -102,7 +102,7 @@ struct AddGrowthView: View {
                 Image(systemName: speechController.isRecording ? "stop.fill" : "mic.fill")
                     .font(.system(size: 36))
                     .frame(width: 116, height: 116)
-                    .background(.white.opacity(0.86), in: Circle())
+                    .background(GrowColors.adaptiveWhite.opacity(0.86), in: Circle())
                     .overlay(Circle().stroke(speechController.isRecording ? Color.red : GrowColors.lineBlue, lineWidth: speechController.isRecording ? 4 : 1))
             }
             .disabled(speechController.isPreparing || speechController.isTranscribing)
@@ -154,7 +154,7 @@ struct AddGrowthView: View {
                     .foregroundStyle(GrowColors.text.opacity(0.78))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(Color.white.opacity(0.78), in: Capsule())
+                    .background(GrowColors.adaptiveWhite.opacity(0.78), in: Capsule())
             }
             .buttonStyle(.plain)
 
@@ -455,6 +455,7 @@ final class AddGrowthSpeechController: NSObject, ObservableObject {
 /// Shared inline recording presentation; the controller owns all audio work.
 struct VoiceRecordingContent: View {
     @ObservedObject var controller: AddGrowthSpeechController
+    var darkBackground = false
     let onStop: () -> Void
 
     private var time: String {
@@ -478,7 +479,7 @@ struct VoiceRecordingContent: View {
                     .font(.system(size: 13, weight: .medium, design: .monospaced)).monospacedDigit()
                 HStack(spacing: 3) {
                     ForEach(0..<12, id: \.self) { index in
-                        Capsule().fill(GrowColors.seaBlue.opacity(0.8))
+                        Capsule().fill(darkBackground ? Color.white.opacity(0.75) : GrowColors.seaBlue.opacity(0.8))
                             .frame(width: 3, height: 3 + controller.recordingLevel * CGFloat(index.isMultiple(of: 3) ? 22 : 14))
                     }
                 }
@@ -493,7 +494,7 @@ struct VoiceRecordingContent: View {
                 Spacer(minLength: 0)
             }
         }
-        .foregroundStyle(GrowColors.text)
+        .foregroundStyle(darkBackground ? Color.white : GrowColors.text)
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
     }

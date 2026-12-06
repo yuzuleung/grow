@@ -252,7 +252,7 @@ struct SkillExtractionView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.86), in: RoundedRectangle(cornerRadius: 8))
+        .background(GrowColors.adaptiveWhite.opacity(0.86), in: RoundedRectangle(cornerRadius: 8))
     }
 
     @ViewBuilder
@@ -282,12 +282,12 @@ struct SkillExtractionView: View {
                     TextField("経験", text: $draft.experienceTitle, axis: .vertical)
                         .lineLimit(1...3)
                         .padding(12)
-                        .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(GrowColors.adaptiveWhite.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 case .skill:
                     TextField("Skill", text: $draft.skillName, axis: .vertical)
                         .lineLimit(1...3)
                         .padding(12)
-                        .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(GrowColors.adaptiveWhite.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     Menu("既存のSkillから選ぶ") {
                         ForEach(appState.world.skills.filter { $0.domainId == draft.domainId }) { skill in
                             Button(skill.name) { draft.skillName = skill.name; draft.skillId = skill.id }
@@ -298,7 +298,7 @@ struct SkillExtractionView: View {
                         .frame(minHeight: 96)
                         .padding(8)
                         .scrollContentBackground(.hidden)
-                        .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(GrowColors.adaptiveWhite.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
             }
             .padding(12)
@@ -342,7 +342,7 @@ struct SkillExtractionView: View {
         TextField(placeholder, text: text, axis: .vertical)
             .lineLimit(1...3)
             .padding(12)
-            .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(GrowColors.adaptiveWhite.opacity(0.82), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private var currentCandidate: OrganizedGrowthCandidate? {
@@ -406,7 +406,7 @@ struct SkillExtractionView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.86), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(GrowColors.adaptiveWhite.opacity(0.86), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     private func proposalNotice(_ text: String, icon: String) -> some View {

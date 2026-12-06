@@ -1,0 +1,44 @@
+# 03 データモデル・永続化
+
+## DATA-001 World、Island、Skill、Evidence
+
+```mermaid
+erDiagram
+  GrowthWorld ||--o{ GrowthDomain : domains
+  GrowthWorld ||--o{ GrowthSkill : skills
+  GrowthWorld ||--o{ GrowthEvidence : evidence
+  GrowthDomain ||--o{ GrowthSkill : domainId
+  GrowthSkill o|--o{ GrowthSkill : parentSkillId
+  GrowthSkill ||--o{ GrowthEvidence : skillId
+  ReflectionChatDay ||--o{ ReflectionChatMessage : messages
+  ReflectionChatMessage o|--o| GrowthEvidence : evidenceID
+```
+
+| 型 | 永続フィールド・意味 |
+|---|---|
+| `GrowthWorld` | `domains`, `skills`, `evidence` の配列。整合性検証後 JSON 保存。 |
+| `GrowthDomain` | `id: String`、`name: String`、`islandStyle: IslandStyle`、`createdAt: Date`、`order: Int`。 |
+| `GrowthSkill` | `id`, `domainId`, `name: String`、`parentSkillId: String?`。Subskill は別テーブルではなく同型の親参照。 |
+| `GrowthEvidence` | `id`, `skillId`, `title`, `text: String`、`date: Date`（`occurredAt` 別名）、`createdAt: Date`、`durationMinutes: Int?`、`photoCount: Int`、`energyValue: Int`。旧データの欠落 title は空、createdAt は date、photoCount は 0、energyValue は既存 Skill として計算。 |
+| `GrowthDraft` | `id`、任意 `domainId`、`domainName`、`islandStyle`、`experienceTitle`、`skillName`、任意 `skillId`、`evidenceText`、`photoCount`、任意 `occurredAt`・`durationMinutes`。確認前の編集可能な提案。 |
+| Milestone／reward | 独立した永続エンティティではない。Energy の閾値横断や履歴から導出。通知済み高水位は別設定値。 |
+
+**正常系**：`confirm` は draft ID を Evidence ID として使い、既存IDは再作成しない。同名照合後に必要な島・Skill・Evidence を作成、検証し保存。島削除は紐づく Skill／Evidence を削除。島の上限は8。既存データの自動 Skill 統合は通常の `load()` の既定 `false` では動かない。**境界**：整合性エラーや保存失敗はエラー処理へ。画像本体・URL・添付 ID は保持されず `photoCount` のみ。写真ピッカー入力があっても後から画像の再表示はできない。**Implemented、写真は Known Issue／静的確認、基本整合性は自動テスト Verified**。[モデル](../../Grow/Models/GrowthWorld.swift#L46)、[Evidence](../../Grow/Models/GrowthWorld.swift#L242)、[confirm](../../Grow/Models/GrowthWorld.swift#L445)、[store](../../Grow/Models/GrowthWorld.swift#L1337)。
+
+## DATA-002 プロフィール・会話・手紙
+
+`GrowProfile` は `name`（既定 Yuzu）、任意 nickname、purposes 配列、任意 createdAt／avatarData、bio、任意 age／gender／interests／occupation、defaultIslandStyle（generic）、dailyPromptEnabled（true）、任意 todayOneGoal、aiOutputLanguage（automatic）。アバターは端末内の Data。`SavedAILetter` は id・scopeRawValue・任意 domainID／outputLanguageRawValue・期間開始終了・createdAt・opening／changes／remember／nextStep・usedAI・任意 readAt。
+
+`ReflectionChatMessage` は id、role（person／mimo／savedRecord）、text、photoCount、createdAt、任意 evidenceID。`ReflectionChatDay` は日付キー、messages、任意 summary、updatedAt、任意 pendingDrafts／pendingUsedAI／pendingReplyID。summary の各フィールドは [ReflectionSummary](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L438) を参照。チャット自体と Evidence は別保存で、savedRecord の evidenceID が結びつける。
+
+本番 World は Application Support の `Grow/world-v1.json` に atomic JSON 書込み。プロフィール・会話・手紙・外観設定等は `UserDefaults`。Demo はシナリオ別パスとキー。**Implemented／静的確認**。[Profile と Letter](../../Grow/App/GrowAppState.swift#L31)、[会話](../../Grow/Features/Map/ReflectionChatView.swift#L8)、[namespace](../../Grow/Models/GrowthWorld.swift#L1559)。
+
+### DATA-003 スキーマ詳細と時点
+
+`ReflectionSummary` は `id: String`、`createdAt: Date`、`happened`、`insight`、`growthEvidence`、`relatedIsland`、`relatedSkill`、`nextStep: String`、`usedAI: Bool`、任意 `stableSkill: String`、`occurredAt: Date`、`durationMinutes: Int`、`proposedDomainID: String`、`proposedSkillID: String`。`id` と `createdAt` は作成時に生成される。[定義](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L438)。
+
+`reflectionFacts` は、行動件数を `date` の期間で選ぶ一方、指定時点で存在した Evidence と Energy は `createdAt` を基準とする。新 Skill は期間前に Evidence がなく期間内の保存がある Skill として導出。これにより昨日の行動を今日保存した場合、行動日と増加を知り得た時点は異なる。**Implemented／静的確認**。[計算](../../Grow/Models/GrowthWorld.swift#L555)。
+
+### DATA-004 派生データ
+
+`GrowthReflectionFacts` は期間開始／終了、期間内・直前のEvidence数、活動日数、活発な領域、新しい成長方向、島別変化、時系列 trail、記録された合計分と時間のある記録数、Level Up、Milestone を保持する派生値。`GrowthReflectionDomainChange` は島 ID／名称／style、前後 Level・Energy、期間 Evidence 数、新Skill、最新 Evidence を保持。`GrowthSpotSnapshot` は Skill／Domain ID、名称、Evidence 数、最新本文と日付を持ち、0／1／2～3／4件以上で seed／sprout／leafy／blooming を導出する。いずれも独立した正本テーブルではない。**Implemented／計算の一部自動テスト Verified**。[構造](../../Grow/Models/GrowthWorld.swift#L61)、[facts](../../Grow/Models/GrowthWorld.swift#L666)。

@@ -3,6 +3,7 @@ import UIKit
 
 struct IslandOverviewView: View {
     @EnvironmentObject private var appState: GrowAppState
+    @AppStorage(WorldVisualStyle.storageKey) private var styleValue = WorldVisualStyle.island.rawValue
     let domainID: String
     @Binding var path: [GrowRoute]
     @State private var showsCalendar = false
@@ -17,6 +18,8 @@ struct IslandOverviewView: View {
     private var evidence: [GrowthEvidence] { appState.world.evidence(for: domainID) }
     private var spots: [GrowthSpotSnapshot] { appState.world.growthSpots(for: domainID) }
     private var energy: IslandEnergyState { appState.world.energyState(for: domainID) }
+    private var isConstellation: Bool { WorldVisualStyle.resolve(styleValue) == .constellation }
+    private var constellationColor: Color { domain.map { ConstellationDetailPalette.color(for: $0) } ?? .white }
     private var hasUnreadLetter: Bool {
         appState.unreadLetterCount(domainID: domainID) > 0
     }
@@ -25,34 +28,48 @@ struct IslandOverviewView: View {
     var body: some View {
         ZStack {
             if domain != nil {
+              ScrollViewReader { scrollProxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 28) {
-                    IslandExplorationScene(domain: domain, evidence: evidence, energy: energy)
-                    IslandSkillOverview(
-                        evidence: evidence,
-                        world: appState.world,
-                        selectedEvidenceID: $selectedEvidenceID,
-                        showsAllSkills: $showsAllSkills
-                    )
+                    if isConstellation, let domain {
+                        ConstellationDetailContent(domain: domain, evidence: evidence, energy: energy, world: appState.world, selectedEvidenceID: $selectedEvidenceID, onSelectStar: { id in
+                            DispatchQueue.main.async {
+                                withAnimation(.easeInOut(duration: 0.3)) { scrollProxy.scrollTo("constellation-skill-\(id)", anchor: .top) }
+                            }
+                        })
+                    } else {
+                        IslandExplorationScene(domain: domain, evidence: evidence, energy: energy)
+                        IslandSkillOverview(
+                            evidence: evidence,
+                            world: appState.world,
+                            selectedEvidenceID: $selectedEvidenceID,
+                            showsAllSkills: $showsAllSkills
+                        )
+                    }
                     }
                     .padding(.horizontal, GrowMetrics.pagePadding)
                     .padding(.top, 18)
                     .padding(.bottom, 20)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    Color.clear.frame(height: 64).allowsHitTesting(false)
+                    if isConstellation && !showsCalendar && !showsRecordPrompt {
+                        constellationFooter
+                    } else {
+                        Color.clear.frame(height: 64).allowsHitTesting(false)
+                    }
                 }
+              }
             } else {
                 Text("この島は見つかりませんでした。")
                     .padding(24)
             }
 
-            if !showsCalendar && !showsRecordPrompt {
+            if !isConstellation && !showsCalendar && !showsRecordPrompt {
                 HStack(alignment: .bottom) {
                     Button { showsCalendar = true } label: {
                         Image(systemName: "calendar")
                             .font(.system(size: 26, weight: .semibold))
-                            .foregroundStyle(GrowColors.seaBlue)
+                            .foregroundStyle(isConstellation ? constellationColor : GrowColors.seaBlue)
                             .frame(width: 52, height: 52)
                     }
                     .buttonStyle(.plain)
@@ -117,6 +134,8 @@ struct IslandOverviewView: View {
                     world: appState.world,
                     onDismiss: { showsCalendar = false }
                 )
+                .foregroundStyle(GrowColors.text)
+                .tint(isConstellation ? GrowColors.seaBlue : nil)
                 .zIndex(1)
             }
 
@@ -132,8 +151,14 @@ struct IslandOverviewView: View {
         }
         .animation(.spring(response: 0.34, dampingFraction: 0.84), value: showsCalendar)
         .animation(.easeInOut(duration: 0.2), value: showsRecordPrompt)
-        .foregroundStyle(GrowColors.text)
-        .background { GrowSeaBackground() }
+        .foregroundStyle(isConstellation ? Color.white : GrowColors.text)
+        .background {
+            if isConstellation {
+                LinearGradient(colors: [Color(red: 0.07, green: 0.11, blue: 0.20), Color(red: 0.025, green: 0.045, blue: 0.10)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            } else { GrowSeaBackground() }
+        }
+        .tint(isConstellation ? constellationColor : nil)
+        .toolbarColorScheme(isConstellation ? .dark : nil, for: .navigationBar)
         .toolbar(.visible, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -142,9 +167,11 @@ struct IslandOverviewView: View {
                     Text(domain?.name ?? "Island")
                         .font(.system(size: 21, weight: .semibold, design: .rounded))
                         .lineLimit(1)
-                    Text("Level \(energy.level)")
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .foregroundStyle(GrowColors.secondaryText)
+                    if !isConstellation {
+                        Text("Level \(energy.level)")
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                            .foregroundStyle(GrowColors.secondaryText)
+                    }
                 }
                 .padding(.top, 10)
             }
@@ -154,7 +181,7 @@ struct IslandOverviewView: View {
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(GrowColors.seaBlue)
+                        .foregroundStyle(isConstellation ? constellationColor : GrowColors.seaBlue)
                         .frame(width: 42, height: 42)
                 }
                 .accessibilityLabel("記録を追加")
@@ -167,6 +194,26 @@ struct IslandOverviewView: View {
             guard id != nil else { return }
             withAnimation(.spring(response: 0.55, dampingFraction: 0.65)) { rewardCelebrates = true }
         }
+    }
+
+    private var constellationFooter: some View {
+        HStack {
+            Button { showsCalendar = true } label: {
+                Image(systemName: "calendar").font(.system(size: 22, weight: .medium)).frame(width: 52, height: 52)
+            }.accessibilityLabel("記録のカレンダー")
+            Spacer()
+            Button { path.append(.aiLetters(domainID: domainID)) } label: {
+                Image(systemName: "envelope.fill").font(.system(size: 22, weight: .medium))
+                    .frame(width: 52, height: 52)
+                    .overlay(alignment: .topTrailing) {
+                        if hasUnreadLetter { Circle().fill(Color.red).frame(width: 8, height: 8).padding(7) }
+                    }
+            }.accessibilityLabel("AIからの手紙")
+                .accessibilityHint("この島の振り返りの手紙を開きます")
+        }
+        .buttonStyle(.plain).foregroundStyle(constellationColor)
+        .padding(.horizontal, 20)
+        .background(Color(red: 0.025, green: 0.045, blue: 0.10))
     }
 
     private var recordDismissArea: some View {
@@ -200,6 +247,200 @@ struct IslandOverviewView: View {
         withAnimation(.easeInOut(duration: 0.22)) { _ = pendingRewards.removeFirst() }
     }
 
+}
+
+private enum ConstellationDetailPalette {
+    static func color(for domain: GrowthDomain) -> Color {
+        let colors: [Color] = [Color(red: 235/255, green: 211/255, blue: 147/255), Color(red: 145/255, green: 185/255, blue: 231/255), Color(red: 146/255, green: 210/255, blue: 177/255), Color(red: 195/255, green: 166/255, blue: 226/255), Color(red: 227/255, green: 160/255, blue: 188/255), Color(red: 232/255, green: 172/255, blue: 124/255)]
+        return colors[ConstellationLayout.sector(for: domain)]
+    }
+}
+
+private struct ConstellationDetailContent: View {
+    let domain: GrowthDomain
+    let evidence: [GrowthEvidence]
+    let energy: IslandEnergyState
+    let world: GrowthWorld
+    @Binding var selectedEvidenceID: String?
+    let onSelectStar: (String) -> Void
+    @State private var selectedSkillID: String?
+    @State private var showsAllSkills = false
+    private var color: Color { ConstellationDetailPalette.color(for: domain) }
+    private var skills: [GrowthSkill] {
+        world.skills.filter { $0.domainId == domain.id }.sorted { $0.id < $1.id }
+    }
+    private var selection: GrowthSkill? { skills.first { $0.id == selectedSkillID } }
+    private var milestoneIDs: Set<String> {
+        var ids = Set<String>(), total = 0
+        for item in evidence.sorted(by: { $0.createdAt == $1.createdAt ? $0.id < $1.id : $0.createdAt < $1.createdAt }) {
+            let before = total
+            total += max(0, item.energyValue)
+            if IslandEnergyState(lifetimeEnergy: before).level < IslandEnergyState(lifetimeEnergy: total).level || !IslandReward.unlocked(between: before, and: total).isEmpty { ids.insert(item.id) }
+        }
+        return ids
+    }
+    private var beforeDate: Date { max(domain.createdAt, Calendar.current.date(byAdding: .month, value: -3, to: .now) ?? domain.createdAt) }
+    private var beforeEvidence: [GrowthEvidence] {
+        domain.createdAt >= beforeDate ? [] : evidence.filter { $0.createdAt <= beforeDate }
+    }
+
+    var body: some View {
+        let milestoneRecords = milestoneIDs
+        VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Lv. \(energy.level)").foregroundStyle(color)
+                    Spacer()
+                    Text(energy.nextLevelThreshold == nil ? "今の景色を楽しもう" : "次のステージ：Lv. \(energy.level + 1)")
+                        .foregroundStyle(.white.opacity(0.78))
+                }.font(.system(size: 14, weight: .semibold, design: .rounded))
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.white.opacity(0.14))
+                        Capsule().fill(color.opacity(0.85)).frame(width: proxy.size.width * energy.progress)
+                    }
+                }.frame(height: 7).accessibilityLabel("次のステージへの進み具合").accessibilityValue("\(Int(energy.progress * 100))パーセント")
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("成長の星座").font(.system(size: 18, weight: .bold, design: .rounded))
+                if skills.isEmpty {
+                    Text("足跡を残すと、ここに星座が生まれます。")
+                        .font(.system(size: 14)).foregroundStyle(.white.opacity(0.7)).frame(maxWidth: .infinity, minHeight: 120)
+                } else {
+                    DetailStarField(skills: skills, evidence: evidence, milestones: milestoneRecords, color: color, selectedID: selection?.id, interactive: true) { id in
+                        guard evidence.contains(where: { $0.skillId == id }) else { return }
+                        selectedSkillID = selectedSkillID == id ? nil : id
+                        selectedEvidenceID = nil
+                        let ordered = skills.filter { skill in evidence.contains { $0.skillId == skill.id } }.sorted { a, b in
+                            (evidence.filter { $0.skillId == a.id }.map(\.date).max() ?? .distantPast) >
+                            (evidence.filter { $0.skillId == b.id }.map(\.date).max() ?? .distantPast)
+                        }
+                        if selectedSkillID != nil && !ordered.prefix(4).contains(where: { $0.id == id }) { showsAllSkills = true }
+                        if selectedSkillID != nil { onSelectStar(id) }
+                    }
+                    .frame(height: CGFloat(max(1, (skills.count + 1) / 2)) * 138)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("星の変化").font(.system(size: 16, weight: .bold, design: .rounded))
+                HStack(alignment: .top, spacing: 10) {
+                    comparison(label: domain.createdAt >= beforeDate ? "はじまり" : "3ヶ月前", records: beforeEvidence, milestones: milestoneRecords)
+                    Image(systemName: "arrow.right").foregroundStyle(color.opacity(0.75)).padding(.top, 53)
+                    comparison(label: "今", records: evidence, milestones: milestoneRecords)
+                }
+            }
+
+            IslandSkillOverview(evidence: evidence, world: world, selectedEvidenceID: $selectedEvidenceID,
+                                showsAllSkills: $showsAllSkills, constellationSelection: $selectedSkillID,
+                                constellationColor: color, milestoneIDs: milestoneRecords)
+        }
+    }
+
+    private func comparison(label: String, records: [GrowthEvidence], milestones: Set<String>) -> some View {
+        let level = IslandEnergyState(lifetimeEnergy: records.reduce(0) { $0 + max(0, $1.energyValue) }).level
+        return VStack(spacing: 4) {
+            Text(label).font(.system(size: 12, weight: .semibold))
+            DetailStarField(skills: skills, evidence: records, milestones: milestones, color: color, selectedID: nil, interactive: false) { _ in }
+                .frame(height: 110).clipped().accessibilityHidden(true)
+            Text("Lv. \(level) · 足跡 \(records.count)").font(.system(size: 11))
+        }.foregroundStyle(.white.opacity(0.72)).frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore).accessibilityLabel("\(label)、レベル\(level)、足跡\(records.count)件")
+    }
+}
+
+private struct DetailStarField: View {
+    let skills: [GrowthSkill]
+    let evidence: [GrowthEvidence]
+    let milestones: Set<String>
+    let color: Color
+    let selectedID: String?
+    let interactive: Bool
+    let onSelect: (String) -> Void
+
+    private var rows: Int { max(1, (skills.count + 1) / 2) }
+
+    private func anchor(index: Int) -> CGPoint {
+        let hash = ConstellationLayout.stableHash(skills[index].id + ".detail-anchor")
+        let jitterX = (CGFloat(hash % 1000) / 1000 - 0.5) * 0.07
+        let jitterY = (CGFloat((hash >> 12) % 1000) / 1000 - 0.5) * 0.14
+        return CGPoint(x: (index.isMultiple(of: 2) ? 0.25 : 0.75) + jitterX,
+                       y: (CGFloat(index / 2) + 0.42 + jitterY) / CGFloat(rows))
+    }
+
+    private func position(for item: GrowthEvidence, skillIndex: Int) -> CGPoint {
+        let hash = ConstellationLayout.stableHash(item.id + ".detail-star")
+        let center = anchor(index: skillIndex)
+        let x = (CGFloat(hash % 10000) / 10000 - 0.5) * 0.32
+        let y = (CGFloat((hash >> 18) % 10000) / 10000 - 0.5) * 0.48 / CGFloat(rows)
+        return CGPoint(x: center.x + x, y: center.y + y)
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            ZStack {
+                Canvas { context, _ in
+                    var arc = Path()
+                    arc.move(to: CGPoint(x: -size.width * 0.04, y: size.height * 0.32))
+                    arc.addCurve(to: CGPoint(x: size.width * 1.04, y: size.height * 0.70),
+                                 control1: CGPoint(x: size.width * 0.35, y: size.height * 0.07),
+                                 control2: CGPoint(x: size.width * 0.68, y: size.height * 0.94))
+                    context.stroke(arc, with: .color(color.opacity(0.10)), lineWidth: 0.6)
+                    for (index, skill) in skills.enumerated() {
+                        let records = evidence.filter { $0.skillId == skill.id }
+                        let chosen = Array(records.sorted { ConstellationLayout.stableHash($0.id + ".outline") < ConstellationLayout.stableHash($1.id + ".outline") }.prefix(3))
+                        let outlineIDs = Set(chosen.map(\.id))
+                        func absolute(_ item: GrowthEvidence) -> CGPoint {
+                            let p = position(for: item, skillIndex: index)
+                            return CGPoint(x: p.x * size.width, y: p.y * size.height)
+                        }
+                        let points = chosen.map(absolute).sorted { $0.x < $1.x }
+                        if points.count > 1 {
+                            var line = Path(); line.move(to: points[0]); for point in points.dropFirst() { line.addLine(to: point) }
+                            context.stroke(line, with: .color(color.opacity(interactive && selectedID == skill.id ? 0.75 : 0.38)), lineWidth: interactive ? 0.8 : 0.5)
+                        }
+                        if interactive && selectedID == skill.id && !records.isEmpty {
+                            let a = anchor(index: index)
+                            let r: CGFloat = min(size.width * 0.16, size.height / CGFloat(rows) * 0.35)
+                            context.fill(Path(ellipseIn: CGRect(x: a.x*size.width-r, y: a.y*size.height-r, width: r*2, height: r*2)),
+                                         with: .radialGradient(Gradient(colors: [color.opacity(0.10), .clear]), center: CGPoint(x: a.x*size.width, y: a.y*size.height), startRadius: 0, endRadius: r))
+                        }
+                        for item in records {
+                            let p = absolute(item)
+                            let isMilestone = milestones.contains(item.id), isOutline = outlineIDs.contains(item.id)
+                            let radius: CGFloat = interactive ? (isMilestone ? 2.7 : isOutline ? 2 : 1.1) : (isMilestone ? 1.6 : 0.75)
+                            context.fill(Path(ellipseIn: CGRect(x: p.x-radius, y: p.y-radius, width: radius*2, height: radius*2)), with: .color(color.opacity(isOutline || isMilestone ? 0.92 : 0.62)))
+                            if isMilestone && interactive {
+                                var rays = Path(); rays.move(to: CGPoint(x: p.x-5, y: p.y)); rays.addLine(to: CGPoint(x: p.x+5, y: p.y)); rays.move(to: CGPoint(x: p.x, y: p.y-5)); rays.addLine(to: CGPoint(x: p.x, y: p.y+5))
+                                context.stroke(rays, with: .color(color.opacity(0.7)), lineWidth: 0.6)
+                            }
+                        }
+                    }
+                }.allowsHitTesting(false).accessibilityHidden(true)
+                if interactive {
+                    ForEach(Array(skills.enumerated()), id: \.element.id) { index, skill in
+                        let p = anchor(index: index)
+                        Button { onSelect(skill.id) } label: {
+                            VStack {
+                                Spacer(minLength: 0)
+                                Text(verbatim: skill.name).font(.system(size: 12, weight: selectedID == skill.id ? .bold : .medium, design: .rounded))
+                                    .foregroundStyle(selectedID == skill.id ? color : .white.opacity(0.76))
+                                    .lineLimit(2).multilineTextAlignment(.center)
+                            }
+                            .frame(width: size.width * 0.43, height: size.height / CGFloat(rows) * 0.82)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .position(x: p.x * size.width, y: (p.y + 0.08 / CGFloat(rows)) * size.height)
+                        .accessibilityLabel("\(skill.name)、足跡\(evidence.filter { $0.skillId == skill.id }.count)件")
+                        .accessibilityAddTraits(selectedID == skill.id ? .isSelected : [])
+                    }
+                }
+            }
+        }
+    }
 }
 
 private struct IslandExplorationScene: View {
@@ -286,12 +527,12 @@ private struct IslandRewardCelebration: View {
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 42)
-                .background(GrowColors.seaBlue, in: Capsule())
+                .background(GrowColors.primary, in: Capsule())
                 .padding(.top, 4)
         }
         .padding(22)
         .frame(maxWidth: 330)
-        .background(Color.white.opacity(0.96), in: RoundedRectangle(cornerRadius: 25))
+        .background(GrowColors.adaptiveWhite.opacity(0.96), in: RoundedRectangle(cornerRadius: 25))
         .overlay(RoundedRectangle(cornerRadius: 25).stroke(Color.white, lineWidth: 1))
         .shadow(color: GrowColors.seaBlue.opacity(0.18), radius: 18, y: 8)
         .accessibilityElement(children: .contain)
@@ -299,6 +540,7 @@ private struct IslandRewardCelebration: View {
 }
 
 private struct IslandCalendarOverlay: View {
+    @Environment(\.growTheme) private var theme
     let title: String
     let evidence: [GrowthEvidence]
     let world: GrowthWorld
@@ -341,7 +583,7 @@ private struct IslandCalendarOverlay: View {
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(GrowColors.secondaryText)
                             .frame(width: 30, height: 30)
-                            .background(Color.white.opacity(0.56), in: Circle())
+                            .background(GrowColors.adaptiveWhite.opacity(0.56), in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("カレンダーを閉じる")
@@ -397,7 +639,7 @@ private struct IslandCalendarOverlay: View {
                                         .frame(width: 5, height: 5)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 34)
-                                .foregroundStyle(isSelected ? Color.white : GrowColors.text)
+                                .foregroundStyle(isSelected ? (theme.isConstellation ? theme.background : Color.white) : GrowColors.text)
                                 .background(
                                     isSelected ? GrowColors.seaBlue.opacity(0.68) : Color.clear,
                                     in: RoundedRectangle(cornerRadius: 9, style: .continuous)
@@ -436,12 +678,12 @@ private struct IslandCalendarOverlay: View {
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.white.opacity(0.52), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(GrowColors.adaptiveWhite.opacity(0.52), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
             }
             .padding(22)
             .frame(width: min(340, max(276, proxy.size.width - 40)))
-            .background(Color(red: 0.90, green: 0.97, blue: 0.99).opacity(0.97), in: RoundedRectangle(cornerRadius: 25, style: .continuous))
+            .background(theme.isConstellation ? theme.surface : Color(red: 0.90, green: 0.97, blue: 0.99).opacity(0.97), in: RoundedRectangle(cornerRadius: 25, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(Color.white.opacity(0.90), lineWidth: 1.3))
             .shadow(color: GrowColors.shadow.opacity(0.82), radius: 24, y: 13)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -620,7 +862,7 @@ private struct AIConversationBubble: View {
                 .foregroundStyle(GrowColors.seaBlue)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(Color.white.opacity(0.94), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .background(GrowColors.adaptiveWhite.opacity(0.94), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(GrowColors.softBlue.opacity(0.92), lineWidth: 1))
             SpeechBubbleTail()
                 .fill(Color.white.opacity(0.94))
@@ -681,7 +923,7 @@ private struct IslandDiscoveryBubble: View {
         .padding(.horizontal, 15)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.48), in: Capsule(style: .continuous))
+        .background(GrowColors.adaptiveWhite.opacity(0.48), in: Capsule(style: .continuous))
         .overlay(Capsule(style: .continuous).stroke(Color.white.opacity(0.68), lineWidth: 1))
     }
 }
@@ -775,7 +1017,7 @@ struct ParchmentLetterOverlay: View {
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(GrowColors.text.opacity(0.56))
                     .frame(width: 30, height: 30)
-                    .background(Color.white.opacity(0.24), in: Circle())
+                    .background(GrowColors.adaptiveWhite.opacity(0.24), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("手紙を閉じる")
@@ -866,63 +1108,16 @@ private struct ParchmentPaperBackground: View {
     }
 }
 
-private struct FootstepDetailCard: View {
-    let title: String
-    let date: Date
-    let message: String
-    let photoCount: Int
-    let onDismiss: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: title)
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
-                    Text(date, style: .date)
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
-                        .foregroundStyle(GrowColors.secondaryText)
-                }
-
-                Spacer(minLength: 0)
-
-                Button(action: onDismiss) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(GrowColors.secondaryText)
-                        .frame(width: 24, height: 24)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("記録を閉じる")
-            }
-
-            Text(verbatim: message)
-                .font(.system(size: 13, weight: .medium, design: .rounded))
-                .foregroundStyle(GrowColors.text.opacity(0.86))
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            if photoCount > 0 {
-                Image(systemName: "photo")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(GrowColors.secondaryText)
-            }
-        }
-        .padding(14)
-        .background(Color.white.opacity(0.84), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.white.opacity(0.76), lineWidth: 1))
-        .shadow(color: GrowColors.primary.opacity(0.16), radius: 14, y: 7)
-        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
-    }
-}
-
 private struct IslandSkillOverview: View {
     let evidence: [GrowthEvidence]
     let world: GrowthWorld
     @Binding var selectedEvidenceID: String?
     @Binding var showsAllSkills: Bool
     @State private var selectedSkillID: String?
+    var constellationSelection: Binding<String?>? = nil
+    var constellationColor: Color? = nil
+    var milestoneIDs: Set<String> = []
+    private var activeSkillID: String? { constellationSelection?.wrappedValue ?? selectedSkillID }
 
     private var skills: [GrowthSkill] {
         world.skills.filter { skill in evidence.contains { $0.skillId == skill.id } }
@@ -936,9 +1131,10 @@ private struct IslandSkillOverview: View {
         VStack(alignment: .leading, spacing: 10) {
             Label("成長の軌跡", systemImage: "leaf")
                 .font(.system(size: 18, weight: .bold, design: .rounded))
+                .foregroundStyle(constellationColor == nil ? GrowColors.text : Color.white)
             if skills.isEmpty {
                 Text("足跡が増えると、ここにSkillが並びます。")
-                    .font(.system(size: 13)).foregroundStyle(GrowColors.secondaryText)
+                    .font(.system(size: 13)).foregroundStyle(constellationColor == nil ? GrowColors.secondaryText : Color.white.opacity(0.7))
             }
             ForEach(showsAllSkills ? skills : Array(skills.prefix(4))) { skill in
                 let items = evidence.filter { $0.skillId == skill.id }.sorted { $0.date > $1.date }
@@ -947,36 +1143,203 @@ private struct IslandSkillOverview: View {
                     Button {
                         withAnimation(.easeInOut(duration: 0.2)) {
                             selectedEvidenceID = nil
-                            selectedSkillID = selectedSkillID == skill.id ? nil : skill.id
+                            let next = activeSkillID == skill.id ? nil : skill.id
+                            if let constellationSelection { constellationSelection.wrappedValue = next }
+                            else { selectedSkillID = next }
                         }
                     } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: "sparkle").foregroundStyle(GrowColors.seaBlue)
+                            if let constellationColor {
+                                SkillConstellationThumbnail(evidence: items, color: constellationColor, milestones: milestoneIDs)
+                                    .frame(width: 42, height: 32).accessibilityHidden(true)
+                            } else {
+                                Image(systemName: "sparkle").foregroundStyle(GrowColors.seaBlue)
+                            }
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(verbatim: skill.name).font(.system(size: 14, weight: .bold, design: .rounded))
                                 Text(verbatim: "足跡 \(items.count)" + (duration.map { " · \($0)" } ?? ""))
-                                    .font(.system(size: 11)).foregroundStyle(GrowColors.secondaryText)
+                                    .font(.system(size: 11)).foregroundStyle(constellationColor == nil ? GrowColors.secondaryText : Color.white.opacity(0.64))
                             }
                             Spacer()
-                            Image(systemName: selectedSkillID == skill.id ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 11, weight: .bold)).foregroundStyle(GrowColors.seaBlue)
+                            Image(systemName: activeSkillID == skill.id ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 11, weight: .bold)).foregroundStyle(constellationColor ?? GrowColors.seaBlue)
                         }
                         .padding(12)
-                        .background(Color.white.opacity(0.60), in: RoundedRectangle(cornerRadius: 15))
+                        .foregroundStyle(constellationColor == nil ? GrowColors.text : Color.white)
+                        .background(constellationColor == nil ? Color.white.opacity(0.60) : Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 15))
                     }
                     .buttonStyle(.plain)
-                    if selectedSkillID == skill.id {
-                        FootstepPathView(evidence: items, world: world, selectedEvidenceID: $selectedEvidenceID)
+                    if activeSkillID == skill.id {
+                        if let constellationColor {
+                            ConstellationGrowthTrail(evidence: items, color: constellationColor, milestoneIDs: milestoneIDs, selectedEvidenceID: $selectedEvidenceID)
+                        } else {
+                            FootstepPathView(evidence: items, world: world, selectedEvidenceID: $selectedEvidenceID)
+                        }
                     }
                 }
+                .id("constellation-skill-\(skill.id)")
             }
             if skills.count > 4 {
                 Button(showsAllSkills ? "閉じる" : "すべてのSkillを見る（\(skills.count)）") { showsAllSkills.toggle() }
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(GrowColors.seaBlue)
+                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(constellationColor ?? GrowColors.seaBlue)
             }
         }
     }
 
+}
+
+private struct SkillConstellationThumbnail: View {
+    let evidence: [GrowthEvidence]
+    let color: Color
+    let milestones: Set<String>
+
+    var body: some View {
+        Canvas { context, size in
+            func point(_ item: GrowthEvidence) -> CGPoint {
+                let hash = ConstellationLayout.stableHash(item.id + ".detail-star")
+                return CGPoint(x: size.width * (0.14 + CGFloat(hash % 10000) / 10000 * 0.72),
+                               y: size.height * (0.14 + CGFloat((hash >> 18) % 10000) / 10000 * 0.72))
+            }
+            let chosen = Array(evidence.sorted { ConstellationLayout.stableHash($0.id + ".outline") < ConstellationLayout.stableHash($1.id + ".outline") }.prefix(3))
+            let outline = chosen.map(point).sorted { $0.x < $1.x }
+            if outline.count > 1 {
+                var path = Path(); path.move(to: outline[0]); for p in outline.dropFirst() { path.addLine(to: p) }
+                context.stroke(path, with: .color(color.opacity(0.65)), lineWidth: 0.65)
+            }
+            let outlineIDs = Set(chosen.map(\.id))
+            for item in evidence {
+                let p = point(item)
+                let radius: CGFloat = milestones.contains(item.id) ? 1.6 : outlineIDs.contains(item.id) ? 1.25 : 0.5
+                context.fill(Path(ellipseIn: CGRect(x: p.x-radius, y: p.y-radius, width: radius*2, height: radius*2)), with: .color(color.opacity(0.85)))
+            }
+        }
+    }
+}
+
+/// One node per saved record, ordered by the date the action occurred.
+private struct ConstellationGrowthTrail: View {
+    let evidence: [GrowthEvidence]
+    let color: Color
+    let milestoneIDs: Set<String>
+    @Binding var selectedEvidenceID: String?
+    @State private var showsAll = false
+
+    private var orderedEvidence: [GrowthEvidence] {
+        evidence.sorted { a, b in
+            if a.occurredAt != b.occurredAt { return a.occurredAt < b.occurredAt }
+            if a.createdAt != b.createdAt { return a.createdAt < b.createdAt }
+            return a.id < b.id
+        }
+    }
+
+    private func nodeX(_ item: GrowthEvidence) -> CGFloat {
+        let hash = ConstellationLayout.stableHash(item.id + ".timeline")
+        return 20 + CGFloat(hash % 6000) / 100
+    }
+
+    var body: some View {
+        let ordered = orderedEvidence
+        let records = showsAll ? ordered : Array(ordered.suffix(6))
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(records.enumerated()), id: \.element.id) { index, item in
+                    let expanded = selectedEvidenceID == item.id
+                    let milestone = milestoneIDs.contains(item.id)
+                    let title = item.title.isEmpty ? item.text : item.title
+                    let x = nodeX(item)
+                    HStack(alignment: .top, spacing: 8) {
+                        ZStack(alignment: .topLeading) {
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.2)) { selectedEvidenceID = expanded ? nil : item.id }
+                            } label: {
+                                ZStack {
+                                    if milestone {
+                                        Image(systemName: "sparkle").font(.system(size: 16, weight: .medium)).foregroundStyle(color)
+                                    } else {
+                                        Circle().fill(color.opacity(expanded ? 1 : 0.86)).frame(width: 7, height: 7)
+                                            .shadow(color: color.opacity(0.55), radius: expanded ? 6 : 3)
+                                    }
+                                    if expanded { Circle().stroke(color.opacity(0.68), lineWidth: 0.8).frame(width: 22, height: 22) }
+                                }.frame(width: 36, height: 36).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .anchorPreference(key: TrailNodeAnchors.self, value: .center) { [item.id: $0] }
+                            .position(x: x, y: 18)
+                            .accessibilityLabel("\(title)、\(item.occurredAt.monthDayText)")
+                            .accessibilityHint("触れると記録を開きます")
+                        }.frame(width: 100, height: 36)
+                        EvidenceDisclosure(item: item, title: title, selectedEvidenceID: $selectedEvidenceID, accent: color, dark: true, milestone: milestone)
+                    }
+                    .foregroundStyle(Color.white.opacity(0.92))
+                    .padding(.bottom, index == records.count - 1 ? 0 : 18)
+                }
+            }
+            .backgroundPreferenceValue(TrailNodeAnchors.self) { anchors in
+                GeometryReader { proxy in
+                    Path { path in
+                        for (index, item) in records.enumerated() {
+                            guard let anchor = anchors[item.id] else { continue }
+                            let point = proxy[anchor]
+                            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+                        }
+                    }.stroke(color.opacity(0.55), style: StrokeStyle(lineWidth: 0.9, lineCap: .round, lineJoin: .round))
+                }.allowsHitTesting(false)
+            }
+            if ordered.count > 6 {
+                Button(showsAll ? "最近の6件に戻す" : "すべて見る（\(ordered.count)）") {
+                    withAnimation(.easeInOut(duration: 0.2)) { showsAll.toggle(); selectedEvidenceID = nil }
+                }
+                .font(.system(size: 12, weight: .semibold)).foregroundStyle(color)
+                .padding(.leading, 108).padding(.top, 12)
+            }
+        }.padding(.vertical, 8)
+    }
+}
+
+private struct TrailNodeAnchors: PreferenceKey {
+    static var defaultValue: [String: Anchor<CGPoint>] = [:]
+    static func reduce(value: inout [String: Anchor<CGPoint>], nextValue: () -> [String: Anchor<CGPoint>]) { value.merge(nextValue(), uniquingKeysWith: { _, new in new }) }
+}
+
+private struct EvidenceDisclosure: View {
+    let item: GrowthEvidence
+    let title: String
+    @Binding var selectedEvidenceID: String?
+    let accent: Color
+    let dark: Bool
+    var milestone = false
+    private var expanded: Bool { selectedEvidenceID == item.id }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { selectedEvidenceID = expanded ? nil : item.id }
+            } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(verbatim: title).font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(1)
+                        Spacer(minLength: 0)
+                        Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.system(size: 10)).foregroundStyle(accent.opacity(0.8))
+                    }
+                    HStack(spacing: 6) {
+                        Text(item.occurredAt, style: .date)
+                        if let duration = GrowthDurationText.total([item.durationMinutes]) { Text("· \(duration)") }
+                        if milestone { Text("· 節目").foregroundStyle(accent) }
+                    }.font(.system(size: 11)).foregroundStyle(dark ? Color.white.opacity(0.68) : GrowColors.secondaryText)
+                }.frame(maxWidth: .infinity, minHeight: 36, alignment: .leading).contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityHint(expanded ? "触れると記録を閉じます" : "触れると記録を開きます")
+            if expanded {
+                Text(verbatim: item.text).font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(dark ? Color.white.opacity(0.86) : GrowColors.text.opacity(0.86))
+                    .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                if item.photoCount > 0 {
+                    Label("写真 \(item.photoCount)枚", systemImage: "photo")
+                        .font(.system(size: 11)).foregroundStyle(dark ? Color.white.opacity(0.65) : GrowColors.secondaryText)
+                }
+            }
+        }.foregroundStyle(dark ? Color.white.opacity(0.92) : GrowColors.secondaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
 }
 
 private struct IslandBeforeNowComparison: View {
@@ -1072,22 +1435,8 @@ private struct FootstepPathView: View {
                     .accessibilityLabel("\(shortTitle(for: item))、\(item.date.monthDayText)")
                     .accessibilityHint("触れると記録を開きます")
 
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(item.date.monthDayText)
-                            .font(.system(size: 10, weight: .semibold, design: .rounded))
-                        Text(verbatim: shortTitle(for: item))
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
-                            .fixedSize(horizontal: false, vertical: true)
-                        if selected {
-                            FootstepDetailCard(
-                                title: shortTitle(for: item), date: item.date, message: item.text,
-                                photoCount: item.photoCount, onDismiss: { selectedEvidenceID = nil }
-                            )
-                            .padding(.top, 4)
-                        }
-                    }
-                    .foregroundStyle(GrowColors.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    EvidenceDisclosure(item: item, title: shortTitle(for: item), selectedEvidenceID: $selectedEvidenceID,
+                                       accent: GrowColors.seaBlue, dark: false)
                 }
                 .padding(.leading, index.isMultiple(of: 2) ? 10 : 28)
                 .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)

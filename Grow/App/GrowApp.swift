@@ -41,6 +41,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var path: [GrowRoute] = []
     @State private var didFinishStarterOnboarding = false
+    @AppStorage(WorldVisualStyle.storageKey) private var styleValue = WorldVisualStyle.island.rawValue
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -71,6 +72,8 @@ struct ContentView: View {
             }
         }
         .tint(GrowColors.primary)
+        .environment(\.growTheme, GrowTheme(style: WorldVisualStyle.resolve(styleValue)))
+        .preferredColorScheme(WorldVisualStyle.resolve(styleValue) == .constellation ? .dark : nil)
         .onChange(of: appState.dataContextRevision) { _, _ in
             path.removeAll()
             didFinishStarterOnboarding = false

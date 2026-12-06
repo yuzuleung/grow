@@ -177,7 +177,7 @@ struct RecordHistoryView: View {
                     .font(.system(size: 14, weight: .bold, design: .rounded))
                     .foregroundStyle(GrowColors.seaBlue)
                     .padding(.horizontal, 16).frame(height: 48)
-                    .background(Color.white.opacity(0.64), in: Capsule())
+                    .background(GrowColors.adaptiveWhite.opacity(0.64), in: Capsule())
                 }.buttonStyle(.plain)
 
                 Picker("記録の種類", selection: $recordType) {
@@ -198,7 +198,7 @@ struct RecordHistoryView: View {
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(GrowColors.seaBlue)
                     }
-                    .padding(12).background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 20))
+                    .padding(12).background(GrowColors.adaptiveWhite.opacity(0.82), in: RoundedRectangle(cornerRadius: 20))
                 }
                 if groupedDays.isEmpty {
                     Text(appState.world.evidence.isEmpty && conversations.isEmpty ? "まだ記録はありません。" : "この条件に合う記録はありません。")
@@ -273,7 +273,7 @@ struct RecordHistoryView: View {
         .foregroundStyle(GrowColors.seaBlue)
         .buttonStyle(.plain)
         .padding(.horizontal, 14).padding(.vertical, 12)
-        .background(Color.white.opacity(0.64), in: RoundedRectangle(cornerRadius: 16))
+        .background(GrowColors.adaptiveWhite.opacity(0.64), in: RoundedRectangle(cornerRadius: 16))
     }
 
     private func toggle(_ id: String) {
@@ -341,11 +341,14 @@ private struct HistoryEvidenceRow: View {
             if isExpanded {
                 Text(verbatim: evidence.text).font(.system(size: 14, weight: .medium, design: .rounded))
                     .fixedSize(horizontal: false, vertical: true)
-
+                if evidence.photoCount > 0 {
+                    Label("写真 \(evidence.photoCount)枚", systemImage: "photo")
+                        .font(.system(size: 11)).foregroundStyle(GrowColors.secondaryText)
+                }
             }
         }
         .padding(15).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.68), in: RoundedRectangle(cornerRadius: 17))
+        .background(GrowColors.adaptiveWhite.opacity(0.68), in: RoundedRectangle(cornerRadius: 17))
     }
 }
 
@@ -372,7 +375,7 @@ private struct HistoryConversationRow: View {
             Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(GrowColors.seaBlue)
         }
         .padding(15).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.68), in: RoundedRectangle(cornerRadius: 17))
+        .background(GrowColors.adaptiveWhite.opacity(0.68), in: RoundedRectangle(cornerRadius: 17))
     }
 }
 
@@ -535,7 +538,7 @@ struct GrowthOverTimeView: View {
         .font(.system(size: 13, weight: .semibold, design: .rounded))
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(Color.white.opacity(0.58), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .background(GrowColors.adaptiveWhite.opacity(0.58), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
     }
 
     private var factsArea: some View {
@@ -610,7 +613,7 @@ struct GrowthOverTimeView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
-        .background(Color.white.opacity(0.54), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(GrowColors.adaptiveWhite.opacity(0.54), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private var emptyState: some View {
@@ -626,7 +629,7 @@ struct GrowthOverTimeView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.52), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(GrowColors.adaptiveWhite.opacity(0.52), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private func loadInterpretation() async {
@@ -837,7 +840,7 @@ struct AILettersView: View {
                     .font(.system(size: 21, weight: .bold))
                     .foregroundStyle(GrowColors.text)
                     .frame(width: 48, height: 48)
-                    .background(Color.white.opacity(0.76), in: Circle())
+                    .background(GrowColors.adaptiveWhite.opacity(0.76), in: Circle())
             }
             .buttonStyle(.plain)
             Spacer(minLength: 0)
@@ -886,7 +889,7 @@ struct AILettersView: View {
                     .foregroundStyle(GrowColors.text)
                     .padding(.horizontal, 13)
                     .frame(minHeight: 50)
-                    .background(Color.white.opacity(selectedSavedLetterID == saved.id ? 0.72 : 0.46), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(GrowColors.adaptiveWhite.opacity(selectedSavedLetterID == saved.id ? 0.72 : 0.46), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
@@ -959,7 +962,7 @@ struct AILettersView: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 13, weight: .bold))
                     .frame(width: 34, height: 34)
-                    .background(Color.white.opacity(0.60), in: Circle())
+                    .background(GrowColors.adaptiveWhite.opacity(0.60), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("前の期間")
@@ -973,7 +976,7 @@ struct AILettersView: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .bold))
                     .frame(width: 34, height: 34)
-                    .background(Color.white.opacity(canMoveForward ? 0.60 : 0.22), in: Circle())
+                    .background(GrowColors.adaptiveWhite.opacity(canMoveForward ? 0.60 : 0.22), in: Circle())
             }
             .buttonStyle(.plain)
             .disabled(!canMoveForward)
@@ -1023,7 +1026,7 @@ struct AILettersView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.52), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(GrowColors.adaptiveWhite.opacity(0.52), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private func movePeriod(by value: Int) {
@@ -1082,7 +1085,7 @@ private struct GrowthShiftPath: View {
             LetterFootprintPath(points: facts.trail)
         }
         .padding(16)
-        .background(Color.white.opacity(0.48), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(GrowColors.adaptiveWhite.opacity(0.48), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private func snapshot(label: String, level: Int, energy: Int) -> some View {
@@ -1255,7 +1258,7 @@ private struct ReflectionEvidenceList: View {
             }
         }
         .padding(15)
-        .background(Color.white.opacity(0.50), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(GrowColors.adaptiveWhite.opacity(0.50), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 
@@ -1314,7 +1317,7 @@ private struct LetterPopupCard: View {
                         .foregroundStyle(GrowColors.text)
                         .frame(maxWidth: .infinity)
                         .frame(height: 38)
-                        .background(Color.white.opacity(0.9), in: Capsule())
+                        .background(GrowColors.adaptiveWhite.opacity(0.9), in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -1325,6 +1328,7 @@ private struct LetterPopupCard: View {
 }
 
 private struct LetterPaper: View {
+    @Environment(\.growTheme) private var theme
     let scope: AILetterScope
     let facts: GrowthReflectionFacts
     let letter: GrowthLetter
@@ -1419,7 +1423,7 @@ private struct LetterPaper: View {
                 // A letter must be readable on its own. Keep the sea only
                 // outside the paper instead of letting the inbox show
                 // through its content.
-                colors: [
+                colors: theme.isConstellation ? [theme.surface, theme.background, theme.surface] : [
                     Color(red: 0.96, green: 0.99, blue: 1.00),
                     Color(red: 0.84, green: 0.94, blue: 0.99),
                     Color(red: 0.94, green: 0.98, blue: 1.00)
@@ -1430,7 +1434,7 @@ private struct LetterPaper: View {
             in: RoundedRectangle(cornerRadius: 25, style: .continuous)
         )
         .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(Color.white, lineWidth: 1.3))
+        .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(theme.isConstellation ? theme.border : Color.white, lineWidth: 1.3))
         .shadow(color: GrowColors.seaBlue.opacity(0.12), radius: 16, y: 8)
     }
 }
@@ -1491,7 +1495,7 @@ private struct LetterFootprintPath: View {
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(GrowColors.seaBlue)
                             .frame(width: 29, height: 29)
-                            .background(Color.white.opacity(0.78), in: Circle())
+                            .background(GrowColors.adaptiveWhite.opacity(0.78), in: Circle())
                         Text(point.title).font(.system(size: 10, weight: .bold, design: .rounded))
                             .lineLimit(2).multilineTextAlignment(.center)
                         Text(point.island).font(.system(size: 9, weight: .medium, design: .rounded))
@@ -1658,7 +1662,7 @@ private struct LetterFactHighlights: View {
                         .foregroundStyle(GrowColors.secondaryText)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(Color.white.opacity(0.4), in: Capsule())
+                        .background(GrowColors.adaptiveWhite.opacity(0.4), in: Capsule())
                 }
             }
         }

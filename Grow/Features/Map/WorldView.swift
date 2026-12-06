@@ -5,7 +5,11 @@ import UIKit
 
 struct WorldView: View {
     @Binding var path: [GrowRoute]
-    var body: some View { WorldScene(path: $path) }
+    @AppStorage(WorldVisualStyle.storageKey) private var styleValue = WorldVisualStyle.island.rawValue
+
+    var body: some View {
+        WorldScene(path: $path, visualStyle: WorldVisualStyle.resolve(styleValue))
+    }
 }
 
 struct WorldScene: View {
@@ -13,6 +17,7 @@ struct WorldScene: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var path: [GrowRoute]
+    var visualStyle: WorldVisualStyle = .island
     @State private var showsFirstPrompt = false
     @State private var showsOrganizeReview = false
     @State private var pendingEnergyDomainID: String?
@@ -44,7 +49,7 @@ struct WorldScene: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                GrowSeaBackground()
+                if visualStyle == .island { GrowSeaBackground() } else { ConstellationBackground() }
                 VStack(spacing: 0) {
                     HStack(alignment: .center, spacing: 4) {
                         worldHomeButton
@@ -60,11 +65,23 @@ struct WorldScene: View {
                     .allowsHitTesting(!portalEntering)
 
                     GeometryReader { map in
-                        worldCanvas(in: map.size)
+                        Group {
+                            if visualStyle == .island {
+                                worldCanvas(in: map.size)
+                            } else {
+                                ConstellationWorldView(world: appState.world, greeting: greetingProvider.text,
+                                    active: greetingActive, entering: portalEntering,
+                                    onMimo: openMimoPortal, onIsland: { id in
+                                        isComposerFocused = false
+                                        path.append(.island(id))
+                                    })
+                            }
+                        }
                             .background { keyboardDismissArea }
                             .onAppear { updateGreetingWidth(map.size) }
                             .onChange(of: map.size) { _, size in updateGreetingWidth(size) }
                             .onChange(of: appState.world.domains.count) { _, _ in updateGreetingWidth(map.size) }
+                            .onChange(of: visualStyle) { _, _ in updateGreetingWidth(map.size) }
                     }
 
                     worldBottomControls
@@ -249,6 +266,10 @@ struct WorldScene: View {
     }
 
     private func updateGreetingWidth(_ viewport: CGSize) {
+        if visualStyle == .constellation {
+            greetingProvider.setBubbleWidth(112, fontSize: 11, world: appState.world)
+            return
+        }
         let portalWidth = WorldMapLayout.mimoWidth(for: viewport.width, count: appState.world.domains.count)
         let bubbleWidth = WorldMimoPortal.bubbleWidth(viewport: viewport, portalWidth: portalWidth)
         let labelWidth = WorldMapLayout.labelWidth(for: viewport.width, count: appState.world.domains.count)
@@ -288,7 +309,8 @@ struct WorldScene: View {
         VStack(alignment: .leading, spacing: 6) {
             if let status = speechController.displayError ?? photoError, !status.isEmpty {
                 Text(verbatim: status).font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.text).fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(visualStyle == .island ? GrowColors.text : Color.white.opacity(0.92))
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if !photoData.isEmpty || isLoadingPhotos {
@@ -303,7 +325,7 @@ struct WorldScene: View {
                 .font(.system(size: 12, weight: .medium, design: .rounded))
                 .foregroundStyle(GrowColors.text)
                 .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(Color.white.opacity(0.76), in: Capsule())
+                .background(GrowColors.adaptiveWhite.opacity(0.76), in: Capsule())
             }
 
             HStack(alignment: .bottom, spacing: 4) {
@@ -318,23 +340,23 @@ struct WorldScene: View {
                 } label: {
                     Image(systemName: speechController.isRecording ? "stop.fill" : "mic.fill")
                         .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(speechController.isRecording ? .red : GrowColors.seaBlue)
+                        .foregroundStyle(speechController.isRecording ? .red : (visualStyle == .constellation ? Color.white.opacity(0.86) : GrowColors.seaBlue))
                         .frame(width: 40, height: 44)
                 }
                 .disabled(speechController.isPreparing || speechController.isTranscribing)
                 .accessibilityLabel(speechController.isRecording ? "録音を止める" : "声で記録する")
                 .padding(.leading, 5)
-                TextField("", text: $composerText, prompt: Text("今日、何かできたことは？").foregroundColor(GrowColors.text.opacity(0.68)), axis: .vertical)
+                TextField("", text: $composerText, prompt: Text("今日、何かできたことは？").foregroundColor(visualStyle == .constellation ? Color.white.opacity(0.65) : GrowColors.text.opacity(0.68)), axis: .vertical)
                     .focused($isComposerFocused)
                     .lineLimit(1...6)
-                    .foregroundStyle(GrowColors.text)
+                    .foregroundStyle(visualStyle == .constellation ? Color.white : GrowColors.text)
                     .font(.system(size: 15, weight: .medium, design: .rounded))
                     .padding(.leading, 2).padding(.vertical, 12)
                     .accessibilityLabel("記録の内容")
                 PhotosPicker(selection: $selectedPhotos, maxSelectionCount: 8, matching: .images) {
                     Image(systemName: "photo")
                         .font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(GrowColors.seaBlue)
+                        .foregroundStyle(visualStyle == .constellation ? Color.white.opacity(0.86) : GrowColors.seaBlue)
                         .frame(width: 38, height: 44)
                 }
                 .disabled(speechController.isRecording || speechController.isTranscribing)
@@ -348,7 +370,7 @@ struct WorldScene: View {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
                         .frame(width: 42, height: 42)
-                        .background(canOrganize ? GrowColors.seaBlue : GrowColors.seaBlue.opacity(0.38), in: Circle())
+                        .background(visualStyle == .constellation ? Color.white.opacity(canOrganize ? 0.24 : 0.09) : (canOrganize ? GrowColors.seaBlue : GrowColors.seaBlue.opacity(0.38)), in: Circle())
                 }
                 .disabled(!canOrganize)
                 .accessibilityLabel("AIに整理")
@@ -358,11 +380,11 @@ struct WorldScene: View {
             .allowsHitTesting(!speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing)
             .overlay {
                 if speechController.isRecording || speechController.isPreparing || speechController.isTranscribing {
-                    VoiceRecordingContent(controller: speechController) { speechController.stopRecording() }
+                    VoiceRecordingContent(controller: speechController, darkBackground: visualStyle == .constellation) { speechController.stopRecording() }
                 }
             }
-            .background(Color.white.opacity(0.94), in: RoundedRectangle(cornerRadius: 24))
-            .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white, lineWidth: 1))
+            .background(visualStyle == .constellation ? Color(red: 0.09, green: 0.14, blue: 0.24) : Color.white.opacity(0.94), in: RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(visualStyle == .constellation ? Color.white.opacity(0.28) : Color.white, lineWidth: 1))
             .shadow(color: GrowColors.seaBlue.opacity(0.16), radius: 10, y: 4)
         }
     }
@@ -385,7 +407,7 @@ struct WorldScene: View {
         } label: {
             Image(systemName: "house.fill")
                 .font(.system(size: 21, weight: .semibold))
-                .foregroundStyle(GrowColors.seaBlue)
+                .foregroundStyle(visualStyle == .island ? GrowColors.seaBlue : Color.white.opacity(0.9))
                 .frame(width: 48, height: 44)
                 .contentShape(Rectangle())
         }
@@ -394,7 +416,7 @@ struct WorldScene: View {
     }
 
     private var worldTopFeedback: some View {
-        WorldDynamicFeedback(world: appState.world)
+        WorldDynamicFeedback(world: appState.world, darkBackground: visualStyle == .constellation)
             .frame(maxWidth: .infinity)
             .allowsHitTesting(false)
     }
@@ -408,7 +430,7 @@ struct WorldScene: View {
             ZStack(alignment: .topTrailing) {
                 Image(systemName: "envelope.fill")
                     .font(.system(size: 23, weight: .semibold))
-                    .foregroundStyle(GrowColors.seaBlue)
+                    .foregroundStyle(visualStyle == .island ? GrowColors.seaBlue : Color.white.opacity(0.9))
                     .frame(width: 48, height: 44)
                 if unreadCount > 0 {
                     Circle().fill(Color.red)
@@ -517,7 +539,7 @@ struct AILetterInboxControl: View {
                     .foregroundStyle(GrowColors.text.opacity(0.82))
                     .padding(.horizontal, 13)
                     .padding(.vertical, 8)
-                    .background(Color.white.opacity(0.58), in: Capsule())
+                    .background(GrowColors.adaptiveWhite.opacity(0.58), in: Capsule())
                     .frame(height: 52, alignment: .center)
                     .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .trailing)))
             }
@@ -814,7 +836,7 @@ private struct WorldMimoPortal: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 5)
                         .frame(width: bubbleWidth)
-                        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 16))
+                        .background(GrowColors.adaptiveWhite.opacity(0.72), in: RoundedRectangle(cornerRadius: 16))
                         .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: greeting)
                         .allowsHitTesting(false)
                     }
@@ -1164,6 +1186,7 @@ struct GrowthEnergyRing: View {
 }
 
 struct GrowthMomentView: View {
+    @Environment(\.growTheme) private var theme
     let moment: GrowthMoment
     let onDone: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1234,12 +1257,12 @@ struct GrowthMomentView: View {
             .accessibilityLabel("次のステージへの進み具合")
             .accessibilityValue("\(Int(moment.after.progress * 100))パーセント")
             Button("よく頑張ったね！", action: onDone)
-                .font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                .font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(theme.isConstellation ? theme.background : .white)
                 .frame(maxWidth: .infinity, minHeight: 44).background(GrowColors.primary, in: Capsule())
         }
         .padding(20).frame(maxWidth: 360)
-        .background(Color(red: 0.91, green: 0.97, blue: 1), in: RoundedRectangle(cornerRadius: 26))
-        .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color.white, lineWidth: 1))
+        .background(theme.isConstellation ? theme.surface : Color(red: 0.91, green: 0.97, blue: 1), in: RoundedRectangle(cornerRadius: 26))
+        .overlay(RoundedRectangle(cornerRadius: 26).stroke(theme.isConstellation ? theme.border : Color.white, lineWidth: 1))
         .task(id: moment.id) {
             progress = reduceMotion ? moment.after.progress : moment.before.progress
             UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: moment.kind == .record ? 0.45 : 0.7)
@@ -1449,13 +1472,14 @@ struct FirstPromptModal: View {
         }
         .padding(26)
         .frame(maxWidth: 420)
-        .background(Color.white.opacity(0.86), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .background(GrowColors.adaptiveWhite.opacity(0.86), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).stroke(Color.white.opacity(0.88), lineWidth: 1.2))
         .shadow(color: GrowColors.primary.opacity(0.16), radius: 24, y: 12)
     }
 }
 
 struct DailyPromptModal: View {
+    @Environment(\.growTheme) private var theme
     enum EntryMode { case standard, text, voice, prepared }
     private enum Stage {
         case capture
@@ -1617,7 +1641,7 @@ struct DailyPromptModal: View {
                     }
                     .opacity(speechController.isRecording || speechController.isPreparing || speechController.isTranscribing ? 0 : 1)
                     .allowsHitTesting(!speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing)
-                    .background(Color.white.opacity(0.62), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(GrowColors.adaptiveWhite.opacity(0.62), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.72)))
                     .overlay(alignment: .bottomTrailing) {
                         if !speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing {
@@ -1657,7 +1681,7 @@ struct DailyPromptModal: View {
                                         Image(systemName: "minus.circle.fill")
                                             .font(.system(size: 17, weight: .semibold))
                                             .foregroundStyle(GrowColors.text.opacity(0.76))
-                                            .background(Color.white, in: Circle())
+                                            .background(GrowColors.adaptiveWhite, in: Circle())
                                     }
                                     .buttonStyle(.plain)
                                     .offset(x: 6, y: -6)
@@ -1677,7 +1701,7 @@ struct DailyPromptModal: View {
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(GrowColors.seaBlue, in: Capsule())
+                        .background(GrowColors.primary, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .disabled((text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && photoData.isEmpty) || speechController.isRecording || speechController.isPreparing || speechController.isTranscribing)
@@ -1690,7 +1714,7 @@ struct DailyPromptModal: View {
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
                         .foregroundStyle(GrowColors.seaBlue)
                         .frame(maxWidth: .infinity, minHeight: 40)
-                        .background(Color.white.opacity(0.84), in: Capsule())
+                        .background(GrowColors.adaptiveWhite.opacity(0.84), in: Capsule())
                         .overlay(Capsule().stroke(GrowColors.seaBlue.opacity(0.18)))
                 }
                 .buttonStyle(.plain)
@@ -1731,11 +1755,10 @@ struct DailyPromptModal: View {
         .frame(maxWidth: 360)
         .background {
             if stage != .saved {
-                BundlePNGImage(name: "growth_home_sea_bg")
-                    .scaledToFill()
-                    .overlay(Color.white.opacity(0.25))
-                    .contentShape(Rectangle())
-                    .onTapGesture { dismissKeyboard() }
+                Group {
+                    if theme.isConstellation { theme.surface }
+                    else { BundlePNGImage(name: "growth_home_sea_bg").scaledToFill().overlay(Color.white.opacity(0.25)) }
+                }.contentShape(Rectangle()).onTapGesture { dismissKeyboard() }
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
@@ -1816,7 +1839,7 @@ struct DailyPromptModal: View {
             .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(GrowColors.text.opacity(0.76))
             .frame(width: 50, height: 50)
-            .background(Color.white.opacity(0.58), in: Circle())
+            .background(GrowColors.adaptiveWhite.opacity(0.58), in: Circle())
             .overlay(Circle().stroke(Color.white.opacity(0.78)))
     }
 
@@ -1862,7 +1885,7 @@ struct DailyPromptModal: View {
                         }
                     }
                     .padding(12)
-                    .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 16))
+                    .background(GrowColors.adaptiveWhite.opacity(0.72), in: RoundedRectangle(cornerRadius: 16))
                     if let notice = currentCandidate?.newIslandNotice { proposalNotice(notice, icon: "plus.circle.fill") }
                     if let preferredDomainID, draft.domainId == preferredDomainID,
                        let suggestion = currentCandidate?.suggestedIsland.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -1959,7 +1982,7 @@ struct DailyPromptModal: View {
         }
         .foregroundStyle(GrowColors.text)
         .padding(12)
-        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(GrowColors.adaptiveWhite.opacity(0.72), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(GrowColors.line))
     }
 
@@ -1991,7 +2014,7 @@ struct DailyPromptModal: View {
                 }
                 .foregroundStyle(GrowColors.text)
                 .padding(12)
-                .background(Color.white.opacity(0.74), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(GrowColors.adaptiveWhite.opacity(0.74), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
 
             if isCreatingNewIsland {
@@ -1999,7 +2022,7 @@ struct DailyPromptModal: View {
                     .focused($inputFocus, equals: .island)
                     .lineLimit(1...2)
                     .padding(12)
-                    .background(Color.white.opacity(0.74), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(GrowColors.adaptiveWhite.opacity(0.74), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .onChange(of: draft.domainName) { _, name in
                         draft.islandStyle = .suggested(for: name)
                     }
@@ -2058,7 +2081,7 @@ struct DailyPromptModal: View {
                     .focused($inputFocus, equals: .followUp)
                     .lineLimit(2...4)
                     .padding(12)
-                    .background(Color.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 12))
+                    .background(GrowColors.adaptiveWhite.opacity(0.85), in: RoundedRectangle(cornerRadius: 12))
                 Button("補足して整理する") {
                     let answer = followUpAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !answer.isEmpty else { return }
@@ -2260,6 +2283,7 @@ struct HomeIslandDetailView: View {
 /// Home is a quiet base inside the world. The four illustrated possessions are
 /// the navigation — there is no enclosing panel or app-style icon grid.
 private struct HomeRoomScene: View {
+    @Environment(\.growTheme) private var theme
     let aiFeedback: [String]
     let world: GrowthWorld
     let todayOneGoal: String?
@@ -2282,7 +2306,7 @@ private struct HomeRoomScene: View {
         GeometryReader { proxy in
             let size = entrySize(in: proxy.size)
             ZStack {
-                HomeBackground()
+                if theme.isConstellation { GrowSeaBackground() } else { HomeBackground() }
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
                         HomeDynamicFeedback(lines: feedbackLines)
@@ -2330,8 +2354,20 @@ private struct HomeRoomScene: View {
 
     private func entry(image: String, title: String, size: CGFloat, unread: Int = 0, glow: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HomeEntryItem(imageName: image, title: title, size: size, unreadCount: unread, hasConversationGlow: glow)
-                .frame(maxWidth: .infinity)
+            if theme.isConstellation {
+                VStack(spacing: 12) {
+                    ZStack(alignment: .topTrailing) {
+                        Image(systemName: image == "growth_homeDiary" ? "book.closed" : image == "growth_homeLetter" ? "envelope" : image == "growth_homeLamp" ? "bubble.left.and.bubble.right" : "person.crop.circle")
+                            .font(.system(size: 40, weight: .ultraLight)).foregroundStyle(theme.accent)
+                            .frame(width: size, height: size * 0.75)
+                        if unread > 0 { Circle().fill(Color.red).frame(width: 9, height: 9).padding(12) }
+                    }
+                    Text(verbatim: title).font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundStyle(theme.text)
+                }.frame(maxWidth: .infinity)
+            } else {
+                HomeEntryItem(imageName: image, title: title, size: size, unreadCount: unread, hasConversationGlow: glow)
+                    .frame(maxWidth: .infinity)
+            }
         }
         .buttonStyle(HomeEntryButtonStyle())
         .accessibilityLabel(title)
@@ -2360,6 +2396,7 @@ private struct HomeBackground: View {
 
 private struct WorldDynamicFeedback: View {
     let world: GrowthWorld
+    var darkBackground = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -2368,13 +2405,13 @@ private struct WorldDynamicFeedback: View {
             Text(verbatim: lines[index])
                 .id(lines[index])
                 .font(.system(size: 15, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.text)
+                .foregroundStyle(darkBackground ? Color.white.opacity(0.92) : GrowColors.text)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
                 .frame(maxWidth: .infinity)
-                .shadow(color: Color.white.opacity(0.9), radius: 5)
+                .shadow(color: darkBackground ? .black.opacity(0.35) : .white.opacity(0.9), radius: 5)
                 .transition(.opacity)
                 .animation(.easeInOut(duration: 0.55), value: lines[index])
         }
@@ -2407,6 +2444,7 @@ private enum WorldAchievementFeed {
 }
 
 private struct HomeDynamicFeedback: View {
+    @Environment(\.growTheme) private var theme
     let lines: [String]
 
     var body: some View {
@@ -2420,7 +2458,7 @@ private struct HomeDynamicFeedback: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 17)
                 .padding(.vertical, 11)
-                .shadow(color: Color.white.opacity(0.9), radius: 5)
+                .shadow(color: theme.isConstellation ? Color.clear : Color.white.opacity(0.9), radius: 5)
                 .transition(.opacity)
                 .animation(.easeInOut(duration: 0.55), value: index)
         }
@@ -2577,7 +2615,7 @@ struct HomeChatView: View {
                             }
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
-                            .background(Color.white.opacity(0.62), in: Capsule())
+                            .background(GrowColors.adaptiveWhite.opacity(0.62), in: Capsule())
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .id("thinking")
                         }
@@ -2601,7 +2639,7 @@ struct HomeChatView: View {
                     .lineLimit(1...5)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
-                    .background(Color.white.opacity(0.82), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(GrowColors.adaptiveWhite.opacity(0.82), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .submitLabel(.send)
                     .onSubmit(send)
 
@@ -2610,7 +2648,7 @@ struct HomeChatView: View {
                         .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 46, height: 46)
-                        .background(GrowColors.seaBlue, in: Circle())
+                        .background(GrowColors.primary, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .disabled(isReplying || message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -2720,7 +2758,7 @@ private struct HomeChatBubble: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(GrowColors.seaBlue)
                     .frame(width: 28, height: 28)
-                    .background(Color.white.opacity(0.60), in: Circle())
+                    .background(GrowColors.adaptiveWhite.opacity(0.60), in: Circle())
             }
 
             Text(verbatim: message.text)
@@ -2991,7 +3029,7 @@ private struct HomeDiscoveryBubble: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
         .frame(width: 310, alignment: .leading)
-        .background(Color.white.opacity(0.50), in: Capsule(style: .continuous))
+        .background(GrowColors.adaptiveWhite.opacity(0.50), in: Capsule(style: .continuous))
         .overlay(Capsule(style: .continuous).stroke(Color.white.opacity(0.72), lineWidth: 1))
     }
 }
@@ -3012,7 +3050,7 @@ struct IslandEditor: View {
                     TextField(L10n.string("phase1.island.name"), text: $name)
                         .font(.title3)
                         .padding(14)
-                        .background(.white.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
+                        .background(GrowColors.adaptiveWhite.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
                         .onChange(of: name) { _, value in
                             if !choseStyle { style = .suggested(for: value) }
                         }
