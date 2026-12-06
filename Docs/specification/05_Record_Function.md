@@ -32,7 +32,7 @@ flowchart TD
 
 `matchingSkills` は `normalizedSkillName`、大小文字・全角半角・空白を正規化し、Illustrator／Adobe Illustrator、ジョギング／ジョグ／running／jogging／ランニング、walking／ウォーキング、React／React.js／ReactJS をそれぞれ同一キーにする。一意一致のみ既存 Skill を採用し、複数一致は `duplicateName`。その他の自由な意味的同義性はローカル実装で保証されず、AI が候補名を選ぶ部分に依存する。入力の直接一致・同義語・過去タイトル一致・選択島の関連 Skill を順位付けし、候補は通常12件、縮約4件、島は最大8件。入力がヒットしないとき最近の Skill を渡す。[照合](../../Grow/Models/GrowthWorld.swift#L1067)、[同義語](../../Grow/Models/GrowthWorld.swift#L1224)。
 
-島詳細 `DailyPromptModal.organize` と Mimo summary は、AI が別の島を提案しても `defaultingToIsland` が draft を入口島に上書きする。提案名は Mimo では別途保持されるが、初期選択は入口島である。旧 `SkillExtractionView` 経路ではこの後処理を使わない。いずれも画面で編集可能。**設計要求との差として確認／実操作未検証**。[後処理](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L248)、[Quick](../../Grow/Features/Map/WorldView.swift#L2139)、[Mimo](../../Grow/Features/Map/ReflectionChatView.swift#L637)。
+島詳細 `DailyPromptModal.organize` と Mimo summary は、AI が別の島を提案しても `defaultingToIsland` が draft を入口島に上書きする。提案名は Mimo では別途保持されるが、初期選択は入口島である。旧 `SkillExtractionView` 経路ではこの後処理を使わない。いずれも画面で編集可能。**入口島を既定にすることは要望に沿う。AI の別島候補の表示・切替方針は Product Design 要確認／実操作未検証**。[後処理](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L248)、[Quick](../../Grow/Features/Map/WorldView.swift#L2139)、[Mimo](../../Grow/Features/Map/ReflectionChatView.swift#L637)。
 
 写真最大8枚を Picker から読み、確認画面で一時表示するが、AI の organize 引数には文字・島ID・world・言語のみで画像 Data は渡さない。画像のみの場合、入力文は写真追加を示すローカル文言に置換される。保存時は `photoCount` のみ、画像理解や添付本体の保存ではない。[World](../../Grow/Features/Map/WorldView.swift#L2139)、[legacy input](../../Grow/Features/AddGrowth/AddGrowthView.swift#L49)。
 

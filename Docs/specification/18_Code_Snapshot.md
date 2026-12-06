@@ -2,6 +2,12 @@
 
 調査日 2026-12-06。branch `ver6`、HEAD `0ce5c9e29f0e85c3f2c60fca626fb3b9bd99b8ef`、`git diff --binary` の SHA-256 `f43c682f086bce56311af0f0bf903267b77b32f241abed25788e91564f019772`。以下は追跡・未追跡を含む Grow、Tests、Config および project ファイルの実体 SHA-256。仕様文書自身と個人データは対象外。SHA は内容識別用であり Git object ID ではない。
 
+## 2026-12-06 推送済みコミットとの照合
+
+再現可能なコード基準は Git commit `37271c3ba8808a83c86841b844f1783d6000ee78`（`ver6` とローカル追跡参照 `origin/ver6` が同じ commit を指す）。本表の89項目すべてが本輪照合時のファイル SHA-256 と一致。うち86項目は当該 commit の Git blob と一致した。残る `Grow/.DS_Store`、`Grow/Resources/.DS_Store`、`Grow/Resources/Images/.DS_Store` は Git 管理外のローカル Finder メタデータであり、この commit から復元できない。アプリのソース・設定・テスト・資産としてカウントしない。
+
+初回の HEAD と diff hash は当時未コミットだった調査対象を記録した履歴であり、現在 `git diff` が同じ値になるという意味ではない。今回の照合は各実体の SHA-256 を表と比較し、Git 管理対象について `git ls-tree -r 37271c3...` の blob ID と現ファイルから計算した Git blob ID を照合した。ネットワークへの再問い合わせは行っておらず、`origin/ver6` はローカルの追跡参照で確認した。仕様文書自体は本表の対象外。
+
 | パス | SHA-256 |
 |---|---|
 | `Config/Exhibition.xcconfig` | `f6ec03a2e7d36da86db7211aa60877f053cc204a85c373280160610375aa7801` |
