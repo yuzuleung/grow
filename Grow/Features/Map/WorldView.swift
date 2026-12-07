@@ -1257,7 +1257,7 @@ struct GrowthMomentView: View {
             .accessibilityLabel("次のステージへの進み具合")
             .accessibilityValue("\(Int(moment.after.progress * 100))パーセント")
             Button("よく頑張ったね！", action: onDone)
-                .font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(theme.isConstellation ? theme.background : .white)
+                .font(.system(size: 14, weight: .bold, design: .rounded)).foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 44).background(GrowColors.primary, in: Capsule())
         }
         .padding(20).frame(maxWidth: 360)
@@ -1363,7 +1363,7 @@ struct GrowthEnergyBar: View {
         .accessibilityElement(children: .combine)
         .accessibilityValue(
             state.nextLevelThreshold == nil
-                ? "Level 10、Energy \(state.lifetimeEnergy)"
+                ? "Level 10、成長の進み具合は最大です"
                 : "\(Int(visibleProgress * 100))パーセント、次の Level \(state.level + 1)"
         )
     }

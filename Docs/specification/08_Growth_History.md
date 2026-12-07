@@ -10,7 +10,7 @@
 
 ## HIST-002 期間の成長を振り返る
 
-範囲は今週（本日含む直近7日）、今月（月初から）、3ヶ月（今月を含む3暦月）、半年（今月を含む6暦月）、カスタム。カスタムは開始終了を並び替え、終了日の末尾を現在以下に制限。`reflectionFacts` が指定期間内／直前期間や前後の累積を算出し、Evidence、時間、Skill、島別 Energy／Level／変化を提供する。AI は期間に基づく「見えてきた変化」「これからの一歩」を生成するが、失敗時もローカル事実を参照できる。**Implemented／計算の一部はモデル自動テスト、画面と AI 出力は未検証**。[範囲](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L6)、[画面](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L422)、[facts](../../Grow/Models/GrowthWorld.swift#L555)。
+範囲は今週（本日含む直近7日）、今月（月初から）、3ヶ月（今月を含む3暦月）、半年（今月を含む6暦月）、カスタム。カスタムは開始終了を並び替え、終了日の末尾を現在以下に制限。`reflectionFacts` が指定期間内／直前期間や前後の累積を算出し、Evidence、時間、Skill、島別 Level／進捗の変化を提供する。Energy は内部計算に使用し、数値は比較UIに表示しない。AI は期間に基づく「見えてきた変化」「これからの一歩」を生成するが、失敗時もローカル事実を参照できる。**Implemented／計算の一部はモデル自動テスト、画面と AI 出力は未検証**。[範囲](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L6)、[画面](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L422)、[facts](../../Grow/Models/GrowthWorld.swift#L555)。
 
 ## HIST-003 島カレンダー
 

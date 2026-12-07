@@ -65,3 +65,10 @@
 | [SCR-028](screens/SCR-028.md) | AC-019, AC-020 |
 | [SCR-029](screens/SCR-029.md) | AC-018 |
 | [SCR-030](screens/SCR-030.md) | AC-003, AC-018, AC-021 |
+
+## 2026-12-07 部分回帰記録
+
+- AC-016：Simulator の独立 Demo で島→星→島、星選択後の再起動、6島の表示 Level・進捗を確認。全ページ・全Modal・島選択後の再起動は未実行のため全体は Not run。
+- AC-011／013：両スタイルで各1件の Evidence inline 展開と、星の1画面で見える連線、星 Calendar の表示を確認。全件・多画面サイズ・全線の崩れは未確認。
+- AC-003／004／005／008／010：CLI で既存Skill、Demo保存、Level Up、Energy計算等の assertion は PASS。Simulator では Quick Record 失敗・手動入口まで、音声・保存完了・実機 AI・Growth Moment の UI は未実行。
+- 他のケースは Not run。上記は一部操作の記録であり、テーブル全体の PASS を意味しない。

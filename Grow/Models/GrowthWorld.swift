@@ -744,11 +744,7 @@ enum GrowthFeedbackFeed {
         if let skill = recentSkills.first?.0 { result.append("新しく「\(skill.name)」の足跡が生まれたね！") }
         let changes = world.reflectionFacts(from: weekStart, to: now, knownAt: now, calendar: calendar).levelUps
         if let change = changes.first { result.append("「\(change.island)」がLv.\(change.after)になったね！") }
-        if let latest = saved.max(by: { $0.createdAt < $1.createdAt }), let skill = world.skill(id: latest.skillId), let domain = world.domain(id: skill.domainId) {
-            let state = world.energyState(for: domain.id)
-            if let threshold = state.nextLevelThreshold, threshold > state.lifetimeEnergy {
-                result.append("「\(domain.name)」は次のレベルまであと\(threshold - state.lifetimeEnergy) Energy！")
-            }
+        if let latest = saved.max(by: { $0.createdAt < $1.createdAt }), let skill = world.skill(id: latest.skillId) {
             result.append("今日は「\(skill.name)」を少し振り返って、次に試すことをひとつ決めてみない？")
         }
         return result.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }

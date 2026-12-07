@@ -25,3 +25,7 @@ Skill は直近 Evidence 日順に並べ、初期状態では4 Skill、残りは
 Before は `max(島作成日, 現在から3か月前)`、島作成日が基準以上なら空、そうでなければ `createdAt <= beforeDate` の Evidence。Now は全 Evidence。同一 `skills` 並びと Evidence ID の安定ハッシュで座標を計算し、比較画面では同じ `DetailStarField` を使う。ただし Skill の配列が将来増えると index／行数に依存する anchor が変わり得るため、別時点や将来の再表示を通じた絶対座標の不変は保証しない。[detail](../../Grow/Features/Map/IslandOverviewView.swift#L259)、[anchor](../../Grow/Features/Map/IslandOverviewView.swift#L353)。
 
 星域の Skill タップは対象 Skill を選択してスクロール、Skill 項目選択は共有 binding で上方の星座を強調。直近6件の trail は ID hash から水平位置を得て、`Anchor<CGPoint>` で星点と折線を接続する。Evidence 内容の展開時は行の高さを再計測する。星座縮略図は Skill の実 Evidence 最大3件を輪郭に選び、全記録の点を描く。星の追加専用の飛来／誕生アニメーションは本調査では確認できない。Growth Moment と島のレベルアップ演出は別に存在する。**静的確認／画面描画・高密度の識別性は未検証**。[skill](../../Grow/Features/Map/IslandOverviewView.swift#L1111)、[trail](../../Grow/Features/Map/IslandOverviewView.swift#L1220)。
+
+### 2026-12-07 Evidence 共有の確認
+
+両スタイルは同じ `EvidenceDisclosure` を使用し、星軌跡の点と線は `Anchor<CGPoint>` を共有する。隔離 Simulator の Demo で両スタイルの各1件を開き、行の下に本文が現れることを確認した。星では1件展開後の見えている範囲で星点中心と線の接続を目視した。全件・全サイズ・長文のスクロールと閉じた後の全線、VoiceOver は未検証。既存の Evidence コンポーネントに変更は加えていない。[実装](../../Grow/Features/Map/IslandOverviewView.swift#L1220)。

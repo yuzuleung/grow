@@ -36,4 +36,4 @@ Lv8～10にも成長閾値はあるが、この配列には 3100 超の専用報
 
 ### GROW-005 Energy の可視性
 
-数値は全UIから一律に削除されていない。期間振り返りの島比較には `Text("Energy \(energy)")` がある。`GrowthEnergyBar` の accessibility value は Lv10 のとき累積 Energy を含む。Debug Demo controls は累積Energyを Milestone 件数の計算に使うが、その数値自体の表示は確認できない。World のローカル候補生成には「次のレベルまであと… Energy」があるが、実表示は候補の呼出し元・条件を確認する必要がある。**Implemented／静的確認、視認・VoiceOver実操作未実施**。[比較](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L1144)、[バー](../../Grow/Features/Map/WorldView.swift#L1317)、[候補](../../Grow/Models/GrowthWorld.swift#L719)。
+2026-12-07 の修復で、期間振り返りの島比較、Home のローカル Feedback、Lv.10 の `GrowthEnergyBar` の読み上げから内部 Energy 数値を除いた。AI に渡す期間比較の文字列からも内部 Energy 数値を除外した。Level、足跡数、進捗率、計算式・保存データは維持する。Debug や本仕様の内部計算説明は対象外。**Implemented／該当箇所の静的確認、モデルテスト Verified。Lv.10 VoiceOver と実機AIの文面は未検証**。[比較](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L1144)、[バー](../../Grow/Features/Map/WorldView.swift#L1317)、[候補](../../Grow/Models/GrowthWorld.swift#L719)。

@@ -516,7 +516,7 @@ struct GrowthOverTimeView: View {
                             .foregroundStyle(selectedRange == range ? .white : GrowColors.text.opacity(0.76))
                             .padding(.horizontal, 14)
                             .frame(height: 36)
-                            .background(selectedRange == range ? GrowColors.primary : Color.white.opacity(0.58), in: Capsule())
+                            .background(selectedRange == range ? GrowColors.primary : GrowColors.adaptiveWhite.opacity(0.58), in: Capsule())
                             .overlay(Capsule().stroke(selectedRange == range ? .clear : GrowColors.line))
                     }
                     .buttonStyle(.plain)
@@ -1150,9 +1150,6 @@ private struct ReflectionIslandChange: View {
             BundlePNGImage(name: IslandEnergyState(lifetimeEnergy: energy).islandImageName)
                 .scaledToFit().frame(width: 100, height: 78)
             Text("Lv.\(level)").font(.system(size: 15, weight: .bold, design: .rounded))
-            Text("Energy \(energy)")
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.secondaryText)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -1277,7 +1274,7 @@ private struct LetterScopePicker: View {
                             .foregroundStyle(scope == item ? .white : GrowColors.text.opacity(0.76))
                             .padding(.horizontal, 13)
                             .frame(height: 35)
-                            .background(scope == item ? GrowColors.primary : Color.white.opacity(0.58), in: Capsule())
+                            .background(scope == item ? GrowColors.primary : GrowColors.adaptiveWhite.opacity(0.58), in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }

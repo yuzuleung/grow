@@ -450,3 +450,7 @@ enum AIBehaviorRules {
     /// it reaches the person. A local fallback remains available if the model
     /// is interrupted or cannot honour the requested language.
 ```
+
+### 2026-12-07 修復後の入力差分
+
+期間回顧 `interpretGrowthReview` の `changes` には島名・前後 Level・新 Skill を残し、内部 Energy の前後数値を渡さない。生成文の実機検証は未実施。以前の監査時コード断片は現在の呼出し元と照合し、相違は本節を優先する。[呼出し元](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1333)。

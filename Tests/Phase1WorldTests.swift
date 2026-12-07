@@ -10,7 +10,7 @@ struct Phase1WorldTests {
         _ = try feedWorld.confirm(GrowthDraft(domainId: feedDomain, skillName: "React", evidenceText: "秘密の生の入力", occurredAt: feedYesterday), date: feedNow)
         let feedback = GrowthFeedbackFeed.lines(world: feedWorld, now: feedNow)
         precondition(feedback.contains { $0.contains("昨日") && $0.contains("React") })
-        precondition(feedback.contains { $0.contains("74 Energy") })
+        precondition(!feedback.contains { $0.localizedCaseInsensitiveContains("energy") }, "Feedback must not expose internal Energy values")
         precondition(feedback.contains { $0.contains("振り返って") })
         precondition(!feedback.contains { $0.contains("秘密の生の入力") })
         precondition(!GrowthFeedbackFeed.lines(world: GrowthWorld(), now: feedNow).contains { $0.contains("達成") })

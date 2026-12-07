@@ -1356,7 +1356,7 @@ enum GrowthOrganizer {
                     let changes: [String]
                     let milestones: [String]
                 }
-                let context = ReviewContext(periodStart: facts.start, periodEnd: facts.end, evidenceCount: facts.totalEvidenceCount, activeDays: facts.activeDayCount, previousEvidenceCount: facts.previousEvidenceCount, records: records, changes: facts.domainChanges.map { "\($0.domainName): Lv.\($0.levelBefore)→\($0.levelAfter), Energy \($0.energyBefore)→\($0.energyAfter), 新Skill: \($0.newSkills.joined(separator: ", "))" }, milestones: facts.milestones)
+                let context = ReviewContext(periodStart: facts.start, periodEnd: facts.end, evidenceCount: facts.totalEvidenceCount, activeDays: facts.activeDayCount, previousEvidenceCount: facts.previousEvidenceCount, records: records, changes: facts.domainChanges.map { "\($0.domainName): Lv.\($0.levelBefore)→\($0.levelAfter), 新Skill: \($0.newSkills.joined(separator: ", "))" }, milestones: facts.milestones)
                 let prompt = String(decoding: try JSONEncoder().encode(context), as: UTF8.self)
                 let result = try await AIModelScheduler.shared.run(execution, priority: .background) { try await session.respond(to: prompt, generating: SuggestedGrowthReview.self).content }
                 try Task.checkCancellation()

@@ -37,3 +37,9 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer sh Tests/run-ai-diagnos
 ```
 
 5件とも PASS。Command Line Tools の既定 toolchain による `sh Tests/run-ai-diagnostics-tests.sh` は `FoundationModels` module 不在で失敗し、上記 Xcode toolchain 指定で成功。`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -list -project Grow.xcodeproj` は exit 0、Simulator service 接続拒否のログあり。`xcodebuild -list` は build ではない。FoundationModelsLiveTests・画面・実機テストは未実行。[test sources](../../Tests/)。
+
+### 2026-12-07 回帰実行記録
+
+対象は `ver6` の `f428741` を基にした本輪の未コミット変更。iOS Simulator Debug build は `xcodebuild -project Grow.xcodeproj -scheme Grow -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/grow-visual-regression CODE_SIGNING_ALLOWED=NO PRODUCT_BUNDLE_IDENTIFIER=com.yuzu.Grow.regressionqa build` で成功。独立の一時 Bundle ID を iPhone 17 Pro Max / iOS 26.5 にインストールし、Growing World を使用した。終了後に当該 Bundle ID を uninstall した。
+
+`Phase1WorldTests`（Feed の内部Energy非表示を含む）、`WorldVisualStyleTests`、`ConstellationLayoutTests`、`MimoGreetingTests`、`AIExecutionDiagnosticsTests` は PASS。いずれも CLI の assertion の範囲。Simulator では島→星→島と星選択後の再起動、両風格での Evidence 一件の inline 展開、星 Calendar の表示を確認。Quick Record は文字入力、AI利用不可時の再試行／手動入口まで確認したが、保存、音声認識、Mimo AI／まとめ、真機の Level Up／Growth Moment は実行していない。Demo の model test は実データ保存・隔離・Level Up を検証するが、画面操作や実機AI成功を証明しない。

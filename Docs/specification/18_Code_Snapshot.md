@@ -99,3 +99,7 @@
 | `Tests/WorldVisualStyleTests.swift` | `5d1e9344f356c683e85f62afb2374f2a0109e9ae646af46540f51082674b754e` |
 | `Tests/run-ai-diagnostics-tests.sh` | `10cc3ed00629dbb918e39109573d7c076ed513558b7f6d168ccc98d4113bf26e` |
 | `Tests/run-foundation-live-tests.py` | `da6adcf3187b24574b1f2725be3db8cdaac6c85ec4eb0af93533a9dd07c15257` |
+
+## 2026-12-07 作業中の差分
+
+本輪は `f428741` を基準として、Energy 数値の表示・Feedback・回顧AI入力と一部テーマ色、該当テスト・仕様を作業ツリーで変更した。上記 SHA-256 一覧と `37271c3` は以前の監査用スナップショットであり、変更後のコードと一致するとは主張しない。新しい確定 commit は未作成。

@@ -62,3 +62,7 @@ stateDiagram-v2
 | [SCR-028](screens/SCR-028.md) | Demo・AI Debug | 設定共通色／system List。Release 通常入口なし。 | 部分／共通 |
 | [SCR-029](screens/SCR-029.md) | 初回／日次 Prompt | 共通 modal、固定色と背景画像分岐が混在。 | 部分／共通 |
 | [SCR-030](screens/SCR-030.md) | 共通エラー・権限 dialog | アプリalertはtint、system dialogはOSが決定。 | OS依存 |
+
+## 2026-12-07 テーマ回帰
+
+独立 Bundle ID・Demo で島→星→島を操作し、星選択後のアプリ再起動で選択の維持、6島の Level と進捗の一致を Simulator の表示で確認した。星詳細の Evidence 一件展開と日暦を確認。期間振り返り・手紙種別の未選択 capsule を `GrowColors.adaptiveWhite` に変更し、成長 Moment の星テーマ主ボタン文字を白にした。両テーマの全ページ・全Modal、キーボード、VoiceOver、各画面サイズは未実行。対象外の見た目を変更したとは扱わない。[期間選択](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L505)、[手紙種別](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L1265)、[GrowthMoment](../../Grow/Features/Map/WorldView.swift#L1188)。

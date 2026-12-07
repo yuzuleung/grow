@@ -11,7 +11,7 @@
 
 ## FEED-001 World／Home 文案
 
-World と Home に事実ベースの候補および AI 補助の文案生成がある。`GrowthFeedbackFeed` は直近の日・週・月、Skill／島・Level Up 等を利用し、生の長文をそのまま表示しないことを意図する。`preparedGrowthFeedback` は候補文字列から異なる2つを選ばせる。表示 view や候補作成は別実装なので両者を単一機構と断定しない。データなしの場合の一般文言あり。**Implemented／一部候補生成 Verified、表示タイミング未検証**。[ローカル候補](../../Grow/Models/GrowthWorld.swift#L719)、[AI選択](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1301)、[World](../../Grow/Features/Map/WorldView.swift#L2397)。
+World と Home に事実ベースの候補および AI 補助の文案生成がある。Home のローカル候補は内部 Energy の残数を表示しない。`GrowthFeedbackFeed` は直近の日・週・月、Skill／島・Level Up 等を利用し、生の長文をそのまま表示しないことを意図する。`preparedGrowthFeedback` は候補文字列から異なる2つを選ばせる。表示 view や候補作成は別実装なので両者を単一機構と断定しない。データなしの場合の一般文言あり。**Implemented／一部候補生成 Verified、表示タイミング未検証**。[ローカル候補](../../Grow/Models/GrowthWorld.swift#L719)、[AI選択](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1301)、[World](../../Grow/Features/Map/WorldView.swift#L2397)。
 
 ## FEED-002 Mimo Greeting
 
