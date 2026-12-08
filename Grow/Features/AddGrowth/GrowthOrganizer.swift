@@ -612,7 +612,12 @@ enum GrowthOrganizer {
             if mode == "timeoutOnce" && calls == 0 { throw UITestAIError.timeout }
             if mode == "delay" { try await Task.sleep(nanoseconds: 15_000_000_000) }
             if mode == "delaySwitch" { try await Task.sleep(nanoseconds: 30_000_000_000) }
-            if mode == "summaryDelay" && feature == .mimoOrganize { try await Task.sleep(nanoseconds: 15_000_000_000) }
+            if mode == "summaryDelay" && feature == .mimoOrganize {
+                // Simulate a model that finishes even after its caller cancels.
+                await withCheckedContinuation { continuation in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 15) { continuation.resume() }
+                }
+            }
             let domain = world.orderedDomains.first { $0.name == "学び" }
             let skill = world.skills.first { $0.domainId == domain?.id && $0.name == "サービスデザイン" }
             func candidate(_ index: Int) -> OrganizedGrowthCandidate {

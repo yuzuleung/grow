@@ -94,6 +94,7 @@ struct WorldScene: View {
                         .opacity(portalEntering ? 0 : 1)
                         .allowsHitTesting(!portalEntering)
                 }
+                .allowsHitTesting(!showsFirstPrompt && !showsOrganizeReview)
 
                 if showsFirstPrompt || showsOrganizeReview {
                     Color.black.opacity(0.12)
@@ -1957,6 +1958,7 @@ struct DailyPromptModal: View {
                     islandPicker
                 case .experience:
                     TextField("経験", text: $draft.experienceTitle, axis: .vertical)
+                        .accessibilityIdentifier("candidate.experience.editor")
                         .focused($inputFocus, equals: .experience)
                         .lineLimit(1...3)
                 case .skill:
@@ -2050,7 +2052,9 @@ struct DailyPromptModal: View {
         Group {
             if candidates.count > 1 {
                 HStack {
-                    Button { moveCandidate(by: -1) } label: { Image(systemName: "chevron.left") }
+                    Button { moveCandidate(by: -1) } label: {
+                        Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
                         .accessibilityLabel("前の候補")
                         .disabled(candidateIndex == 0)
                     Spacer()
@@ -2058,7 +2062,9 @@ struct DailyPromptModal: View {
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(GrowColors.secondaryText)
                     Spacer()
-                    Button { moveCandidate(by: 1) } label: { Image(systemName: "chevron.right") }
+                    Button { moveCandidate(by: 1) } label: {
+                        Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
                         .accessibilityLabel("次の候補")
                         .disabled(candidateIndex == candidates.count - 1)
                 }

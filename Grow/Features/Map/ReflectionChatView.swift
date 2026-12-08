@@ -30,6 +30,8 @@ struct ReflectionChatDay: Codable, Identifiable {
     var pendingDrafts: [GrowthDraft]? = nil
     var pendingUsedAI: Bool? = nil
     var pendingReplyID: String? = nil
+    /// Optional for transcripts written by earlier releases.
+    var revision: Int? = nil
 }
 
 enum ReflectionChatStore {
@@ -48,13 +50,23 @@ enum ReflectionChatStore {
             ?? ReflectionChatDay(dayKey: dayKey, messages: [], summary: nil, updatedAt: .now)
     }
 
-    static func save(_ day: ReflectionChatDay, key: String? = nil) throws {
+    enum SaveError: Error { case staleRevision }
+
+    /// Called on the main actor: reject stale full-day snapshots before writing.
+    @MainActor
+    static func save(_ day: ReflectionChatDay, expectedRevision: Int, key: String? = nil) throws -> Int {
         let destination = key ?? storageKey
         var days = try ProtectedDefaults.read([ReflectionChatDay].self, key: destination) ?? []
+        let storedRevision = days.first { $0.dayKey == day.dayKey }?.revision ?? 0
+        guard storedRevision == expectedRevision else { throw SaveError.staleRevision }
+        var updated = day
+        let nextRevision = storedRevision + 1
+        updated.revision = nextRevision
         days.removeAll { $0.dayKey == day.dayKey }
-        days.append(day)
+        days.append(updated)
         days.sort { $0.dayKey > $1.dayKey }
         try ProtectedDefaults.write(days, key: destination)
+        return nextRevision
     }
 
     static func all(key: String? = nil) -> [ReflectionChatDay] {
@@ -109,6 +121,10 @@ struct ReflectionChatView: View {
     @State private var summaryFailed = false
     @State private var summaryRequestID: UUID?
     @State private var summaryTask: Task<Void, Never>?
+    @State private var replyTask: Task<Void, Never>?
+    @State private var replyRequestID: UUID?
+    @State private var sessionRevision = 0
+    @State private var storedRevision = 0
     @State private var showsSummaryReview = false
     @State private var isVoiceCaptureActive = false
     @State private var selectedPhotos: [PhotosPickerItem] = []
@@ -204,7 +220,7 @@ struct ReflectionChatView: View {
                             ForEach(history) { day in
                                 Button(ReflectionChatStore.displayDate(for: day.dayKey)) {
                                     select(day)
-                                }
+                                }.accessibilityIdentifier("chat.history.\(day.dayKey)")
                             }
                         } label: {
                             Image(systemName: "clock.arrow.circlepath")
@@ -244,6 +260,7 @@ struct ReflectionChatView: View {
                 }
             }
             .onDisappear {
+                invalidatePendingRequests()
                 speechController.cancelRecording()
                 onOrbStateChange(.idle)
             }
@@ -487,6 +504,7 @@ struct ReflectionChatView: View {
             return
         }
         let stored = ReflectionChatStore.load(dayKey: dayKey, key: chatStorageKey)
+        storedRevision = stored.revision ?? 0
         messages = stored.messages
         reflectionSummary = stored.summary
         pendingDrafts = stored.pendingDrafts ?? []
@@ -506,7 +524,9 @@ struct ReflectionChatView: View {
     }
 
     private func select(_ day: ReflectionChatDay) {
+        invalidatePendingRequests()
         dayKey = day.dayKey
+        storedRevision = day.revision ?? 0
         messages = day.messages
         reflectionSummary = day.summary
         pendingDrafts = day.pendingDrafts ?? []
@@ -577,6 +597,18 @@ struct ReflectionChatView: View {
         requestReply(for: message.id)
     }
 
+    private func invalidatePendingRequests() {
+        sessionRevision += 1
+        summaryTask?.cancel()
+        summaryTask = nil
+        summaryRequestID = nil
+        isSummarizing = false
+        replyTask?.cancel()
+        replyTask = nil
+        replyRequestID = nil
+        isReplying = false
+    }
+
     private func requestReply(for messageID: String) {
         guard !isReplying, let index = messagesForCurrentReflection.firstIndex(where: { $0.id == messageID }) else { return }
         let outgoing = messagesForCurrentReflection[index].text
@@ -601,7 +633,12 @@ struct ReflectionChatView: View {
         let previous = ReflectionChatStore.latestSummary(excluding: dayKey, key: chatStorageKey).map {
             "\(formatter.string(from: $0.createdAt)): \($0.happened) \($0.insight)"
         }
-        Task {
+        let requestID = UUID()
+        let revision = sessionRevision
+        let requestDay = dayKey
+        let contextRevision = appState.dataContextRevision
+        replyRequestID = requestID
+        replyTask = Task {
             let reply = await GrowthOrganizer.replyToReflectionMessage(
                 outgoing,
                 profile: profile,
@@ -613,8 +650,19 @@ struct ReflectionChatView: View {
                 topicID: topicID,
                 controller: mimoSession
             )
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, replyRequestID == requestID,
+                  sessionRevision == revision, dayKey == requestDay, isToday,
+                  appState.dataContextRevision == contextRevision,
+                  DemoStorage.activeScenario == chatScenario,
+                  DemoStorage.epoch(chatScenario) == chatEpoch else { return }
             await MainActor.run {
+                guard !Task.isCancelled, replyRequestID == requestID,
+                      sessionRevision == revision, dayKey == requestDay, isToday,
+                      appState.dataContextRevision == contextRevision,
+                      DemoStorage.activeScenario == chatScenario,
+                      DemoStorage.epoch(chatScenario) == chatEpoch else { return }
+                replyTask = nil
+                replyRequestID = nil
                 if let reply = reply.value {
                     messages.append(ReflectionChatMessage(role: .mimo, text: reply))
                     isPresentingReply = true
@@ -649,11 +697,23 @@ struct ReflectionChatView: View {
             text: { $0.text }
         )
         let requestID = UUID()
+        let revision = sessionRevision
+        let requestDay = dayKey
+        let contextRevision = appState.dataContextRevision
         summaryRequestID = requestID
         summaryTask = Task {
             let result = await GrowthOrganizer.organize(text: input, domainID: preferredDomainID, world: world, outputLanguagePreference: appState.profile.aiOutputLanguage, feature: .mimoOrganize)
-            guard !Task.isCancelled, summaryRequestID == requestID else { return }
+            guard !Task.isCancelled, summaryRequestID == requestID,
+                  sessionRevision == revision, dayKey == requestDay, isToday,
+                  appState.dataContextRevision == contextRevision,
+                  DemoStorage.activeScenario == chatScenario,
+                  DemoStorage.epoch(chatScenario) == chatEpoch else { return }
             await MainActor.run {
+                guard !Task.isCancelled, summaryRequestID == requestID,
+                      sessionRevision == revision, dayKey == requestDay, isToday,
+                      appState.dataContextRevision == contextRevision,
+                      DemoStorage.activeScenario == chatScenario,
+                      DemoStorage.epoch(chatScenario) == chatEpoch else { return }
                 summaryRequestID = nil
                 summaryTask = nil
                 isSummarizing = false
@@ -709,8 +769,9 @@ struct ReflectionChatView: View {
     }
 
     private func persist() {
-        guard DemoStorage.epoch(chatScenario) == chatEpoch, !chatDataUnreadable else { return }
-        do { try ReflectionChatStore.save(
+        guard DemoStorage.activeScenario == chatScenario,
+              DemoStorage.epoch(chatScenario) == chatEpoch, !chatDataUnreadable else { return }
+        do { storedRevision = try ReflectionChatStore.save(
             ReflectionChatDay(
                 dayKey: dayKey,
                 messages: messages,
@@ -719,8 +780,12 @@ struct ReflectionChatView: View {
                 pendingDrafts: pendingDrafts,
                 pendingUsedAI: pendingUsedAI,
                 pendingReplyID: pendingReplyID
-            ), key: chatStorageKey
-        ) } catch {
+            ), expectedRevision: storedRevision, key: chatStorageKey
+        ) } catch ReflectionChatStore.SaveError.staleRevision {
+            // Never write an out-of-date snapshot over a newer conversation.
+            chatDataUnreadable = true
+            appState.storageError = "会話が別の画面で更新されました。内容を確認してから開き直してください。"
+        } catch {
             chatDataUnreadable = true
             appState.reportChatStorageFailure()
         }

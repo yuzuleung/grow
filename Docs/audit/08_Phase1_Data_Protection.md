@@ -119,3 +119,37 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Gro
 - 再現：15秒遅延のまとめを開始→画面を閉じる→再入場し新メッセージ送信→旧まとめ完了を待つ→アプリ再起動。新メッセージは送信直後 UI に存在したが、再起動後に実際の chat store を読む test snapshot では 0 件。再入場時に現れるまとめ確認を閉じた後も UI 上に存在しなかった。
 - 根拠：[onDisappear](../../Grow/Features/Map/ReflectionChatView.swift#L246) では summary task を cancel せず、[summaryTask](../../Grow/Features/Map/ReflectionChatView.swift#L653) が古い view state を使って [persist](../../Grow/Features/Map/ReflectionChatView.swift#L711) し、[ReflectionChatStore.save](../../Grow/Features/Map/ReflectionChatView.swift#L51) は当日全体を置換する。隔離 Mock／Simulator で再現、実機は未確認。
 - 影響：同じ日付・scenario の新しい会話を失う危険。データ保護に直結するため優先調査が必要。本ラウンドでは修正しない。
+
+## ver7 Phase 1B 不具合修復・回帰（2026-12-08）
+
+前記の AUDIT-MOCK-001／002 の FAIL は修正前の履歴として保持する。基準 commit は `5776f5f9df73f314b61759e8432ed92835806156`、着手時 worktree clean。本節はその後の未コミット変更を対象とする。
+
+### AUDIT-MOCK-002：旧タスクと保存競合
+
+- 原因：画面退出後もまとめ／応答 Task が生存し、当時の View State にある1日分の会話を、更新後の同じ日の会話に対して全体置換していた。Demo epoch のみでは同じ scenario の再入場・日付変更を識別できなかった。
+- 修正：[ReflectionChatView](../../Grow/Features/Map/ReflectionChatView.swift) の退出・日付選択で Task の cancel と request ID／session revision 無効化を行い、結果適用前に日付・context revision・scenario・epoch を再確認する。保存側でも main actor 上で日単位の `revision` を比較し、不一致を拒否する。revision のない旧データは 0 として読む。保存競合は通知し古い snapshot を書かない。自動マージは行わず、競合した View の未保存入力を永続化する機構はない。
+- 検証：旧来失敗していた再入場・再起動の persisted chat 検査、日付切替、Demo 切替／Reset、retry、旧データ decode、日単位 revision の競合、壊れた chat の非破壊を実施。キャンセルを無視して遅れて返る Mock にも結果適用チェックを実施。実機とプロセス外の同時書込みは未検証。UserDefaults のディスク書込み成否を同期的に保証しない。
+
+### AUDIT-MOCK-001：候補ナビゲーションの hit testing
+
+- 原因の確認：失敗時には「次の候補」が enabled で見えていたが、テスト専用の一時イベント計数は 0 で、候補 index の変更処理に到達していなかった。小さな矢印と背後の World 操作領域が重なる hit-testing 上の問題であり、候補データや index の生成ではなかった。どちらのレイヤーが個々のタップを奪ったかは独立に特定していない。
+- 修正：[WorldView](../../Grow/Features/Map/WorldView.swift) で整理画面表示中の背後 World の hit testing を無効化し、共通の前後矢印に 44pt の操作領域を設けた。候補選択／保存・Energy の仕様は変えていない。一時イベント計数は削除済み。
+- 検証：Island／Constellation の切替、前後移動、第二候補の編集、保存、Evidence +2、既存 Skill 関連の原 assertion を保持して実行。
+
+### CLI と build
+
+既存 Phase1World、WorldVisualStyle、ConstellationLayout、MimoGreeting、AI diagnostics および追加 `Tests/run-reflection-chat-store-tests.sh` は PASS。Debug／Release／Exhibition の Simulator build は PASS。AppIntents metadata extraction skipped と既存 diagnostics の `preconditionFailure` 由来の到達不能警告あり。Mac 合成 `Tests/run-foundation-live-tests.py` は **FAIL 1**：最後の会話記憶応答が期待語を含まない。`mimo-topic` でも2候補が出力され、`AUDIT-AI-001` は継続。これは実機アプリの AI 品質検証ではなく、Prompt・モデル設定・assertion は変更していない。UI・実機 AI／音声／通知の結果は個別に区別する。
+
+### 最終 UI 回帰結果（2026-12-09 JST）
+
+| 対象 | Expected Result | Actual Result | 状態 |
+|---|---|---|---|
+| Phase 1A `GrowSmokeTests` | World、両テーマ切替・再起動、詳細／Skill／Evidence／Calendar、Home の各遷移、Demo 切替／Reset が維持される | 5件すべて成功 | PASS |
+| Phase 1B `GrowMockE2ETests` | 元の失敗 assertion を保持し、Mimo の保存・retry・退出／再入場・日付／Demo 切替／Reset と、Quick の前後候補・編集・保存・件数／Skill・重複防止が成立する | 13件すべて成功。旧まとめの再入場後メッセージは再起動後の chat store でも確認 | PASS |
+| キャンセルに非協力的な遅延まとめ | cancel 後もモデルが返す場合に旧結果が会話・選択した日を変更しない | 退出／再起動・別日選択の2件成功 | PASS |
+| 日単位 revision／破損保護 | 新しい snapshot を古い revision で上書きできず、別日は独立し旧 schema／不正データを保護 | `Tests/run-reflection-chat-store-tests.sh` 成功 | PASS |
+| 実機 AI・音声・通知 | 実端末で別途確認 | 本ラウンドでは実行なし | Not run |
+
+最終コードと修正済み待機 assertion に対する全18件の XCTest UI 結果は `/tmp/grow-verified-regression.xcresult`、`TEST SUCCEEDED`。iPhone 17 / iOS 26.5 の独立 Simulator と `com.yuzu.Grow.uitest` を使用し、生成した Simulator は削除した。直前の並列 smoke では `testDemoSwitchAndReset` が削除直後の同期的 `exists` 判定で1回 FAIL。削除完了まで待つようにした上で同じ「削除される」assertion を維持し、単独再実行および全18件の最終実行は PASS。この失敗をテスト結果から除外せず記録する。
+
+Foundation Models の Mac 合成 live test は前節のとおり FAIL 1 を維持。`AUDIT-AI-001` は未解決であり、Mock UI の PASS は実機モデルの品質を意味しない。

@@ -454,3 +454,7 @@ enum AIBehaviorRules {
 ### 2026-12-07 修復後の入力差分
 
 期間回顧 `interpretGrowthReview` の `changes` には島名・前後 Level・新 Skill を残し、内部 Energy の前後数値を渡さない。生成文の実機検証は未実施。以前の監査時コード断片は現在の呼出し元と照合し、相違は本節を優先する。[呼出し元](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1333)。
+
+### ver7 旧会話タスクへの保護
+
+会話画面の退出・日付切替で返信／まとめ要求を無効化し、要求 ID、画面セッション、日付、データコンテキスト、Demo epoch を結果適用前に確認する。保存時は日単位 revision を比較し、古い snapshot による上書きを拒否する。旧データの revision 欠損は 0 として扱う。保存競合時は通知し、旧 snapshot を書かない。実行結果と制約は [Phase 1B 回帰](../audit/08_Phase1_Data_Protection.md) を参照。

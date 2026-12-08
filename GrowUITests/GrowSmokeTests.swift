@@ -144,7 +144,8 @@ final class GrowSmokeTests: XCTestCase {
         tap(app.buttons["島を管理"])
         tap(app.buttons["学びを削除"])
         tap(app.sheets.buttons["島を削除"])
-        XCTAssertFalse(app.buttons["学びを削除"].exists)
+        let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["学びを削除"])
+        XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 10), .completed, "The demo island must be deleted before Reset")
         back(); back(); back()
         XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
         debugControls()
@@ -241,11 +242,11 @@ final class GrowMockE2ETests: XCTestCase {
         XCTAssertTrue(next.isEnabled, "The next-candidate control must be enabled")
         tap(next)
         let advanced = app.staticTexts["2 / 2"].waitForExistence(timeout: 10)
-        if !advanced { print("MULTI_CANDIDATE_HIERARCHY: \(app.debugDescription)") }
+        if !advanced { print("MULTI_CANDIDATE_EVENT: \(String(describing: next.value)); HIERARCHY: \(app.debugDescription)") }
         XCTAssertTrue(advanced, "The next control must advance to the second candidate")
         XCTAssertTrue(app.staticTexts["テスト経験2"].waitForExistence(timeout: 10))
         tap(app.buttons["経験を編集"])
-        let title = app.textFields["経験"]
+        let title = app.descendants(matching: .any)["candidate.experience.editor"]
         tap(title)
         title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8) + "edited")
         tap(app.buttons["経験を編集"])
@@ -418,6 +419,43 @@ final class GrowMockE2ETests: XCTestCase {
         XCTAssertTrue(next.isEnabled)
         tap(next)
         XCTAssertTrue(app.staticTexts["2 / 2"].waitForExistence(timeout: 10), "The second candidate must be reachable")
+    }
+
+    func testPendingSummaryDoesNotApplyAfterChangingDay() {
+        launch("summaryDelay")
+        openMimoAndSend()
+        XCTAssertTrue(app.staticTexts["テスト用の返事です。どんなことを学びましたか？"].waitForExistence(timeout: 15))
+        tap(app.buttons["振り返りをまとめる"])
+        tap(app.buttons["過去の振り返り"])
+        let days = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chat.history.'"))
+        XCTAssertGreaterThan(days.count, 1)
+        tap(days.element(boundBy: 1))
+        XCTAssertFalse(app.buttons["送信"].exists, "An earlier day should be read-only")
+        sleep(17)
+        XCTAssertFalse(app.navigationBars["振り返りの下書き"].exists, "A request from today must not open a draft on another day")
+        tap(app.buttons["閉じる"])
+        tap(app.buttons["Mimoと話す"])
+        XCTAssertTrue(app.staticTexts["I studied today"].waitForExistence(timeout: 10))
+    }
+
+    func testPendingReplyCannotWriteAfterDemoReset() {
+        launch("delaySwitch")
+        openMimoAndSend()
+        XCTAssertTrue(app.staticTexts["Mimoが考えています…"].waitForExistence(timeout: 10))
+        tap(app.buttons["閉じる"])
+        tap(app.buttons["Home"])
+        tap(app.buttons["自分と設定"])
+        let debug = app.buttons["AI Debug"]
+        for _ in 0..<5 where !debug.isHittable { app.swipeUp() }
+        tap(debug)
+        tap(app.buttons["現在のシナリオをリセット"])
+        tap(app.buttons["このシナリオを初期状態に戻す"])
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 15))
+        sleep(32)
+        tap(app.buttons["Mimoと話す"])
+        XCTAssertTrue(app.navigationBars["Mimoと話す"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["I studied today"].exists)
+        XCTAssertFalse(app.staticTexts["テスト用の返事です。どんなことを学びましたか？"].exists)
     }
 
 }

@@ -43,3 +43,7 @@ flowchart TD
 複数候補は候補番号と左右移動を表示し、`selectedCandidateIDs` に生成候補を全て入れて保存対象にする。`currentSelection` binding は定義されるが現在どちらの確認画面からも使用されず、各候補を UI で除外する toggle は確認できない。候補を除外できると断定しない。保存ループは各候補ごとに `appState.confirm` を呼ぶため、複数候補全体は一つの atomic transaction ではない。途中失敗時は先に保存した候補が残り得る。
 
 `occurredAt` が nil の DatePicker は現在日付を表示するが、ユーザーが変更しなければ nil のまま；保存時に現在日時を使用する。duration の欄は正の整数のみを採用し、未入力・0・不正値は nil。島・Skill・経験・詳細は編集でき、本文・Skill名の空や島上限等は model が検証する。**Implemented／静的確認、複数候補の途中失敗は未実行**。[初期化](../../Grow/Features/Map/WorldView.swift#L2139)、[未使用 binding](../../Grow/Features/Map/WorldView.swift#L2038)、[保存](../../Grow/Features/Map/WorldView.swift#L2190)、[確認](../../Grow/Models/GrowthWorld.swift#L445)。
+
+### ver7 候補ナビゲーション
+
+World の整理確認中は背後の World の hit testing を止め、共通の候補前後ボタンに 44pt の操作領域を設ける。候補選択・保存単位・Energy は変更しない。実機・自動テストの確認範囲は [Phase 1B 回帰](../audit/08_Phase1_Data_Protection.md) を参照。
