@@ -843,6 +843,7 @@ struct AILettersView: View {
                     .background(GrowColors.adaptiveWhite.opacity(0.76), in: Circle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("戻る")
             Spacer(minLength: 0)
             Text("AIからの手紙")
                 .font(.system(size: 17, weight: .bold, design: .rounded))

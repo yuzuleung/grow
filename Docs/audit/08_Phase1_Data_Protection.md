@@ -1,0 +1,121 @@
+# Phase 1 データ保護の作業記録
+
+2026-12-08。基準は ver6 `bb96d29c66a3462d6b0dd919baed67e55b3bc546`、開始時 worktree は clean。ver7 の未コミット変更として実施。
+
+- AUDIT-DATA-001：名前による置換分岐を削除。既に保存されたデータの遡及変更はしない。
+- AUDIT-DATA-002：UserDefaults の absent／型不一致／decode 失敗を区別する共通読み込みと、既存値が読めない場合の上書き防止を追加。起動・モード切替時に警告、保存失敗時も警告する。World JSON の既存保護は維持。
+- 限界：UserDefaults の set は永続化失敗を同期的に報告しない。復元専用 UI・バックアップ取出し機能は未実装。保護された値は自動削除しない。メモリ上の仮データは保存成功を意味しない。旧schema互換性と同時書き込みの実機確認は未実施。
+- AUDIT-TEST-001：一時 UserDefaults suite に absent、空、損壊データ、型不一致、再オープン、名前保持の検査を追加。AI response／時計注入と UI smoke の整備は未完了。実機AI、音声、通知は未検証。
+
+## 検証結果
+
+- Debug／Release／Exhibition（`Config/Exhibition.xcconfig`）Simulator build：成功。インストールなし。Debug の初回 sandbox build は CoreSimulator 接続制限で失敗、権限付き再実行が成功。3 build とも AppIntents.framework 非依存のため metadata extraction skipped 警告。
+- `Tests/Phase1WorldTests.swift`：既存テストと隔離 UserDefaults の追加検査が PASS。旧schema検査は簡易fixtureであり、全 production schema の互換性を証明しない。
+- `WorldVisualStyleTests`、`ConstellationLayoutTests`、`MimoGreetingTests`、`run-ai-diagnostics-tests.sh`：PASS。後者に既存の never-executed 警告。
+- 実画面 UI smoke、AI／clock 注入、実機 AI、音声、通知、実データの復旧・永続化失敗：Not run／未実装。実モデル live harness は未実行。Coverage 数値は取得していない。
+- 複数候補保存の仕様、Energy、Mimo prompt、星図は変更していない。
+
+## 追加作業（2026-12-08）
+
+- `ProtectedDefaults.Storage` に読み書きクロージャを注入し、読み込み例外・書き込み例外・再試行と元値保全を分離した `Phase1WorldTests` で検査した。既定の UserDefaults adapter は `set` の返却時点で実際のディスク書込み成功を確認できない。
+- 読めない Profile／Letter は書込みを停止し、明示的な「再読み込み」で読めた場合に読み直す。Chat の読込み／保存エラー後は当該画面での書込みを止め、再読み込み後に画面を開き直す。元値の自動削除はしない。再読み込みにより、一時的な未保存内容が置き換わる場合がある。
+- Debug 限定で Quick Record／Mimo 整理及び Mimo 応答に注入クロージャを追加。通常値は nil、Release には存在しない。単一／複数候補は `OrganizedGrowth`、失敗は throw で注入できる。実アプリのテストターゲットからの使用およびタイムアウト・再試行の end-to-end 検証は未実行。
+- 日付注入は `GrowAppState` の日付キーと morning 計算に追加。Greeting の `date` 引数と Letter の範囲計算の `anchor` 引数は既存の仕組み。全アプリの時計が統一されたわけではない。
+- `Tests/AIExecutionDiagnosticsTests.swift:61` の warning は、絶対に戻らない `preconditionFailure` をテストクロージャの本文に使用するためコンパイラが後続を到達不能とみなすもの。背景処理が実行された場合にテストを失敗させる既存意図があり、本フェーズでは変更していない。
+
+### 未完了／Not run
+
+独立 UI test target と isolation launch 構成は未整備。Island／Constellation 双方向操作、全画面遷移、Skill／Evidence 開閉、Quick Record／Mimo の Mock AI を通す UI smoke、アプリ再起動・Demo 切替の end-to-end は未実行。旧 schema は簡易 fixture と既存モデル試験のみで、Profile／Letter／Chat の全旧版 archive は未検証。ユーザーへの警告と再試行の実画面、実機の保護・復旧も未検証。Mock 注入と時刻注入の実 UI 接続試験、timeout を含む AI 注入試験も未実施。コードカバレッジ未取得。
+
+### 実機の手動確認手順（未実施）
+
+1. テスト専用データまたは展示専用環境で両テーマを往復し再起動、World・領域詳細・Home・Calendar・History・Letter・Settings と Skill／Evidence 開閉を確認する。
+2. テスト用の別 bundle／ストアで文字 Quick Record、既存 Skill 選択、候補確認・保存・再起動を確認する。通常データを消去しない。
+3. 対応 iPhone で Mimo の会話、まとめ、失敗後の再試行を確認し、Mock 結果と実モデル結果を分けて記録する。
+4. マイク権限許可／拒否、録音・変換・再試行を確認する。通知はテスト端末の許可・予約状況を確認して 8:00 前後の配信を確認する。
+5. 壊れたデータの再現は必ず分離されたテストストアで行い、警告、上書き拒否、元値の保持と復元後の明示的な再読込みを確認する。正式ユーザーデータを故意に破損させない。
+
+### 追加の実行結果（2026-12-08）
+
+現行変更後の Debug／Release／Exhibition Simulator build は各 `BUILD SUCCEEDED`。全5組の既存 CLI テストおよび追加した storage 読取・書込み故障／retry 試験は PASS。実機 UI 試験と Mock AI の end-to-end 試験は依然 Not run。
+
+`Tests/run-foundation-live-tests.py` を合成入力で実行。sandbox 内は FoundationModels macro plugin の起動に失敗、権限付き再実行ではモデル実行まで進んだが **FAIL (1 case)**：同一 Mimo 話題の入力に対し 2 候補を返し、同一行動を1候補とする assertion に不一致。これは macOS の独立 harness の実測であり、iPhone 製品経路の成否ではない。AI prompt と整理ルールの変更は本フェーズ対象外のため修正していない。以前の「live harness 未実行」の記述はこの追補により更新する。
+
+## AUDIT-AI-001 同一 Mimo 話題の候補分割
+
+- 状態：実行済みの macOS Foundation Models 合成 harness で再現。iPhone の製品経路は未確認。
+- 入力：`今日は2時間楽天ペイオンラインとau PAYネット決済について調査しました。\n主に決済フローの違いを調べました。`
+- 期待：同じ調査を補足した一つの行動として1候補。
+- 実際：決済サービスの調査と決済フローの違いの調査の2候補。`Tests/FoundationModelsLiveTests.swift` の `mimo-topic` assertion が FAIL（2026-12-08）。
+- 影響：同一行動の重複記録の可能性。モデルの非決定性と harness／アプリ経路の差がある。
+- 次段階：製品の入力境界・正規化・重複判定を実機と合成テストで調査する。Phase 1 では Prompt、モデル、整理規則、assertion を変更しない。
+
+## Phase 1 収尾の確認（2026-12-08）
+
+- `GrowUITests` target、`Grow-Isolated-UI` scheme、`UIAutomation` configuration を追加。対象アプリ Bundle ID は `com.yuzu.Grow.uitest`、runner は `com.yuzu.Grow.UITests`。専用の一時 Simulator を作成して起動テストを実行し、終了後に削除。正式 App の削除・初期化は行っていない。
+- `GrowSmokeTests.testIsolatedAppLaunches` は PASS。**これは起動だけのテスト**で、要求されたテーマ往復・再起動、World／各画面遷移、Skill／Evidence、Quick Record、Mimo、Demo 操作の自動化ではない。Mock AI の単数／複数、failure／timeout／retry、二重送信、退出・Demo切替も未実行。Phase 1 終了条件は未達。
+- 読み込み失敗中に保存を試した Profile／Letter の一時変更は、再読み込みや Demo 切替で黙って置換しないよう保護した。未保存変更が残る間は再読み込み／切替を拒否する。復元後の変更の統合・破棄の選択 UI は未実装のため、この状態から安全に操作を再開する方法は未完成。アプリ終了時の一時変更の永続保持は保証しない。
+- Git commit `7089b47` の `ReflectionChatMessage`／`ReflectionChatDay` を確認。現行で追加された `evidenceID`／pending 系は optional だが、当該実 schema fixture を使用した本番型へのデコード自動試験は未作成。旧データ互換性を検証済みとはしない。
+- 既存 CLI 5組 PASS。Foundation Models 合成 live harness は前回 `AUDIT-AI-001` の FAIL であり、Prompt・判定・テスト assertion は変更していない。真機 AI・音声・通知 Not run。
+
+## Phase 1A ページ UI Smoke（2026-12-08）
+
+`Grow-Isolated-UI`／`UIAutomation`、App ID `com.yuzu.Grow.uitest`、iPhone 17・iOS 26.5 の一時 Simulator を使用。`--ui-demo-fixture` は DEBUG かつ当該 Bundle ID に限定し、固定日時の Growing World と当該コンテナ内の独立した通常モードの marker world を用意する。テスト終了時に作成した Simulator を削除。正式 Bundle／実ユーザーデータにはアクセスしない。実 AI・音声・通知は利用しない。前節の「起動だけ」は本節の実行によって更新する。
+
+| 範囲／テスト名 | Expected Result | Actual Result | 結果 |
+|---|---|---|---|
+| World／`testWorldAndIslandCalendar` | Home、学び、手紙、入力欄を表示 | 各要素を検出 | PASS |
+| 両テーマ／`testThemeRoundTripAndRestart` | Island → Constellation → Island の選択が切り替わる | 両選択の selected 状態を確認 | PASS |
+| 再起動／同上 | Constellation 選択がアプリ再起動後も残る | 再起動後 selected を確認 | PASS |
+| 领域詳細／`testWorldAndIslandCalendar` | 学びを開いて追加入口を表示し、戻ると World に戻る | 追加入口・World の Home と学びを確認 | PASS |
+| Skill／Evidence／`testSkillAndEvidenceDisclosure` | Skill と記録の展開／収起と本文表示が連動する | 値の変化と本文の表示を確認 | PASS（Island） |
+| 领域 Calendar／`testWorldAndIslandCalendar` | Calendar を開き閉じると詳細に戻る | 閉じる操作後に詳細の追加入口を確認 | PASS |
+| Home／`testHomeDestinationsAndReturns` | World から Home へ入り4入口を表示 | Home の設定入口を確認 | PASS |
+| Home 履歴／同上 | 履歴へ遷移、絞り込みを表示し Home に戻る | segmented control と戻り先を確認 | PASS |
+| Home 手紙／同上 | 未読を閉じて Home に戻る | 未読処理後に Home の設定入口を確認 | PASS |
+| Home Mimo／同上 | 対話画面と送信入口を表示し閉じる | 対話 title・送信と戻り先を確認 | PASS（AI 推論なし） |
+| Home Settings／同上 | 設定とスタイル入口を表示し Home に戻る | 該当ボタンと戻り先を確認 | PASS |
+| Demo／`testDemoSwitchAndReset` | Growing World → New World 切替、Reset、通常モード切替で隔離を維持 | 空の足跡数、学び削除後の Reset 復元、隔離した通常モードの marker を確認 | PASS |
+| データ共有／`testThemeRoundTripAndRestart` | 同一 Skill の名前・表示された集計値が両テーマで一致し、往復後も残る | Island、Constellation、Island の同一 Skill のラベルを比較 | PASS（全レコードの完全比較ではない） |
+
+第一・第二試行は未読手紙の自動表示と Picker のアクセシビリティ型をテスト側で誤認し FAIL、第三試行は XCTest API の型誤りで compile FAIL。テスト側の操作／識別子を修正し、第四試行は5テスト PASS。追加の跨テーマ比較と削除後 Reset の復元確認は、それぞれ独立した `-only-testing` 実行で PASS。テスト対象の業務仕様は変更していない。Xcode の AppIntents metadata extraction skipped 警告は残る。別途 Mock AI E2E、実機 AI／音声／通知は本ラウンドの対象外・未実行。
+
+再実行コマンド（`<UDID>` は本用途に新規作成した iPhone 17 / iOS 26.5 Simulator）：
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Grow.xcodeproj -scheme Grow-Isolated-UI -destination 'platform=iOS Simulator,id=<UDID>' -derivedDataPath /tmp/grow-ver7-ui CODE_SIGNING_ALLOWED=NO SWIFT_EMIT_LOC_STRINGS=NO test
+```
+
+実行結果：全5テスト PASS（`/tmp/grow-phase1a-results4.xcresult`）。同一 Skill の両テーマ比較 PASS（`/tmp/grow-phase1a-theme.xcresult`）、Demo 島の削除後 Reset 復元と隔離通常データの維持 PASS（`/tmp/grow-phase1a-reset.xcresult`）。後者2つは追加した断言を `-only-testing` で各々実行。UIAutomation のテスト fixture と識別子は通常の正式アプリの画面・保存処理を変更しない。
+
+## Phase 1B Mock AI E2E（2026-12-08）
+
+`Grow-Isolated-UI`／UIAutomation、`com.yuzu.Grow.uitest`、iPhone 17 / iOS 26.5 の一時 Simulator と固定 Demo fixture を使用。`GROW_UI_AI` を受け取る注入は DEBUG かつ専用 Bundle ID に限定し、既存 `organizeOverride`／`mimoReplyOverride` を使用。実 Foundation Models は呼ばない。テスト専用 accessibility snapshot は実際の `GrowthWorld`／`ReflectionChatStore` から件数・ID・Skill 関連を読み、専用 Bundle にのみ表示する。結果 bundle は `/tmp/grow-phase1b-final.xcresult`、`/tmp/grow-phase1b-counts.xcresult`、`/tmp/grow-phase1b-compare.xcresult`、`/tmp/grow-phase1b-summary3.xcresult`。試験用 Simulator は各終了時に削除。
+
+| テスト | Expected Result | Actual Result | 状態 |
+|---|---|---|---|
+| Quick 単候補・重複 `testQuickSingleAndSameIDDedupIsland` | 確認と Growth Moment、二重タップ／同 ID 再保存で1件だけ増え、既存 Skill を参照 | 実 Evidence 数 +1、ID とサービスデザインの関連、同 ID 再保存後の値不変 | PASS |
+| Quick 複数候補 `testQuickMultiCandidatesConstellation` | 候補切替、編集、2件保存と各 Skill 関連 | 有効な「次の候補」をタップ後も 1 / 2 のまま、10秒以内に 2 / 2 が現れず。編集・2件保存の assertion には未到達 | FAIL／後続 Not run |
+| Quick 複数候補 `testQuickMultiNavigationIsland` | 島テーマでも2番目に切り替わる | 有効な「次の候補」タップ後に 2 / 2 が現れない | FAIL |
+| Quick `testQuickUnavailableAndInvalid` | 不可用・validation 失敗で入力保護、retry 後も保存なし | 各エラーと再試行後の mock Evidence 0 を確認 | PASS |
+| Quick `testQuickFailureAndTimeoutRetry` | 例外／注入 timeout の次の retry で確認・保存 | 両ケースで保存し mock Evidence 1 | PASS |
+| Mimo `testMimoReplyHistoryAndSummaryConstellation` | 応答、閉じて再開、まとめ、確認・保存 | 会話を再表示し Evidence 数 +1、既存 Skill ID 関連 | PASS |
+| Mimo `testMimoFailureAndTimeoutRetry` | 応答・まとめで例外／注入 timeout の後 retry、重複送信しない | 各エラー後に retry が成功、入力は1回、まとめ確認まで到達 | PASS |
+| Mimo `testMimoUnavailableAndInvalid` | 不可用／空応答でユーザーメッセージを保ち retry | どちらもエラー維持、ユーザー文は1回 | PASS |
+| Mimo `testMimoExitReenterWhileReplyPending` | 応答待ち中の退出・再入場後、後続メッセージを残す | 新旧ユーザー文と重複なしを確認 | PASS（このタイミングのみ） |
+| Mimo `testMimoPendingReplyDoesNotCrossDemoSwitch` | 旧 scenario の遅延応答が新 scenario の会話に混入しない | 切替後、遅延完了まで待って旧会話・返答が現れない | PASS |
+| Mimo `testMimoPendingSummaryDoesNotOverwriteReenteredChat` | まとめ待ち中に退出し再入場して送った新メッセージが再起動後も残る | 新メッセージ送信を確認後、旧タスク完了を待ち再起動すると保存済み chat の対象メッセージ数 0 | FAIL |
+
+注入 timeout は制御された timeout エラーを返すテストであり、実際の60秒タイマーや Foundation Models 品質の検証ではない。単一・複数 Mock はモデルの構造化出力 validator を通さず、アプリの確認・保存フローを検査する。真機 AI／音声／通知は Not run。Phase 1A の画面 smoke を本ラウンドで再実行していない。
+
+### AUDIT-MOCK-001：複数候補の次候補を開けない
+
+- 再現：World から2候補 Mock を受け取り、1 / 2 の有効な「次の候補」をタップ。両テーマで2 / 2 への遷移を待っても起きない。XCTest が検出した control は enabled、候補1の画面が残った。
+- 根拠：[candidateNavigation](../../Grow/Features/Map/WorldView.swift#L2049)、[moveCandidate](../../Grow/Features/Map/WorldView.swift#L2126)。イベントの hit testing／原因は未確定。`AUDIT-AI-001` のモデル出力重複とは別件。
+- 影響：2件目の編集確認と保存の E2E を検証できない。複数候補の選択・保存仕様は変更しない。
+
+### AUDIT-MOCK-002：退出後のまとめタスクが新しい会話を上書きする可能性
+
+- 再現：15秒遅延のまとめを開始→画面を閉じる→再入場し新メッセージ送信→旧まとめ完了を待つ→アプリ再起動。新メッセージは送信直後 UI に存在したが、再起動後に実際の chat store を読む test snapshot では 0 件。再入場時に現れるまとめ確認を閉じた後も UI 上に存在しなかった。
+- 根拠：[onDisappear](../../Grow/Features/Map/ReflectionChatView.swift#L246) では summary task を cancel せず、[summaryTask](../../Grow/Features/Map/ReflectionChatView.swift#L653) が古い view state を使って [persist](../../Grow/Features/Map/ReflectionChatView.swift#L711) し、[ReflectionChatStore.save](../../Grow/Features/Map/ReflectionChatView.swift#L51) は当日全体を置換する。隔離 Mock／Simulator で再現、実機は未確認。
+- 影響：同じ日付・scenario の新しい会話を失う危険。データ保護に直結するため優先調査が必要。本ラウンドでは修正しない。

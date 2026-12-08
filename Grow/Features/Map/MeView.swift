@@ -317,6 +317,7 @@ private struct DemoControlsView: View {
                 Picker("デモシナリオ", selection: $demoChoice) {
                     ForEach(DemoScenario.allCases) { scenario in Text(scenario.title).tag(scenario) }
                 }
+                .accessibilityIdentifier("demo.scenario")
                 Text(demoChoice.description).font(.caption).foregroundStyle(.secondary)
                 if let input = demoChoice.suggestedInput {
                     Text("おすすめの操作：\(input)").font(.caption).textSelection(.enabled)
@@ -333,6 +334,7 @@ private struct DemoControlsView: View {
                         Text("\(domain.name)  Lv.\(appState.world.energyState(for: domain.id).level)")
                     }
                     Text("足跡：\(appState.world.evidence.count)　Skill：\(appState.world.skills.count)")
+                        .accessibilityIdentifier("demo.counts")
                     Text("Milestone：\(demoMilestoneCount)")
                     Text("Mimo：\(ReflectionChatStore.all().count)　手紙：\(appState.savedLetters.count)")
                     if let first = appState.world.evidence.map(\.date).min(), let last = appState.world.evidence.map(\.date).max() {
@@ -524,6 +526,7 @@ private struct WorldVisualStyleSettingsView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("world.style.\(style.rawValue)")
                     .accessibilityAddTraits(WorldVisualStyle.resolve(styleValue) == style ? .isSelected : [])
                 }
                 Text("スタイルを変えても、記録や成長、会話、手紙はそのまま引き継がれます。")

@@ -1,8 +1,59 @@
 import Foundation
 
+private struct ProtectedLegacyFixture: Codable, Equatable {
+    var name: String
+    var note: String?
+}
+
+private struct ProtectedEncodingFailure: Codable {
+    init() {}
+    init(from decoder: Decoder) throws {}
+    func encode(to encoder: Encoder) throws { throw CocoaError(.fileWriteUnknown) }
+}
+
 @main
 struct Phase1WorldTests {
     static func main() throws {
+        enum InjectedFailure: Error { case read, write }
+        var injectedValue: Any? = Data("[\"kept\"]".utf8)
+        let badRead = ProtectedDefaults.Storage(get: { _ in throw InjectedFailure.read }, set: { _, _ in preconditionFailure("write after read failure") })
+        do { try ProtectedDefaults.write(["new"], key: "key", storage: badRead); preconditionFailure("read failure ignored") } catch InjectedFailure.read {}
+        let badWrite = ProtectedDefaults.Storage(get: { _ in injectedValue }, set: { _, _ in throw InjectedFailure.write })
+        do { try ProtectedDefaults.write(["new"], key: "key", storage: badWrite); preconditionFailure("write failure ignored") } catch InjectedFailure.write {}
+        precondition(injectedValue as? Data == Data("[\"kept\"]".utf8))
+        let successful = ProtectedDefaults.Storage(get: { _ in injectedValue }, set: { data, _ in injectedValue = data })
+        try ProtectedDefaults.write(["retry"], key: "key", storage: successful)
+        let retried = try ProtectedDefaults.read([String].self, key: "key", storage: successful)
+        precondition(retried == ["retry"])
+        let protectedSuite = "grow.protected.tests.\(UUID().uuidString)"
+        let protectedDefaults = UserDefaults(suiteName: protectedSuite)!
+        defer { protectedDefaults.removePersistentDomain(forName: protectedSuite) }
+        let missing = try ProtectedDefaults.read([String].self, key: "chat", defaults: protectedDefaults)
+        precondition(missing == nil)
+        try ProtectedDefaults.write([String](), key: "chat", defaults: protectedDefaults)
+        let protectedEmpty = try ProtectedDefaults.read([String].self, key: "chat", defaults: protectedDefaults)
+        precondition(protectedEmpty == [])
+        let broken = Data("{broken".utf8)
+        protectedDefaults.set(broken, forKey: "chat")
+        do { try ProtectedDefaults.write(["new"], key: "chat", defaults: protectedDefaults); preconditionFailure("corrupt data was overwritten") } catch {}
+        precondition(protectedDefaults.data(forKey: "chat") == broken)
+        let reopened = UserDefaults(suiteName: protectedSuite)!
+        do { _ = try ProtectedDefaults.read([String].self, key: "chat", defaults: reopened); preconditionFailure("corruption not detected") } catch {}
+        reopened.set("unexpected type", forKey: "chat")
+        do { try ProtectedDefaults.write([String](), key: "chat", defaults: reopened); preconditionFailure("wrong type overwritten") } catch {}
+        precondition(reopened.string(forKey: "chat") == "unexpected type")
+        try ProtectedDefaults.write("Ayumi", key: "profile", defaults: reopened)
+        let unchanged = try ProtectedDefaults.read(String.self, key: "profile", defaults: reopened)
+        precondition(unchanged == "Ayumi")
+        reopened.set(Data("{\"name\":\"あゆみ\"}".utf8), forKey: "legacy")
+        let protectedLegacy = try ProtectedDefaults.read(ProtectedLegacyFixture.self, key: "legacy", defaults: reopened)
+        precondition(protectedLegacy == ProtectedLegacyFixture(name: "あゆみ", note: nil))
+        do { try ProtectedDefaults.write(ProtectedEncodingFailure(), key: "failure", defaults: reopened); preconditionFailure("encoding failure ignored") } catch {}
+        precondition(reopened.object(forKey: "failure") == nil)
+        let demoKey = DemoStorage.key("grow.profile.v1", scenario: .growingWorld)
+        try ProtectedDefaults.write("demo", key: demoKey, defaults: reopened)
+        let storedName = try ProtectedDefaults.read(String.self, key: "profile", defaults: reopened)
+        precondition(storedName == "Ayumi")
         let feedNow = Date()
         var feedWorld = GrowthWorld()
         let feedDomain = try feedWorld.addDomain(name: "学び", style: .learning, date: feedNow)

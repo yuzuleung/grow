@@ -1169,6 +1169,8 @@ private struct IslandSkillOverview: View {
                         .background(constellationColor == nil ? Color.white.opacity(0.60) : Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 15))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("skill.\(skill.name)")
+                    .accessibilityValue(activeSkillID == skill.id ? "expanded" : "collapsed")
                     if activeSkillID == skill.id {
                         if let constellationColor {
                             ConstellationGrowthTrail(evidence: items, color: constellationColor, milestoneIDs: milestoneIDs, selectedEvidenceID: $selectedEvidenceID)
@@ -1327,9 +1329,12 @@ private struct EvidenceDisclosure: View {
                         if milestone { Text("· 節目").foregroundStyle(accent) }
                     }.font(.system(size: 11)).foregroundStyle(dark ? Color.white.opacity(0.68) : GrowColors.secondaryText)
                 }.frame(maxWidth: .infinity, minHeight: 36, alignment: .leading).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityHint(expanded ? "触れると記録を閉じます" : "触れると記録を開きます")
+            }.buttonStyle(.plain)
+                .accessibilityIdentifier("evidence.toggle.\(item.id)")
+                .accessibilityValue(expanded ? "expanded" : "collapsed")
+                .accessibilityHint(expanded ? "触れると記録を閉じます" : "触れると記録を開きます")
             if expanded {
-                Text(verbatim: item.text).font(.system(size: 13, weight: .medium, design: .rounded))
+                Text(verbatim: item.text).accessibilityIdentifier("evidence.detail.\(item.id)").font(.system(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(dark ? Color.white.opacity(0.86) : GrowColors.text.opacity(0.86))
                     .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                 if item.photoCount > 0 {

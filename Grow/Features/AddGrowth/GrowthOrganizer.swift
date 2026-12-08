@@ -587,8 +587,53 @@ private struct SuggestedDeepLetter {
     var nextStep: String
 }
 
+#if DEBUG
+private enum UITestAIError: Error { case unavailable, timeout, injected }
+#endif
+
 @MainActor
 enum GrowthOrganizer {
+    #if DEBUG
+    // Test-only injection; nil in ordinary app launches and absent in Release.
+    static var organizeOverride: ((String, String?, GrowthWorld, AIFeature) async throws -> OrganizedGrowth)?
+    static var mimoReplyOverride: ((String, [MimoConversationTurn]) async throws -> String)?
+
+    /// Installs deterministic responses only inside the isolated UI-test bundle.
+    static func configureUITestMock(_ mode: String) {
+        guard Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest" else { return }
+        var organizeCalls: [AIFeature: Int] = [:]
+        var replyCalls = 0
+        organizeOverride = { _, _, world, feature in
+            let calls = organizeCalls[feature, default: 0]
+            organizeCalls[feature] = calls + 1
+            if mode == "unavailable" { return OrganizedGrowth(candidates: [], usedAI: false, failure: .unavailable) }
+            if mode == "invalid" { return OrganizedGrowth(candidates: [], usedAI: false, failure: .validationFailed) }
+            if mode == "throwOnce" && calls == 0 { throw UITestAIError.injected }
+            if mode == "timeoutOnce" && calls == 0 { throw UITestAIError.timeout }
+            if mode == "delay" { try await Task.sleep(nanoseconds: 15_000_000_000) }
+            if mode == "delaySwitch" { try await Task.sleep(nanoseconds: 30_000_000_000) }
+            if mode == "summaryDelay" && feature == .mimoOrganize { try await Task.sleep(nanoseconds: 15_000_000_000) }
+            let domain = world.orderedDomains.first { $0.name == "学び" }
+            let skill = world.skills.first { $0.domainId == domain?.id && $0.name == "サービスデザイン" }
+            func candidate(_ index: Int) -> OrganizedGrowthCandidate {
+                let draft = GrowthDraft(id: "uitest.mock.\(feature.rawValue).\(index)", domainId: domain?.id, domainName: domain?.name ?? "学び", islandStyle: .learning, experienceTitle: "テスト経験\(index)", skillName: skill?.name ?? "サービスデザイン", skillId: skill?.id, evidenceText: "テスト用の具体的な成長記録\(index)", durationMinutes: 30)
+                return OrganizedGrowthCandidate(draft: draft, isGrowthCandidate: true, growthTypes: [], suggestedIsland: draft.domainName, suggestedSkill: draft.skillName, isNewIsland: false, newIslandName: "", isNewSkill: false, newSkillName: "", durationMinutes: 30, confidence: 1, followUpQuestion: "", reflection: "", nextStep: "")
+            }
+            return OrganizedGrowth(candidates: (mode == "multi" ? [candidate(1), candidate(2)] : [candidate(1)]), usedAI: true)
+        }
+        mimoReplyOverride = { _, _ in
+            let calls = replyCalls
+            replyCalls += 1
+            if mode == "unavailable" { throw UITestAIError.unavailable }
+            if mode == "invalid" { return "" }
+            if mode == "throwOnce" && calls == 0 { throw UITestAIError.injected }
+            if mode == "timeoutOnce" && calls == 0 { throw UITestAIError.timeout }
+            if mode == "delay" { try await Task.sleep(nanoseconds: 15_000_000_000) }
+            if mode == "delaySwitch" { try await Task.sleep(nanoseconds: 30_000_000_000) }
+            return "テスト用の返事です。どんなことを学びましたか？"
+        }
+    }
+    #endif
     private struct ResolvedOutputLanguage {
         let preference: AIOutputLanguage
         let identifier: String
@@ -854,6 +899,21 @@ enum GrowthOrganizer {
         outputLanguagePreference: AIOutputLanguage = .automatic,
         feature: AIFeature = .quickRecord
     ) async -> OrganizedGrowth {
+        #if DEBUG
+        if let organizeOverride {
+            let execution = AIExecution(feature)
+            do {
+                let result = try await organizeOverride(text, domainID, world, feature)
+                if let failure = result.failure { execution.finish(failure, reason: .generationError) }
+                else { execution.finish(.success, validation: .passed) }
+                return result
+            } catch {
+                let reason: AIFailureReason = (error as? UITestAIError) == .timeout ? .timeout : .generationError
+                execution.finish(.generationFailed, reason: reason)
+                return OrganizedGrowth(candidates: [], usedAI: false, failure: .generationFailed)
+            }
+        }
+        #endif
         if feature == .quickRecord || feature == .mimoOrganize {
             return await organizeQuick(text: text, domainID: domainID, world: world, outputLanguagePreference: outputLanguagePreference, feature: feature)
         }
@@ -1072,6 +1132,23 @@ enum GrowthOrganizer {
         let execution = AIExecution(.mimoReply)
         let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return AIResponse(value: nil, status: execution.finish(.skipped, reason: .noInput)) }
+        #if DEBUG
+        if let mimoReplyOverride {
+            do {
+                let reply = try await mimoReplyOverride(trimmed, recentConversation)
+                guard !reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    return AIResponse(value: nil, status: execution.finish(.validationFailed, reason: .invalidResponse, validation: .failed))
+                }
+                return AIResponse(value: reply, status: execution.finish(.success, validation: .passed))
+            } catch {
+                if (error as? UITestAIError) == .unavailable {
+                    return AIResponse(value: nil, status: execution.finish(.unavailable, reason: .modelUnavailable))
+                }
+                let reason: AIFailureReason = (error as? UITestAIError) == .timeout ? .timeout : .generationError
+                return AIResponse(value: nil, status: execution.finish(.generationFailed, reason: reason))
+            }
+        }
+        #endif
         #if !targetEnvironment(simulator)
         if #available(iOS 26.0, *), SystemLanguageModel.default.availability == .available {
             do {

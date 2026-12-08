@@ -71,6 +71,19 @@ struct ContentView: View {
                     .padding(.leading, 8).padding(.top, 4).allowsHitTesting(false)
             }
         }
+        #if DEBUG
+        .overlay(alignment: .bottomLeading) {
+            if Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest", ProcessInfo.processInfo.environment["GROW_UI_AI"] != nil {
+                let records = appState.world.evidence.filter { $0.id.hasPrefix("uitest.mock.") }.sorted { $0.id < $1.id }
+                let identities = records.map { "\($0.id):\(appState.world.skill(id: $0.skillId)?.name ?? "missing"):\($0.title)" }.joined(separator: "|")
+                let newerMessages = ReflectionChatStore.all().flatMap(\.messages).filter { $0.text == "new message after exit" }.count
+                Text("count=\(appState.world.evidence.count);mock=\(records.count);chatNew=\(newerMessages);\(identities)")
+                    .font(.system(size: 1)).opacity(0.01)
+                    .accessibilityIdentifier("uitest.world.snapshot")
+                    .allowsHitTesting(false)
+            }
+        }
+        #endif
         .tint(GrowColors.primary)
         .environment(\.growTheme, GrowTheme(style: WorldVisualStyle.resolve(styleValue)))
         .preferredColorScheme(WorldVisualStyle.resolve(styleValue) == .constellation ? .dark : nil)
@@ -88,6 +101,11 @@ struct ContentView: View {
             get: { appState.storageError != nil },
             set: { if !$0 { appState.storageError = nil } }
         )) {
+            if appState.canRetryProtectedData {
+                Button("再読み込み") {
+                    DispatchQueue.main.async { appState.retryProtectedData() }
+                }
+            }
             Button(L10n.string("phase1.done"), role: .cancel) {}
         } message: {
             Text(appState.storageError ?? "")

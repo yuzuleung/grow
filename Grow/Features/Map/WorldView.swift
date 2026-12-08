@@ -2051,6 +2051,7 @@ struct DailyPromptModal: View {
             if candidates.count > 1 {
                 HStack {
                     Button { moveCandidate(by: -1) } label: { Image(systemName: "chevron.left") }
+                        .accessibilityLabel("前の候補")
                         .disabled(candidateIndex == 0)
                     Spacer()
                     Text("\(candidateIndex + 1) / \(candidates.count)")
@@ -2058,6 +2059,7 @@ struct DailyPromptModal: View {
                         .foregroundStyle(GrowColors.secondaryText)
                     Spacer()
                     Button { moveCandidate(by: 1) } label: { Image(systemName: "chevron.right") }
+                        .accessibilityLabel("次の候補")
                         .disabled(candidateIndex == candidates.count - 1)
                 }
                 .foregroundStyle(GrowColors.seaBlue)

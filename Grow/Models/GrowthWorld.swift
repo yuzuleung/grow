@@ -1,5 +1,40 @@
 import Foundation
 
+/// Reads a single defaults entry without treating corrupt or unexpected data as empty.
+enum ProtectedDefaults {
+    enum ReadError: Error { case unexpectedType, invalidData, encodingFailed }
+
+    /// UserDefaults itself cannot synchronously report persistence failures.
+    /// The throwing boundary also allows isolated failure injection in tests.
+    struct Storage {
+        var get: (String) throws -> Any?
+        var set: (Data, String) throws -> Void
+        static func defaults(_ defaults: UserDefaults) -> Storage {
+            Storage(get: { defaults.object(forKey: $0) }, set: { defaults.set($0, forKey: $1) })
+        }
+    }
+
+    static func read<T: Decodable>(_ type: T.Type, key: String, storage: Storage) throws -> T? {
+        guard let value = try storage.get(key) else { return nil }
+        guard let data = value as? Data else { throw ReadError.unexpectedType }
+        do { return try JSONDecoder().decode(type, from: data) }
+        catch { throw ReadError.invalidData }
+    }
+    static func read<T: Decodable>(_ type: T.Type, key: String, defaults: UserDefaults = .standard) throws -> T? {
+        try read(type, key: key, storage: .defaults(defaults))
+    }
+    static func write<T: Codable>(_ value: T, key: String, storage: Storage) throws {
+        _ = try read(T.self, key: key, storage: storage)
+        let data: Data
+        do { data = try JSONEncoder().encode(value) }
+        catch { throw ReadError.encodingFailed }
+        try storage.set(data, key)
+    }
+    static func write<T: Codable>(_ value: T, key: String, defaults: UserDefaults = .standard) throws {
+        try write(value, key: key, storage: .defaults(defaults))
+    }
+}
+
 enum IslandStyle: String, Codable, CaseIterable, Identifiable {
     case nature, work, creative, learning, health, home, studio, generic
 

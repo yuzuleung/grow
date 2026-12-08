@@ -42,3 +42,11 @@ erDiagram
 ### DATA-004 派生データ
 
 `GrowthReflectionFacts` は期間開始／終了、期間内・直前のEvidence数、活動日数、活発な領域、新しい成長方向、島別変化、時系列 trail、記録された合計分と時間のある記録数、Level Up、Milestone を保持する派生値。`GrowthReflectionDomainChange` は島 ID／名称／style、前後 Level・Energy、期間 Evidence 数、新Skill、最新 Evidence を保持。`GrowthSpotSnapshot` は Skill／Domain ID、名称、Evidence 数、最新本文と日付を持ち、0／1／2～3／4件以上で seed／sprout／leafy／blooming を導出する。いずれも独立した正本テーブルではない。**Implemented／計算の一部自動テスト Verified**。[構造](../../Grow/Models/GrowthWorld.swift#L61)、[facts](../../Grow/Models/GrowthWorld.swift#L666)。
+
+### ver7 作業中の保護（2026-12-08）
+
+Profile／Letter／Chat の UserDefaults 読み込み失敗時、対象の既存値への保存を拒否し、警告する実装を追加。存在しないキーと不正な値を区別する。復元専用 UI と実機復旧確認は未実装・未実施。詳細は [作業記録](../audit/08_Phase1_Data_Protection.md)。
+
+2026-12-08 追補：UserDefaults adapter の保存成否は同期的に保証されない。読み出し失敗時には書込みをロックし、明示的な再読み込みで確認する。Chat はその後に画面を開き直す。上記挙動は UI・実機では未検証。[検証・未完了項目](../audit/08_Phase1_Data_Protection.md)。
+
+2026-12-08 収尾：保護中の Profile／Letter に未保存変更がある場合、再読み込みとデータコンテキスト切替を拒否する。保持はメモリ内であり、終了をまたぐ永続保持・利用者が選択して復元する UI は未実装。UI・実機検証は未完了。[監査記録](../audit/08_Phase1_Data_Protection.md)。

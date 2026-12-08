@@ -1,0 +1,423 @@
+import XCTest
+
+/// Runs only against the isolated UIAutomation bundle and deterministic demo data.
+final class GrowSmokeTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication(bundleIdentifier: "com.yuzu.Grow.uitest")
+        app.launchArguments = ["--ui-demo-fixture"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30), "World must display Home")
+    }
+
+    private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 15), "Missing: \(element)", file: file, line: line)
+        element.tap()
+    }
+
+    private func back() { tap(app.navigationBars.buttons.element(boundBy: 0)) }
+    private func home() { tap(app.buttons["Home"]); XCTAssertTrue(app.buttons["自分と設定"].waitForExistence(timeout: 10)) }
+    private func settings() { home(); tap(app.buttons["自分と設定"]); XCTAssertTrue(app.buttons["世界のスタイル"].waitForExistence(timeout: 10)) }
+    private func style() { settings(); tap(app.buttons["世界のスタイル"]); XCTAssertTrue(app.buttons["world.style.island"].waitForExistence(timeout: 10)) }
+
+    func testWorldAndIslandCalendar() {
+        XCTAssertTrue(app.buttons["学び"].exists)
+        XCTAssertTrue(app.buttons["AIからの手紙"].exists)
+        XCTAssertTrue(app.textFields["記録の内容"].exists || app.textViews["記録の内容"].exists)
+        tap(app.buttons["学び"])
+        XCTAssertTrue(app.buttons["記録を追加"].waitForExistence(timeout: 10))
+        tap(app.buttons["記録のカレンダー"])
+        XCTAssertTrue(app.buttons["カレンダーを閉じる"].waitForExistence(timeout: 10))
+        tap(app.buttons["カレンダーを閉じる"])
+        XCTAssertTrue(app.buttons["記録を追加"].exists)
+        back()
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["学び"].exists)
+    }
+
+    func testSkillAndEvidenceDisclosure() {
+        tap(app.buttons["学び"])
+        let skill = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'skill.'")).firstMatch
+        for _ in 0..<5 where !skill.isHittable { app.swipeUp() }
+        XCTAssertTrue(skill.waitForExistence(timeout: 10))
+        tap(skill)
+        XCTAssertEqual(skill.value as? String, "expanded")
+        let record = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'evidence.toggle.'")).firstMatch
+        for _ in 0..<5 where !record.isHittable { app.swipeUp() }
+        tap(record)
+        XCTAssertEqual(record.value as? String, "expanded")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'evidence.detail.'")).firstMatch.waitForExistence(timeout: 5))
+        tap(record)
+        XCTAssertEqual(record.value as? String, "collapsed")
+        tap(skill)
+        XCTAssertEqual(skill.value as? String, "collapsed")
+    }
+
+    func testHomeDestinationsAndReturns() {
+        home()
+        tap(app.buttons["記録の履歴"])
+        XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 10))
+        back(); XCTAssertTrue(app.buttons["自分と設定"].waitForExistence(timeout: 10))
+        tap(app.buttons["AIからの手紙"])
+        XCTAssertTrue(app.buttons["戻る"].waitForExistence(timeout: 10))
+        // A seeded unread letter opens automatically; dismiss each outside the card.
+        for _ in 0..<8 {
+            if app.buttons["次の手紙"].exists { app.buttons["次の手紙"].tap() }
+            else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.50)).tap(); break }
+        }
+        tap(app.buttons["戻る"]); XCTAssertTrue(app.buttons["自分と設定"].waitForExistence(timeout: 10))
+        tap(app.buttons["AIと話す"])
+        XCTAssertTrue(app.navigationBars["Mimoと話す"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["送信"].exists)
+        tap(app.buttons["閉じる"]); XCTAssertTrue(app.buttons["自分と設定"].waitForExistence(timeout: 10))
+        tap(app.buttons["自分と設定"])
+        XCTAssertTrue(app.buttons["世界のスタイル"].waitForExistence(timeout: 10))
+        back(); XCTAssertTrue(app.buttons["自分と設定"].waitForExistence(timeout: 10))
+    }
+
+    func testThemeRoundTripAndRestart() {
+        tap(app.buttons["学び"])
+        let initialSkill = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'skill.'")).firstMatch
+        for _ in 0..<5 where !initialSkill.isHittable { app.swipeUp() }
+        XCTAssertTrue(initialSkill.waitForExistence(timeout: 10))
+        let baselineIdentifier = initialSkill.identifier
+        let baselineLabel = initialSkill.label
+        back()
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
+        style()
+        let island = app.buttons["world.style.island"]
+        let stars = app.buttons["world.style.constellation"]
+        XCTAssertTrue(island.isSelected)
+        tap(stars); XCTAssertTrue(stars.isSelected)
+        back(); back(); back()
+        let starIsland = app.buttons["学び、レベル7"]
+        tap(starIsland)
+        let starSkill = app.buttons[baselineIdentifier]
+        for _ in 0..<7 where !starSkill.isHittable { app.swipeUp() }
+        XCTAssertTrue(starSkill.waitForExistence(timeout: 10))
+        XCTAssertEqual(starSkill.label, baselineLabel, "Constellation must use the same Skill data")
+        back()
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 20))
+        style()
+        XCTAssertTrue(stars.isSelected, "Constellation selection must survive restart")
+        tap(island); XCTAssertTrue(island.isSelected)
+        back(); back(); back()
+        XCTAssertTrue(app.buttons["学び"].waitForExistence(timeout: 10))
+        tap(app.buttons["学び"])
+        XCTAssertTrue(app.buttons["記録を追加"].waitForExistence(timeout: 10))
+        let skill = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'skill.'")).firstMatch
+        for _ in 0..<5 where !skill.isHittable { app.swipeUp() }
+        XCTAssertTrue(skill.exists, "The seeded growth data must remain visible")
+        let sameSkill = app.buttons[baselineIdentifier]
+        XCTAssertTrue(sameSkill.exists)
+        XCTAssertEqual(sameSkill.label, baselineLabel, "Skill name and totals must survive style changes")
+    }
+    private func debugControls() {
+        settings()
+        let debug = app.buttons["AI Debug"]
+        for _ in 0..<5 where !debug.isHittable { app.swipeUp() }
+        tap(debug)
+        XCTAssertTrue(app.staticTexts["デモモード"].waitForExistence(timeout: 10))
+    }
+
+    func testDemoSwitchAndReset() {
+        debugControls()
+        let counts = app.staticTexts["demo.counts"]
+        for _ in 0..<5 where !counts.isHittable { app.swipeUp() }
+        XCTAssertTrue(counts.waitForExistence(timeout: 10))
+        let baseline = counts.label
+        XCTAssertFalse(baseline.contains("足跡：0"))
+        app.swipeDown()
+        let picker = app.descendants(matching: .any)["demo.scenario"]
+        tap(picker)
+        tap(app.buttons["はじまりの世界"])
+        tap(app.buttons["このシナリオを読み込む"])
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 15))
+        // Mutate only the empty demo scenario, then verify Reset restores it.
+        settings()
+        tap(app.buttons["島を管理"])
+        tap(app.buttons["学びを削除"])
+        tap(app.sheets.buttons["島を削除"])
+        XCTAssertFalse(app.buttons["学びを削除"].exists)
+        back(); back(); back()
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
+        debugControls()
+        for _ in 0..<5 where !counts.isHittable { app.swipeUp() }
+        XCTAssertTrue(counts.label.contains("足跡：0"))
+        app.swipeDown()
+        tap(app.buttons["現在のシナリオをリセット"])
+        tap(app.buttons["このシナリオを初期状態に戻す"])
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["学び"].waitForExistence(timeout: 10), "Reset must restore the removed demo island")
+        debugControls()
+        for _ in 0..<5 where !counts.isHittable { app.swipeUp() }
+        XCTAssertTrue(counts.label.contains("足跡：0"))
+        app.swipeDown()
+        tap(app.buttons["通常モードに戻る"])
+        tap(app.sheets.buttons["通常モードに戻る"])
+        XCTAssertTrue(app.buttons["隔離テスト"].waitForExistence(timeout: 15), "Normal data in the isolated bundle must be preserved")
+    }
+
+}
+
+final class GrowMockE2ETests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication(bundleIdentifier: "com.yuzu.Grow.uitest")
+    }
+
+    private func launch(_ mode: String, style: String = "island") {
+        app.launchArguments = ["--ui-demo-fixture"]
+        app.launchEnvironment["GROW_UI_AI"] = mode
+        app.launchEnvironment["GROW_UI_STYLE"] = style
+        app.launch()
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 30))
+    }
+
+    private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 15), "Missing \(element)", file: file, line: line)
+        element.tap()
+    }
+
+    private func snapshot() -> String {
+        let state = app.descendants(matching: .any)["uitest.world.snapshot"]
+        XCTAssertTrue(state.waitForExistence(timeout: 10))
+        return state.label
+    }
+
+    private func evidenceCount(_ state: String) -> Int {
+        guard let segment = state.split(separator: ";").first,
+              let value = segment.split(separator: "=").last,
+              let count = Int(value) else { XCTFail("Invalid snapshot: \(state)"); return -1 }
+        return count
+    }
+
+    private func quickInput() {
+        let field = app.textFields["記録の内容"]
+        tap(field)
+        field.typeText("test record")
+        tap(app.buttons["AIに整理"])
+    }
+
+    private func finishMoments(_ number: Int) {
+        for _ in 0..<number { tap(app.buttons["よく頑張ったね！"]) }
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 10))
+    }
+
+    func testQuickSingleAndSameIDDedupIsland() {
+        launch("single")
+        let baseline = snapshot()
+        XCTAssertTrue(baseline.contains("mock=0"))
+        quickInput()
+        XCTAssertTrue(app.staticTexts["テスト経験1"].waitForExistence(timeout: 15))
+        let save = app.buttons["この足跡を残す"]
+        XCTAssertTrue(save.waitForExistence(timeout: 10))
+        save.doubleTap()
+        finishMoments(1)
+        let saved = snapshot()
+        XCTAssertTrue(saved.contains("mock=1"))
+        XCTAssertEqual(evidenceCount(saved), evidenceCount(baseline) + 1)
+        XCTAssertTrue(saved.contains("uitest.mock.quickRecord.1:サービスデザイン"))
+        quickInput()
+        tap(app.buttons["この足跡を残す"])
+        if app.buttons["閉じる"].waitForExistence(timeout: 3) { app.buttons["閉じる"].tap() }
+        XCTAssertEqual(snapshot(), saved, "Replaying the same draft ID must not add an Evidence")
+    }
+
+    func testQuickMultiCandidatesConstellation() {
+        launch("multi", style: "constellation")
+        let baseline = snapshot()
+        quickInput()
+        XCTAssertTrue(app.staticTexts["1 / 2"].waitForExistence(timeout: 15))
+        let next = app.buttons["次の候補"]
+        XCTAssertTrue(next.isEnabled, "The next-candidate control must be enabled")
+        tap(next)
+        let advanced = app.staticTexts["2 / 2"].waitForExistence(timeout: 10)
+        if !advanced { print("MULTI_CANDIDATE_HIERARCHY: \(app.debugDescription)") }
+        XCTAssertTrue(advanced, "The next control must advance to the second candidate")
+        XCTAssertTrue(app.staticTexts["テスト経験2"].waitForExistence(timeout: 10))
+        tap(app.buttons["経験を編集"])
+        let title = app.textFields["経験"]
+        tap(title)
+        title.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8) + "edited")
+        tap(app.buttons["経験を編集"])
+        tap(app.buttons["前の候補"])
+        XCTAssertTrue(app.staticTexts["テスト経験1"].waitForExistence(timeout: 10))
+        let save = app.buttons["この足跡を残す"]
+        tap(save)
+        finishMoments(2)
+        let state = snapshot()
+        XCTAssertTrue(state.contains("mock=2"))
+        XCTAssertEqual(evidenceCount(state), evidenceCount(baseline) + 2)
+        XCTAssertTrue(state.contains("uitest.mock.quickRecord.1:サービスデザイン"))
+        XCTAssertTrue(state.contains("uitest.mock.quickRecord.2:サービスデザイン"))
+        XCTAssertTrue(state.contains("edited"), "The edited candidate title must be persisted")
+    }
+
+    func testQuickUnavailableAndInvalid() {
+        for mode in ["unavailable", "invalid"] {
+            launch(mode)
+            quickInput()
+            XCTAssertTrue(app.staticTexts["AIで整理できませんでした。入力内容は残っています。"].waitForExistence(timeout: 15))
+            XCTAssertTrue(snapshot().contains("mock=0"))
+            tap(app.buttons["もう一度試す"])
+            XCTAssertTrue(app.staticTexts["AIで整理できませんでした。入力内容は残っています。"].waitForExistence(timeout: 10))
+            XCTAssertTrue(snapshot().contains("mock=0"))
+            app.terminate()
+        }
+    }
+
+    func testQuickFailureAndTimeoutRetry() {
+        for mode in ["throwOnce", "timeoutOnce"] {
+            launch(mode)
+            quickInput()
+            XCTAssertTrue(app.staticTexts["AIで整理できませんでした。入力内容は残っています。"].waitForExistence(timeout: 15))
+            tap(app.buttons["もう一度試す"])
+            XCTAssertTrue(app.staticTexts["テスト経験1"].waitForExistence(timeout: 15))
+            tap(app.buttons["この足跡を残す"])
+            finishMoments(1)
+            XCTAssertTrue(snapshot().contains("mock=1"))
+            app.terminate()
+        }
+    }
+
+    private func openMimoAndSend() {
+        tap(app.buttons["Mimoと話す"])
+        XCTAssertTrue(app.navigationBars["Mimoと話す"].waitForExistence(timeout: 15))
+        let field = app.textFields["Mimoに話しかける…"]
+        tap(field); field.typeText("I studied today")
+        tap(app.buttons["送信"])
+    }
+
+    func testMimoReplyHistoryAndSummaryConstellation() {
+        launch("single", style: "constellation")
+        let baseline = snapshot()
+        openMimoAndSend()
+        let reply = app.staticTexts["テスト用の返事です。どんなことを学びましたか？"]
+        XCTAssertTrue(reply.waitForExistence(timeout: 15))
+        tap(app.buttons["閉じる"])
+        tap(app.buttons["Mimoと話す"])
+        XCTAssertTrue(app.staticTexts["I studied today"].waitForExistence(timeout: 15))
+        XCTAssertTrue(reply.exists)
+        tap(app.buttons["振り返りをまとめる"])
+        XCTAssertTrue(app.navigationBars["振り返りの下書き"].waitForExistence(timeout: 15))
+        let save = app.buttons["この足跡を残す"]
+        for _ in 0..<5 where !save.isHittable { app.swipeUp() }
+        tap(save)
+        tap(app.buttons["よく頑張ったね！"])
+        tap(app.buttons["閉じる"])
+        let state = snapshot()
+        XCTAssertTrue(state.contains("mock=1"))
+        XCTAssertTrue(state.contains("uitest.mock.mimoOrganize.1:サービスデザイン"))
+        XCTAssertEqual(evidenceCount(state), evidenceCount(baseline) + 1)
+    }
+
+    func testMimoFailureAndTimeoutRetry() {
+        for mode in ["throwOnce", "timeoutOnce"] {
+            launch(mode)
+            openMimoAndSend()
+            XCTAssertTrue(app.staticTexts["今はお返事を作れませんでした。メッセージは残っています。"].waitForExistence(timeout: 15))
+            tap(app.buttons["もう一度試す"])
+            XCTAssertTrue(app.staticTexts["テスト用の返事です。どんなことを学びましたか？"].waitForExistence(timeout: 15))
+            XCTAssertEqual(app.staticTexts.matching(identifier: "I studied today").count, 1)
+            tap(app.buttons["振り返りをまとめる"])
+            XCTAssertTrue(app.staticTexts["AIで振り返りを整理できませんでした。会話は残っています。"].waitForExistence(timeout: 15))
+            tap(app.buttons["もう一度試す"])
+            XCTAssertTrue(app.navigationBars["振り返りの下書き"].waitForExistence(timeout: 15))
+            app.terminate()
+        }
+    }
+    func testMimoExitReenterWhileReplyPending() {
+        launch("delay")
+        openMimoAndSend()
+        XCTAssertTrue(app.staticTexts["Mimoが考えています…"].waitForExistence(timeout: 10))
+        tap(app.buttons["閉じる"])
+        tap(app.buttons["Mimoと話す"])
+        XCTAssertTrue(app.staticTexts["I studied today"].waitForExistence(timeout: 10))
+        let field = app.textFields["Mimoに話しかける…"]
+        tap(field); field.typeText("I read a book")
+        tap(app.buttons["送信"])
+        XCTAssertTrue(app.staticTexts["テスト用の返事です。どんなことを学びましたか？"].waitForExistence(timeout: 30))
+        tap(app.buttons["閉じる"])
+        tap(app.buttons["Mimoと話す"])
+        XCTAssertTrue(app.staticTexts["I studied today"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["I read a book"].exists, "A stale task must not overwrite the newer message")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "I read a book").count, 1)
+    }
+
+    func testMimoUnavailableAndInvalid() {
+        for mode in ["unavailable", "invalid"] {
+            launch(mode)
+            openMimoAndSend()
+            XCTAssertTrue(app.staticTexts["今はお返事を作れませんでした。メッセージは残っています。"].waitForExistence(timeout: 15))
+            tap(app.buttons["もう一度試す"])
+            XCTAssertTrue(app.staticTexts["今はお返事を作れませんでした。メッセージは残っています。"].waitForExistence(timeout: 15))
+            XCTAssertEqual(app.staticTexts.matching(identifier: "I studied today").count, 1)
+            app.terminate()
+        }
+    }
+
+    func testMimoPendingReplyDoesNotCrossDemoSwitch() {
+        launch("delaySwitch")
+        openMimoAndSend()
+        XCTAssertTrue(app.staticTexts["Mimoが考えています…"].waitForExistence(timeout: 10))
+        tap(app.buttons["閉じる"])
+        tap(app.buttons["Home"])
+        tap(app.buttons["自分と設定"])
+        let debug = app.buttons["AI Debug"]
+        for _ in 0..<5 where !debug.isHittable { app.swipeUp() }
+        tap(debug)
+        let picker = app.descendants(matching: .any)["demo.scenario"]
+        tap(picker); tap(app.buttons["はじまりの世界"])
+        tap(app.buttons["このシナリオを読み込む"])
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 15))
+        // Wait beyond the injected response delay, then read the new scenario's real chat.
+        sleep(32)
+        tap(app.buttons["Mimoと話す"])
+        XCTAssertTrue(app.navigationBars["Mimoと話す"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["I studied today"].exists)
+        XCTAssertFalse(app.staticTexts["テスト用の返事です。どんなことを学びましたか？"].exists)
+    }
+
+    func testMimoPendingSummaryDoesNotOverwriteReenteredChat() {
+        launch("summaryDelay")
+        openMimoAndSend()
+        XCTAssertTrue(app.staticTexts["テスト用の返事です。どんなことを学びましたか？"].waitForExistence(timeout: 15))
+        tap(app.buttons["振り返りをまとめる"])
+        tap(app.buttons["閉じる"])
+        tap(app.buttons["Mimoと話す"])
+        let field = app.textFields["Mimoに話しかける…"]
+        tap(field); field.typeText("new message after exit")
+        tap(app.buttons["送信"])
+        XCTAssertTrue(app.staticTexts["new message after exit"].waitForExistence(timeout: 10))
+        sleep(17)
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 20))
+        XCTAssertTrue(snapshot().contains("chatNew=1"), "Persisted chat must keep the newer message")
+        tap(app.buttons["Mimoと話す"])
+        let draft = app.navigationBars["振り返りの下書き"]
+        if draft.waitForExistence(timeout: 3) { tap(draft.buttons["閉じる"]) }
+        XCTAssertTrue(app.staticTexts["new message after exit"].waitForExistence(timeout: 10), "A stale summary must not overwrite the newer message")
+    }
+
+    func testQuickMultiNavigationIsland() {
+        launch("multi")
+        quickInput()
+        XCTAssertTrue(app.staticTexts["1 / 2"].waitForExistence(timeout: 15))
+        let next = app.buttons["次の候補"]
+        XCTAssertTrue(next.isEnabled)
+        tap(next)
+        XCTAssertTrue(app.staticTexts["2 / 2"].waitForExistence(timeout: 10), "The second candidate must be reachable")
+    }
+
+}

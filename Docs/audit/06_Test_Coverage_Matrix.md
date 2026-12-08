@@ -85,21 +85,21 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Gro
 
 sandbox 内では CoreSimulatorService 接続不可により失敗、権限付きで同コマンドを再実行し `BUILD SUCCEEDED`。コンパイルのみでインストール・UI操作はしていない。Release／Exhibition build、テスト実機、音声権限／拒否、通知配信、Foundation Models live、UI・長時間性能計測は未実施。coverage instrumentation も未実行。`Tests/run-foundation-live-tests.py` は存在するが本監査では未実行。
 
-## TEST-001 — UI・実機・障害注入の回帰不足
+## AUDIT-TEST-001 — UI・実機・障害注入の回帰不足
 
 - 状態：Confirmed（本監査で確認した test suite の範囲）。優先度／重大度：P1／高。
 - 根拠：`Tests/Phase1WorldTests.swift`、`Tests/WorldVisualStyleTests.swift`、`Tests/ConstellationLayoutTests.swift`、`Tests/MimoGreetingTests.swift`、`Tests/run-ai-diagnostics-tests.sh` は主に独立実行の assertion。画面の実体験や実機AI成功を証明しない。
 - 影響：テーマ、複数保存失敗、データ復旧、権限拒否、会話復帰、Demo／通知の相互作用の回帰を見逃し得る。
 - 提案：隔離Demoで XCTest UI smoke（両テーマ遷移・再起動・開閉・確認）、ストレージ／権限／時刻の障害注入、対応iPhoneでAI・音声・通知を別々に記録。変更リスク：時刻と非同期によるフレーク、テストデータの取り違え。便益：実操作と例外経路の再現性。回帰：本表 P1 の正常・異常・境界、実データ非使用を確認。
 
-## TEST-002 — 自動カバレッジ計測が未確認
+## AUDIT-TEST-002 — 自動カバレッジ計測が未確認
 
 - 状態：Needs Verification。優先度／重大度：P2／中。
 - 根拠：`Tests/` の CLI harness と本監査の build は coverage を出力しない。CI の外部設定の有無は未調査。
 - 影響：実行行／分岐の定量的な欠落を判断できない。
 - 提案：既存フローを壊さずテストターゲット／CI の存在を確認し、必要なら coverage を任意取得する。変更リスク：ビルド構成追加・数字の誤読。便益：未到達分岐の可視化。回帰：Debug／Release build と既存 harness、テスト対象の確認。
 
-## TEST-003 — モデル live harness と実呼出しとの差分
+## AUDIT-TEST-003 — モデル live harness と実呼出しとの差分
 
 - 状態：Potential。優先度／重大度：P3／低。
 - 根拠：`Tests/run-foundation-live-tests.py`、`Tests/FoundationModelsLiveTests.swift` は独立実行用であり、アプリ全体の実行経路ではない。今回未実行。

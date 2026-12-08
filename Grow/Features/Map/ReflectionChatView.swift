@@ -48,22 +48,18 @@ enum ReflectionChatStore {
             ?? ReflectionChatDay(dayKey: dayKey, messages: [], summary: nil, updatedAt: .now)
     }
 
-    static func save(_ day: ReflectionChatDay, key: String? = nil) {
+    static func save(_ day: ReflectionChatDay, key: String? = nil) throws {
         let destination = key ?? storageKey
-        var days = all(key: destination)
+        var days = try ProtectedDefaults.read([ReflectionChatDay].self, key: destination) ?? []
         days.removeAll { $0.dayKey == day.dayKey }
         days.append(day)
         days.sort { $0.dayKey > $1.dayKey }
-        guard let data = try? JSONEncoder().encode(days) else { return }
-        UserDefaults.standard.set(data, forKey: destination)
+        try ProtectedDefaults.write(days, key: destination)
     }
 
     static func all(key: String? = nil) -> [ReflectionChatDay] {
-        guard let data = UserDefaults.standard.data(forKey: key ?? storageKey),
-              let days = try? JSONDecoder().decode([ReflectionChatDay].self, from: data) else {
-            return []
-        }
-        return days.sorted { $0.dayKey > $1.dayKey }
+        ((try? ProtectedDefaults.read([ReflectionChatDay].self, key: key ?? storageKey)) ?? [])
+            .sorted { $0.dayKey > $1.dayKey }
     }
 
     static func latestSummary(excluding dayKey: String, key: String? = nil) -> ReflectionSummary? {
@@ -97,6 +93,7 @@ struct ReflectionChatView: View {
     private let chatScenario: DemoScenario?
     private let chatEpoch: String?
 
+    @State private var chatDataUnreadable = false
     @State private var dayKey = ReflectionChatStore.dayKey()
     @State private var messages: [ReflectionChatMessage] = []
     @State private var reflectionSummary: ReflectionSummary?
@@ -483,6 +480,12 @@ struct ReflectionChatView: View {
     }
 
     private func loadCurrentDayIfNeeded() {
+        do { _ = try ProtectedDefaults.read([ReflectionChatDay].self, key: chatStorageKey); chatDataUnreadable = false }
+        catch {
+            chatDataUnreadable = true
+            appState.reportChatStorageFailure()
+            return
+        }
         let stored = ReflectionChatStore.load(dayKey: dayKey, key: chatStorageKey)
         messages = stored.messages
         reflectionSummary = stored.summary
@@ -706,8 +709,8 @@ struct ReflectionChatView: View {
     }
 
     private func persist() {
-        guard DemoStorage.epoch(chatScenario) == chatEpoch else { return }
-        ReflectionChatStore.save(
+        guard DemoStorage.epoch(chatScenario) == chatEpoch, !chatDataUnreadable else { return }
+        do { try ReflectionChatStore.save(
             ReflectionChatDay(
                 dayKey: dayKey,
                 messages: messages,
@@ -717,7 +720,10 @@ struct ReflectionChatView: View {
                 pendingUsedAI: pendingUsedAI,
                 pendingReplyID: pendingReplyID
             ), key: chatStorageKey
-        )
+        ) } catch {
+            chatDataUnreadable = true
+            appState.reportChatStorageFailure()
+        }
     }
 
     private func addSavedRecordToConversation() {

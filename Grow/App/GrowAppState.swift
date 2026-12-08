@@ -164,6 +164,12 @@ final class GrowAppState: ObservableObject {
     private var morningTask: Task<Void, Never>?
     private var letterTasks: [String: Task<SavedAILetter?, Never>] = [:]
     private var loadFailed = false
+    private var protectedProfileUnreadable = false
+    private var protectedLettersUnreadable = false
+    private var protectedChatUnreadable = false
+    private var protectedProfileHasUnsavedChanges = false
+    private var protectedLettersHaveUnsavedChanges = false
+    var canRetryProtectedData: Bool { protectedProfileUnreadable || protectedLettersUnreadable || protectedChatUnreadable }
     private var dailyPromptSeenDateKey: String { DemoStorage.key("grow.dailyPromptSeenDate", scenario: demoScenario) }
     private var firstPromptSeenDateKey: String { DemoStorage.key("grow.firstPromptSeenDate", scenario: demoScenario) }
     private var starterOnboardingCompletedKey: String { DemoStorage.key("grow.starterOnboardingCompleted.v1", scenario: demoScenario) }
@@ -171,8 +177,20 @@ final class GrowAppState: ObservableObject {
     private var lettersKey: String { DemoStorage.key("grow.aiLetters.v1", scenario: demoScenario) }
     private var store: GrowthWorldStore
     private var isPreview = false
+    private var clock: () -> Date = Date.init
 
-    init() {
+    init(clock: @escaping () -> Date = Date.init) {
+        self.clock = clock
+        #if DEBUG
+        // Only the dedicated test bundle may seed its own isolated container.
+        let uiFixture = Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest" && ProcessInfo.processInfo.arguments.contains("--ui-demo-fixture")
+        if uiFixture {
+            if let mode = ProcessInfo.processInfo.environment["GROW_UI_AI"] { GrowthOrganizer.configureUITestMock(mode) }
+            UserDefaults.standard.set(DemoScenario.growingWorld.rawValue, forKey: DemoStorage.activeKey)
+            let testStyle = WorldVisualStyle.resolve(ProcessInfo.processInfo.environment["GROW_UI_STYLE"])
+            UserDefaults.standard.set(testStyle.rawValue, forKey: WorldVisualStyle.storageKey)
+        }
+        #endif
         #if EXHIBITION
         let scenario: DemoScenario? = DemoStorage.activeScenario ?? .growingWorld
         #elseif DEBUG
@@ -188,6 +206,26 @@ final class GrowAppState: ObservableObject {
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         store = GrowthWorldStore(url: DemoStorage.worldURL(root: directory, scenario: scenario))
         do {
+            #if DEBUG
+            if uiFixture {
+                try DemoScenarioManager.seed(.growingWorld, store: store, now: Date(timeIntervalSince1970: 1796644800))
+                // A separate marker world in the isolated bundle exercises normal/demo separation.
+                var normalFixture = GrowthWorld()
+                let marker = try normalFixture.addDomain(name: "隔離テスト", style: .learning)
+                _ = try normalFixture.confirm(GrowthDraft(domainId: marker, skillName: "記録", evidenceText: "テスト用の足跡"))
+                try GrowthWorldStore(url: DemoStorage.worldURL(root: directory, scenario: nil)).save(normalFixture)
+                UserDefaults.standard.set(true, forKey: "grow.starterOnboardingCompleted.v1")
+                var normalProfile = GrowProfile()
+                normalProfile.dailyPromptEnabled = false
+                try ProtectedDefaults.write(normalProfile, key: "grow.profile.v1")
+                let date = Calendar.current.dateComponents([.year, .month, .day], from: clock())
+                let day = "\(date.year ?? 0)-\(date.month ?? 0)-\(date.day ?? 0)"
+                UserDefaults.standard.set(day, forKey: firstPromptSeenDateKey)
+                UserDefaults.standard.set(day, forKey: dailyPromptSeenDateKey)
+                profile = Self.loadProfile(key: profileKey)
+                savedLetters = Self.loadLetters(key: lettersKey)
+            }
+            #endif
             #if EXHIBITION
             if let scenario, !FileManager.default.fileExists(atPath: store.url.path) {
                 try DemoScenarioManager.seed(scenario, store: store)
@@ -209,6 +247,7 @@ final class GrowAppState: ObservableObject {
         if !world.domains.isEmpty {
             UserDefaults.standard.set(true, forKey: starterOnboardingCompletedKey)
         }
+        checkProtectedData()
         refreshMorningReminder()
     }
 
@@ -243,20 +282,20 @@ final class GrowAppState: ObservableObject {
     }
 
     var shouldShowFirstOpenPrompt: Bool {
-        profile.dailyPromptEnabled && UserDefaults.standard.string(forKey: firstPromptSeenDateKey) != Self.todayKey
+        profile.dailyPromptEnabled && UserDefaults.standard.string(forKey: firstPromptSeenDateKey) != todayKey
     }
 
     var shouldShowDailyOpenPrompt: Bool {
         profile.dailyPromptEnabled &&
-            UserDefaults.standard.string(forKey: firstPromptSeenDateKey) == Self.todayKey &&
-            UserDefaults.standard.string(forKey: dailyPromptSeenDateKey) != Self.todayKey
+            UserDefaults.standard.string(forKey: firstPromptSeenDateKey) == todayKey &&
+            UserDefaults.standard.string(forKey: dailyPromptSeenDateKey) != todayKey
     }
 
     func markFirstOpenPromptSeen() {
-        UserDefaults.standard.set(Self.todayKey, forKey: firstPromptSeenDateKey)
+        UserDefaults.standard.set(todayKey, forKey: firstPromptSeenDateKey)
     }
     func markDailyOpenPromptSeen() {
-        UserDefaults.standard.set(Self.todayKey, forKey: dailyPromptSeenDateKey)
+        UserDefaults.standard.set(todayKey, forKey: dailyPromptSeenDateKey)
     }
 
     func completeStarterOnboarding(with seeds: [StarterIslandSeed]) throws {
@@ -499,7 +538,7 @@ final class GrowAppState: ObservableObject {
         guard !isPreview, !loadFailed else { return }
         morningTask?.cancel()
         guard !isDemoMode else { morningSuggestion = .fallback; return }
-        let now = Date()
+        let now = clock()
         let calendar = Calendar.current
         let nextMorning = calendar.nextDate(after: now, matching: DateComponents(hour: 8, minute: 0), matchingPolicy: .nextTime) ?? now
         let todayContext = MorningReminderContext(world: world, todayOneGoal: profile.todayOneGoal, delivery: now, now: now)
@@ -518,6 +557,10 @@ final class GrowAppState: ObservableObject {
 
     /// Change stores only after the destination has been fully prepared and read.
     func switchDataContext(to scenario: DemoScenario?, reset: Bool = false) throws {
+        guard !protectedProfileHasUnsavedChanges && !protectedLettersHaveUnsavedChanges else {
+            storageError = "未保存の変更を保持しています。変更が失われるため、データの切り替えはできません。"
+            throw WorldError.invalidData
+        }
         #if EXHIBITION
         guard scenario != nil else { throw WorldError.invalidData }
         #endif
@@ -545,6 +588,7 @@ final class GrowAppState: ObservableObject {
         pendingWorldLevelUps = [:]
         loadFailed = false
         storageError = nil
+        checkProtectedData()
         morningSuggestion = .fallback
         refreshMorningReminder()
     }
@@ -562,40 +606,69 @@ final class GrowAppState: ObservableObject {
         }
     }
 
-    private static var todayKey: String {
-        let parts = Calendar.current.dateComponents([.year, .month, .day], from: .now)
+    private var todayKey: String {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: clock())
         return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
     }
 
     private static func loadProfile(key: String) -> GrowProfile {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              var profile = try? JSONDecoder().decode(GrowProfile.self, from: data) else {
-            return GrowProfile()
-        }
-
-        // Migrate the mistaken placeholder name introduced by an earlier build.
-        if ["あゆみ", "Ayumi"].contains(profile.name.trimmingCharacters(in: .whitespacesAndNewlines)) {
-            profile.name = "Yuzu"
-        }
-        return profile
+        (try? ProtectedDefaults.read(GrowProfile.self, key: key)) ?? GrowProfile()
     }
 
     private static func loadLetters(key: String) -> [SavedAILetter] {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let letters = try? JSONDecoder().decode([SavedAILetter].self, from: data) else {
-            return []
+        (try? ProtectedDefaults.read([SavedAILetter].self, key: key)) ?? []
+    }
+
+    private func checkProtectedData() {
+        do { _ = try ProtectedDefaults.read(GrowProfile.self, key: profileKey); protectedProfileUnreadable = false }
+        catch { protectedProfileUnreadable = true }
+        do { _ = try ProtectedDefaults.read([SavedAILetter].self, key: lettersKey); protectedLettersUnreadable = false }
+        catch { protectedLettersUnreadable = true }
+        let chatKey = DemoStorage.key("grow.reflection.chat.days.v1", scenario: demoScenario)
+        do { _ = try ProtectedDefaults.read([ReflectionChatDay].self, key: chatKey); protectedChatUnreadable = false }
+        catch { protectedChatUnreadable = true }
+        if canRetryProtectedData {
+            storageError = "一部のデータを読み込めませんでした。元のデータは保持されています。復元するまで対象データは保存できません。"
         }
-        return letters
+    }
+
+    func reportChatStorageFailure() {
+        protectedChatUnreadable = true
+        storageError = "会話を読み込めないため保存できません。元のデータは保持されています。再読み込みしてから開き直してください。"
+    }
+
+    /// Explicit retry reloads previously unreadable values; it never writes defaults.
+    func retryProtectedData() {
+        guard !protectedProfileHasUnsavedChanges && !protectedLettersHaveUnsavedChanges else {
+            storageError = "未保存の変更を保持しています。再読み込みすると変更が失われるため、今は読み込みません。"
+            return
+        }
+        let reloadProfile = protectedProfileUnreadable
+        let reloadLetters = protectedLettersUnreadable
+        storageError = nil
+        checkProtectedData()
+        if reloadProfile && !protectedProfileUnreadable { profile = Self.loadProfile(key: profileKey) }
+        if reloadLetters && !protectedLettersUnreadable { savedLetters = Self.loadLetters(key: lettersKey) }
     }
 
     private func saveProfile() {
-        guard let data = try? JSONEncoder().encode(profile) else { return }
-        UserDefaults.standard.set(data, forKey: profileKey)
+        guard !protectedProfileUnreadable else {
+            protectedProfileHasUnsavedChanges = true
+            storageError = "プロフィールを読み込めないため保存できません。再読み込みしてください。"
+            return
+        }
+        do { try ProtectedDefaults.write(profile, key: profileKey) }
+        catch { protectedProfileUnreadable = true; protectedProfileHasUnsavedChanges = true; storageError = "プロフィールを保存できませんでした。元のデータは保持されています。" }
     }
 
     private func persistLetters() {
-        guard let data = try? JSONEncoder().encode(savedLetters) else { return }
-        UserDefaults.standard.set(data, forKey: lettersKey)
+        guard !protectedLettersUnreadable else {
+            protectedLettersHaveUnsavedChanges = true
+            storageError = "手紙を読み込めないため保存できません。再読み込みしてください。"
+            return
+        }
+        do { try ProtectedDefaults.write(savedLetters, key: lettersKey) }
+        catch { protectedLettersUnreadable = true; protectedLettersHaveUnsavedChanges = true; storageError = "手紙を保存できませんでした。元のデータは保持されています。" }
     }
 
     private static func compactAvatarData(_ data: Data) -> Data? {
