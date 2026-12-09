@@ -1,6 +1,121 @@
 import XCTest
 
 final class GrowRecoveryUITests: XCTestCase {
+    private func waitForText(_ value: String, in element: XCUIElement, timeout: TimeInterval = 10) {
+        let predicate = NSPredicate(format: "label CONTAINS %@", value)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout), .completed, value)
+    }
+
+    func testLetterRecoveryAndModeIsolation() {
+        let app = XCUIApplication(bundleIdentifier: "com.yuzu.Grow.uitest")
+        app.launchArguments = ["--ui-demo-fixture"]
+        app.launchEnvironment["GROW_UI_RECOVERY"] = "letter"
+        app.launch()
+        let retry = app.alerts.buttons["再読み込み"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 30))
+        retry.tap()
+        let cancel = app.alerts.buttons["キャンセル"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10))
+        cancel.tap()
+        let snapshot = app.staticTexts["uitest.recovery.snapshot"]
+        XCTAssertTrue(snapshot.waitForExistence(timeout: 10))
+        waitForText("dirty=true", in: snapshot)
+        waitForText("mode=normal;letterRaw=broken;letters=未保存の手紙", in: snapshot)
+        app.buttons["fixture.demo"].tap()
+        XCTAssertTrue(app.alerts.staticTexts["未保存の変更を保持しています。変更が失われるため、データの切り替えはできません。"].waitForExistence(timeout: 5))
+        retry.tap()
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        cancel.tap()
+        waitForText("mode=normal;letterRaw=broken;letters=未保存の手紙", in: snapshot)
+        app.buttons["fixture.retry"].tap()
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        retry.tap()
+        let confirm = app.alerts.buttons["変更を破棄して再読み込み"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(app.alerts.staticTexts["再読み込みできませんでした。元のデータと未保存の変更は保持されています。"].waitForExistence(timeout: 5))
+        retry.tap()
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        cancel.tap()
+        waitForText("mode=normal;letterRaw=broken;letters=未保存の手紙", in: snapshot)
+        app.buttons["fixture.repair"].tap()
+        app.buttons["fixture.retry"].tap()
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        retry.tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        waitForText("mode=normal;letterRaw=other;letters=復旧した手紙", in: snapshot)
+        waitForText("dirty=false", in: snapshot)
+        app.buttons["fixture.saveLetter"].tap()
+        waitForText("再保存した手紙", in: snapshot)
+        app.buttons["fixture.demo"].tap()
+        waitForText("mode=demo", in: snapshot, timeout: 15)
+        XCTAssertFalse(snapshot.label.contains("再保存した手紙"))
+        XCTAssertFalse(snapshot.label.contains("復旧した手紙"))
+        waitForText("dirty=false", in: snapshot)
+        app.buttons["fixture.normal"].tap()
+        waitForText("mode=normal", in: snapshot, timeout: 15)
+        waitForText("再保存した手紙", in: snapshot)
+        waitForText("復旧した手紙", in: snapshot)
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(snapshot.waitForExistence(timeout: 20))
+        waitForText("mode=normal", in: snapshot)
+        waitForText("再保存した手紙", in: snapshot)
+        waitForText("復旧した手紙", in: snapshot)
+    }
+
+    func testChatRecoveryAndRestart() {
+        let app = XCUIApplication(bundleIdentifier: "com.yuzu.Grow.uitest")
+        app.launchArguments = ["--ui-demo-fixture"]
+        app.launchEnvironment["GROW_UI_RECOVERY"] = "chat"
+        app.launchEnvironment["GROW_UI_AI"] = "single"
+        app.launch()
+        let retry = app.alerts.buttons["再読み込み"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 30))
+        retry.tap()
+        XCTAssertTrue(app.alerts.staticTexts["再読み込みできませんでした。元のデータと未保存の変更は保持されています。"].waitForExistence(timeout: 5))
+        app.alerts.buttons["完了"].tap()
+        let snapshot = app.staticTexts["uitest.recovery.snapshot"]
+        XCTAssertTrue(snapshot.waitForExistence(timeout: 10))
+        waitForText("mode=normal", in: snapshot)
+        waitForText("chatRaw=broken", in: snapshot)
+        app.buttons["fixture.repair"].tap()
+        app.buttons["fixture.retry"].tap()
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        retry.tap()
+        XCTAssertTrue(app.buttons["Mimoと話す"].waitForExistence(timeout: 10))
+        app.buttons["Mimoと話す"].tap()
+        XCTAssertTrue(app.staticTexts["recovered chat history"].waitForExistence(timeout: 15))
+        let field = app.textFields["Mimoに話しかける…"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("recovery chat saved")
+        app.buttons["送信"].tap()
+        XCTAssertTrue(app.staticTexts["recovery chat saved"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["テスト用の返事です。どんなことを学びましたか？"].waitForExistence(timeout: 15))
+        app.buttons["閉じる"].tap()
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(app.buttons["Mimoと話す"].waitForExistence(timeout: 20))
+        app.buttons["Mimoと話す"].tap()
+        XCTAssertTrue(app.staticTexts["recovered chat history"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["recovery chat saved"].waitForExistence(timeout: 10))
+        app.buttons["閉じる"].tap()
+        XCTAssertTrue(snapshot.waitForExistence(timeout: 10))
+        app.buttons["fixture.demo"].tap()
+        waitForText("mode=demo", in: snapshot, timeout: 15)
+        waitForText("chatSaved=0", in: snapshot)
+        app.buttons["fixture.normal"].tap()
+        waitForText("mode=normal", in: snapshot, timeout: 15)
+        waitForText("chatSaved=1", in: snapshot)
+        app.buttons["Mimoと話す"].tap()
+        XCTAssertTrue(app.staticTexts["recovered chat history"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["recovery chat saved"].waitForExistence(timeout: 10))
+    }
+
     func testConfirmedReloadPreservesEditsOnFailureAndRestoresOnSuccess() {
         let app = XCUIApplication(bundleIdentifier: "com.yuzu.Grow.uitest")
         app.launchArguments = ["--ui-demo-fixture"]

@@ -187,7 +187,13 @@ final class GrowAppState: ObservableObject {
         let uiFixture = Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest" && ProcessInfo.processInfo.arguments.contains("--ui-demo-fixture")
         if uiFixture {
             if let mode = ProcessInfo.processInfo.environment["GROW_UI_AI"] { GrowthOrganizer.configureUITestMock(mode) }
-            UserDefaults.standard.set(DemoScenario.growingWorld.rawValue, forKey: DemoStorage.activeKey)
+            if ["letter", "chat"].contains(ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] ?? "") {
+                UserDefaults.standard.removeObject(forKey: DemoStorage.activeKey)
+                UserDefaults.standard.removeObject(forKey: "grow.aiLetters.v1")
+                UserDefaults.standard.removeObject(forKey: "grow.reflection.chat.days.v1")
+            } else {
+                UserDefaults.standard.set(DemoScenario.growingWorld.rawValue, forKey: DemoStorage.activeKey)
+            }
             let testStyle = WorldVisualStyle.resolve(ProcessInfo.processInfo.environment["GROW_UI_STYLE"])
             UserDefaults.standard.set(testStyle.rawValue, forKey: WorldVisualStyle.storageKey)
         }
@@ -252,11 +258,20 @@ final class GrowAppState: ObservableObject {
         if uiFixture && ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "1" {
             UserDefaults.standard.set(Data("{broken".utf8), forKey: profileKey)
         }
+        if uiFixture && ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "letter" {
+            UserDefaults.standard.set(Data("{broken".utf8), forKey: lettersKey)
+        }
+        if uiFixture && ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "chat" {
+            UserDefaults.standard.set(Data("{broken".utf8), forKey: ReflectionChatStore.storageKey)
+        }
         #endif
         checkProtectedData()
         #if DEBUG
         if uiFixture && ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "1" {
             updateProfile(name: "未保存の名前", bio: "")
+        }
+        if uiFixture && ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "letter" {
+            saveRecoveryTestLetter("未保存の手紙", day: 1)
         }
         #endif
         refreshMorningReminder()
@@ -651,13 +666,42 @@ final class GrowAppState: ObservableObject {
     #if DEBUG
     // These controls are only reachable by the dedicated isolated UI-test app.
     var recoveryTestSnapshot: String {
-        "name=\(profile.name);dirty=\(hasProtectedUnsavedChanges);raw=\(UserDefaults.standard.data(forKey: profileKey) == Data("{broken".utf8) ? "broken" : "other")"
+        let defaults = UserDefaults.standard
+        let broken = Data("{broken".utf8)
+        let chatKey = DemoStorage.key("grow.reflection.chat.days.v1", scenario: demoScenario)
+        let chat = (try? ProtectedDefaults.read([ReflectionChatDay].self, key: chatKey)) ?? []
+        let messageCount = chat.flatMap(\.messages).filter { $0.text == "recovery chat saved" }.count
+        let letterNames = savedLetters.map(\.opening).filter { $0.contains("手紙") }.sorted().joined(separator: ",")
+        return "name=\(profile.name);dirty=\(hasProtectedUnsavedChanges);raw=\(defaults.data(forKey: profileKey) == broken ? "broken" : "other");mode=\(isDemoMode ? "demo" : "normal");letterRaw=\(defaults.data(forKey: lettersKey) == broken ? "broken" : "other");letters=\(letterNames);chatRaw=\(defaults.data(forKey: chatKey) == broken ? "broken" : "other");chatSaved=\(messageCount)"
     }
     func repairRecoveryTestFixture() {
-        guard Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest", ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "1" else { return }
-        var restored = GrowProfile()
-        restored.name = "復旧した名前"
-        UserDefaults.standard.set(try? JSONEncoder().encode(restored), forKey: profileKey)
+        guard Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest" else { return }
+        let encoder = JSONEncoder()
+        switch ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] {
+        case "1":
+            var restored = GrowProfile()
+            restored.name = "復旧した名前"
+            UserDefaults.standard.set(try? encoder.encode(restored), forKey: profileKey)
+        case "letter":
+            let date = Date(timeIntervalSince1970: 0)
+            let letter = GrowthLetter(opening: "復旧した手紙", changes: "", remember: "", nextStep: "", usedAI: true)
+            let saved = SavedAILetter(scopeRawValue: "today", domainID: nil, outputLanguage: .automatic, periodStart: date, periodEnd: date, letter: letter)
+            UserDefaults.standard.set(try? encoder.encode([saved]), forKey: lettersKey)
+        case "chat":
+            let message = ReflectionChatMessage(role: .person, text: "recovered chat history")
+            let day = ReflectionChatDay(dayKey: ReflectionChatStore.dayKey(), messages: [message], summary: nil, updatedAt: .now)
+            UserDefaults.standard.set(try? encoder.encode([day]), forKey: ReflectionChatStore.storageKey)
+        default: break
+        }
+    }
+    func saveRecoveryTestLetter(_ title: String, day: Double) {
+        guard Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest", ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "letter" else { return }
+        let date = Date(timeIntervalSince1970: day * 86400)
+        saveLetter(scopeRawValue: "today", domainID: nil, outputLanguage: .automatic, periodStart: date, periodEnd: date, letter: GrowthLetter(opening: title, changes: "", remember: "", nextStep: "", usedAI: true))
+    }
+    func switchRecoveryTestContext(_ demo: Bool) {
+        guard Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest", ["letter", "chat"].contains(ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] ?? "") else { return }
+        do { try switchDataContext(to: demo ? .growingWorld : nil) } catch { }
     }
     #endif
 

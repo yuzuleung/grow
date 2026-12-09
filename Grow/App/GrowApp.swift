@@ -74,12 +74,21 @@ struct ContentView: View {
         }
         #if DEBUG
         .overlay(alignment: .bottomTrailing) {
-            if Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest", ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "1" {
+            if Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest", ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] != nil {
                 VStack {
                     Text(appState.recoveryTestSnapshot).accessibilityIdentifier("uitest.recovery.snapshot")
                     Button("fixture.retry") { appState.storageError = "再読み込みしてください。" }
                     Button("fixture.repair") { appState.repairRecoveryTestFixture() }
-                    Button("fixture.save") { appState.updateProfile(name: "再保存した名前", bio: "") }
+                    if ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "1" {
+                        Button("fixture.save") { appState.updateProfile(name: "再保存した名前", bio: "") }
+                    }
+                    if ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "letter" {
+                        Button("fixture.saveLetter") { appState.saveRecoveryTestLetter("再保存した手紙", day: 2) }
+                    }
+                    if ["letter", "chat"].contains(ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] ?? "") {
+                        Button("fixture.demo") { appState.switchRecoveryTestContext(true) }
+                        Button("fixture.normal") { appState.switchRecoveryTestContext(false) }
+                    }
                 }.font(.caption)
             }
         }

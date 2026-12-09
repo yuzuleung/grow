@@ -181,3 +181,19 @@ Foundation Models の Mac 合成 live test は前節のとおり FAIL 1 を維�
 Simulator 試験コマンド：`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Grow.xcodeproj -scheme Grow-Isolated-UI -destination 'platform=iOS Simulator,id=<一時端末>' -derivedDataPath /tmp/grow-phase1c-ui CODE_SIGNING_ALLOWED=NO SWIFT_EMIT_LOC_STRINGS=NO -only-testing:GrowUITests/GrowRecoveryUITests -only-testing:GrowUITests/GrowSmokeTests/testWorldAndIslandCalendar test`。結果は `/tmp/grow-phase1c-ui-final.log` の `TEST SUCCEEDED`、2 tests / 0 failures。一時端末は試験後に削除。先行する Debug Simulator build も成功した。旧 schema の検証は該当 fixture に限定され、すべての過去形式を保証しない。
 
 判定：保護と確認の実装、および上記の自動検査は完了。Letter／Chat の実 UI 復旧と通常／Demo の実 UI 復旧は未検証のため、Phase 1C の全受入完了とは判定しない。`UserDefaults` は同期ディスク書込み成功を返さず、OS 終了等による永続化失敗を保証できない。`AUDIT-AI-001`／`AUDIT-AI-002` は未解決で Phase 1C の復旧機能とは独立。
+
+## Phase 1C 最終検証（2026-12-09）
+
+基準 `ver7`／`37ba817`、着手時 worktree clean。この追補は当該 commit 後の未コミット変更を対象とする。既存の隔離 Bundle と DEBUG 専用 fixture を拡張し、実際の `GrowAppState`／`ReflectionChatStore`、確認 alert、会話画面と永続データを検査した。通常 App のデータにはアクセスしていない。モード切替はテスト専用ボタンから既存 `switchDataContext` を呼び出しており、設定画面の操作そのものの再検証ではない。
+
+| 試験 | Expected Result | Actual Result | 状態 |
+|---|---|---|---|
+| `testLetterRecoveryAndModeIsolation` | 破損時に原値と未保存の手紙を保護。取消／失敗時は編集保持・切替拒否。修復後は確認して再読込、保存、通常→Demo→通常、再起動 | 破損・未保存を確認し、取消と再読込失敗で保持。復旧済みと再保存した手紙は通常側に残り Demo 側に現れず、復帰・再起動後も確認 | PASS |
+| `testChatRecoveryAndRestart` | 破損時は原値を保持し再読込失敗。復旧後に会話を表示、新規メッセージを保存、再起動・通常→Demo→通常後も保持 | 破損と再読込失敗、外部修復を模した fixture 後の会話復元、Mock AI 会話・新規保存・再起動・両モードの分離を確認 | PASS |
+| `testConfirmedReloadPreservesEditsOnFailureAndRestoresOnSuccess` | Profile の確認取消／失敗時に未保存内容を維持し、復旧後に保存・再起動 | 全 assertion 成功 | PASS |
+| `sh Tests/run-protected-recovery-tests.sh`／`sh Tests/run-reflection-chat-store-tests.sh` | 実型・既存 Chat Store の破損保護、旧形式、修復後保存と revision 検査 | 両方成功 | PASS |
+| 追加探索 `testUnreadableChatKeepsUnsentComposer` | 読取失敗中の Chat で入力を試み、未保存の本文が保持されるか確認 | 初回実行で破損通知を閉じた後、テストは Chat の入力欄に到達できず失敗。送信や入力保持の assertion には未到達。対象 test は安定した検査にできず最終 suite から除外。`/tmp/grow-phase1c-final-tests.log` に初回失敗を記録 | FAIL（手順／製品のいずれが原因か未確定、入力保護 Not run） |
+
+最終 UI 実行は `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Grow.xcodeproj -scheme Grow-Isolated-UI -destination 'platform=iOS Simulator,id=<一時端末>' -derivedDataPath /tmp/grow-phase1c-final CODE_SIGNING_ALLOWED=NO SWIFT_EMIT_LOC_STRINGS=NO -only-testing:GrowUITests/GrowRecoveryUITests -resultBundlePath /tmp/grow-phase1c-final2-results.xcresult test`、iPhone 17／iOS 26.5、3 tests／0 failures、`TEST SUCCEEDED`。一時 Simulator は終了後に削除。既存 AppIntents metadata extraction skipped 警告あり。真機・通知・音声・live AI は本輪未実施。
+
+終了判定：指定の Letter／Chat 復元、保存、再起動、モード間分離と Letter／Profile の未保存変更保護は上記範囲で PASS。一方、Chat 読取失敗中の未保存入力の保護は検査に到達できておらず、Phase 1C の未保存内容を含む全受入を無条件で完了とは判定しない。原因と再現手順を確認した上で Chat の当該境界を別途検証する。`UserDefaults.set` のディスク永続化保証に関する制約、`AUDIT-AI-001`／`AUDIT-AI-002` は引き続き残る。
