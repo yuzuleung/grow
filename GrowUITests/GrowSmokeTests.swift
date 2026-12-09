@@ -1,6 +1,76 @@
 import XCTest
 
 final class GrowRecoveryUITests: XCTestCase {
+    func testInitiallyUnreadableChatDoesNotDiscardInput() {
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: "com.yuzu.Grow.uitest")
+        app.launchArguments = ["--ui-demo-fixture"]
+        app.launchEnvironment["GROW_UI_RECOVERY"] = "chat"
+        app.launchEnvironment["GROW_UI_AI"] = "single"
+        app.launch()
+        XCTAssertTrue(app.alerts.buttons["完了"].waitForExistence(timeout: 30))
+        app.alerts.buttons["完了"].tap()
+        XCTAssertTrue(app.buttons["Mimoと話す"].waitForExistence(timeout: 10))
+        app.buttons["Mimoと話す"].tap()
+        XCTAssertTrue(app.alerts.buttons["キャンセル"].waitForExistence(timeout: 15))
+        app.alerts.buttons["キャンセル"].tap()
+        let field = app.textFields["mimo.composer"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("initially unreadable draft")
+        app.buttons["送信"].tap()
+        XCTAssertTrue(app.alerts.buttons["再読み込み"].waitForExistence(timeout: 5))
+        app.alerts.buttons["再読み込み"].tap()
+        XCTAssertTrue(app.alerts.staticTexts["再読み込みできませんでした。元のデータと入力内容は保持されています。"].waitForExistence(timeout: 10))
+        app.alerts.buttons["キャンセル"].tap()
+        XCTAssertEqual(field.value as? String, "initially unreadable draft")
+    }
+
+    func testChatWriteFailurePreservesComposerAndRawData() {
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: "com.yuzu.Grow.uitest")
+        app.launchArguments = ["--ui-demo-fixture"]
+        app.launchEnvironment["GROW_UI_RECOVERY"] = "chat-live"
+        app.launchEnvironment["GROW_UI_AI"] = "single"
+        app.launch()
+        XCTAssertTrue(app.buttons["Mimoと話す"].waitForExistence(timeout: 30))
+        app.buttons["Mimoと話す"].tap()
+        let field = app.textFields["mimo.composer"]
+        XCTAssertTrue(field.waitForExistence(timeout: 15))
+        field.tap()
+        field.typeText("unsaved chat draft")
+        app.buttons["fixture.breakChat"].tap()
+        XCTAssertEqual(app.buttons["fixture.breakChat"].value as? String, "broken")
+        app.buttons["送信"].tap()
+        XCTAssertTrue(app.alerts.buttons["キャンセル"].waitForExistence(timeout: 10))
+        app.alerts.buttons["キャンセル"].tap()
+        XCTAssertEqual(field.value as? String, "unsaved chat draft", "A draft must not disappear when its chat cannot be saved")
+        XCTAssertEqual(app.buttons["fixture.breakChat"].value as? String, "broken")
+        app.buttons["送信"].tap()
+        XCTAssertTrue(app.alerts.buttons["再読み込み"].waitForExistence(timeout: 5))
+        app.alerts.buttons["再読み込み"].tap()
+        XCTAssertTrue(app.alerts.staticTexts["再読み込みできませんでした。元のデータと入力内容は保持されています。"].waitForExistence(timeout: 10))
+        app.alerts.buttons["キャンセル"].tap()
+        XCTAssertEqual(field.value as? String, "unsaved chat draft")
+        XCTAssertEqual(app.buttons["fixture.breakChat"].value as? String, "broken")
+        app.buttons["fixture.breakChat"].tap()
+        XCTAssertEqual(app.buttons["fixture.breakChat"].value as? String, "valid")
+        app.buttons["送信"].tap()
+        XCTAssertTrue(app.alerts.buttons["再読み込み"].waitForExistence(timeout: 5))
+        app.alerts.buttons["再読み込み"].tap()
+        XCTAssertEqual(field.value as? String, "unsaved chat draft")
+        app.buttons["送信"].tap()
+        XCTAssertTrue(app.staticTexts["unsaved chat draft"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["テスト用の返事です。どんなことを学びましたか？"].waitForExistence(timeout: 15))
+        app.buttons["閉じる"].tap()
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(app.buttons["Mimoと話す"].waitForExistence(timeout: 20))
+        app.buttons["Mimoと話す"].tap()
+        XCTAssertTrue(app.staticTexts["unsaved chat draft"].waitForExistence(timeout: 15))
+    }
+
     private func waitForText(_ value: String, in element: XCUIElement, timeout: TimeInterval = 10) {
         let predicate = NSPredicate(format: "label CONTAINS %@", value)
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: timeout), .completed, value)

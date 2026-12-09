@@ -1,5 +1,7 @@
 # Phase 1 データ保護の作業記録
 
+> Phase 1D の最新の全回帰結果と実機チェックは [最終回帰報告](09_Phase1_Final_Regression.md) を参照。以下は各段階の実施履歴である。
+
 2026-12-08。基準は ver6 `bb96d29c66a3462d6b0dd919baed67e55b3bc546`、開始時 worktree は clean。ver7 の未コミット変更として実施。
 
 - AUDIT-DATA-001：名前による置換分岐を削除。既に保存されたデータの遡及変更はしない。
@@ -197,3 +199,25 @@ Simulator 試験コマンド：`DEVELOPER_DIR=/Applications/Xcode.app/Contents/D
 最終 UI 実行は `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Grow.xcodeproj -scheme Grow-Isolated-UI -destination 'platform=iOS Simulator,id=<一時端末>' -derivedDataPath /tmp/grow-phase1c-final CODE_SIGNING_ALLOWED=NO SWIFT_EMIT_LOC_STRINGS=NO -only-testing:GrowUITests/GrowRecoveryUITests -resultBundlePath /tmp/grow-phase1c-final2-results.xcresult test`、iPhone 17／iOS 26.5、3 tests／0 failures、`TEST SUCCEEDED`。一時 Simulator は終了後に削除。既存 AppIntents metadata extraction skipped 警告あり。真機・通知・音声・live AI は本輪未実施。
 
 終了判定：指定の Letter／Chat 復元、保存、再起動、モード間分離と Letter／Profile の未保存変更保護は上記範囲で PASS。一方、Chat 読取失敗中の未保存入力の保護は検査に到達できておらず、Phase 1C の未保存内容を含む全受入を無条件で完了とは判定しない。原因と再現手順を確認した上で Chat の当該境界を別途検証する。`UserDefaults.set` のディスク永続化保証に関する制約、`AUDIT-AI-001`／`AUDIT-AI-002` は引き続き残る。
+
+## Phase 1C Chat 未保存入力の追跡（2026-12-09）
+
+基準は `ver7` commit `8668aff`、着手時 worktree clean。上記の未確定事項を調査した。コード上、読み込み失敗時に入力を禁止する実装はなかった。また、入力後は placeholder が要素識別子として安定しないため、前回の探索では入力欄を正しく追跡できない部分があった。安定した `mimo.composer` 識別子を追加した。
+
+独立 Simulator／専用 Bundle の会話表示中に保存データを破損させると、従来の送信処理は入力欄を先に消してから `persist()` に失敗し、会話画面が閉じた。修正前の `testChatWriteFailurePreservesComposerAndRawData` は FAIL（`/tmp/grow-chat-recovery-before.log`）。これはテスト識別子だけの問題ではなく、未保存入力が失われ得る実際の問題として確認した。
+
+修正後は送信するメッセージを先に保存し、失敗時には追加したメッセージを取り消して入力・写真を維持する。読み込み／保存エラーは Chat 内に表示し、取消・再読込失敗で入力を保持する。再読込では元データを変更せず、既に表示中の会話は revision とデータコンテキストの一致を確認する。不一致時は既存会話を自動上書きしない。復旧後は利用者が改めて送信する。
+
+| 試験・期待 | 結果 | 状態 |
+|---|---|---|
+| `testInitiallyUnreadableChatDoesNotDiscardInput`：最初から破損した Chat で入力、再読込失敗・取消後も入力維持 | 入力を確認し、失敗した再読込と取消後も同一入力を確認 | PASS |
+| `testChatWriteFailurePreservesComposerAndRawData`：会話中に破損、保存失敗・取消・失敗再読込・復旧後の再送と再起動 | 破損値を維持、入力維持、外部復旧を模擬後に送信し再起動後に会話を確認 | PASS |
+| `testChatRecoveryAndRestart`：既存会話の修復、保存、再起動、Demo／通常切替 | 既存会話と保存内容を確認 | PASS（修正後の別実行） |
+| `testMimoReplyHistoryAndSummaryConstellation`：Mock AI の通常会話とまとめ | 成功 | PASS（修正後の別実行。実機 AI の品質は対象外） |
+| `sh Tests/run-reflection-chat-store-tests.sh` | 破損保護・旧 schema・revision 衝突の既存テスト成功 | PASS |
+
+最終の2件は `Grow-Isolated-UI`／iPhone 17・iOS 26.5 の一時 Simulator で実行し、`/tmp/grow-chat-recovery-fix4.xcresult` に 2 tests／0 failures、`TEST SUCCEEDED`。通常会話／既存復旧の2件は `/tmp/grow-chat-recovery-fix2.xcresult` の該当試験が PASS。同実行中の他の新規試験は、要素識別とテスト用ボタン表示の問題で FAIL し、その後修正・再実行した。Simulator は各実行後に削除した。Letter／Profile の既存試験は指示どおり再実行していない。
+
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Grow.xcodeproj -scheme Grow -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/grow-chat-release CODE_SIGNING_ALLOWED=NO build` は `BUILD SUCCEEDED`。AppIntents metadata extraction skipped 警告あり。
+
+Phase 1C 終了判定：指定された Chat の読み込み失敗・取消・再読込失敗・復旧時の未保存入力と原値保護が検証できたため、前節までの検証と合わせて **Phase 1C の対象受入は完了**。ただし未送信の入力はメモリ上の一時データであり、アプリ強制終了や利用者による画面終了をまたぐ保存は保証しない。`UserDefaults` の同期永続化保証の限界、実機未検証、独立事項 `AUDIT-AI-001`／`AUDIT-AI-002` は引き続き残る。

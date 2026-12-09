@@ -1,5 +1,7 @@
 # 13 技術・非機能仕様
 
+> Phase 1D の最新実行、Mac live test の失敗、Simulator build と実機未検証の区別は [最終回帰報告](../audit/09_Phase1_Final_Regression.md) を参照。以下の結果は各調査時点の履歴であり、最新結果を上書きしない。
+
 ## TECH-001 構成・依存
 
 SwiftUI App／NavigationStack、`GrowAppState`、値型 `GrowthWorld`、`GrowthWorldStore`、Foundation Models による organizer、音声は AVFoundation／Speech、画像選択は PhotosUI、通知は UserNotifications、ハッシュに CryptoKit。World JSON と UserDefaults は端末ローカル。project は iOS deployment target 17.0、Swift 5 build setting、iPhone/iPad、iPhone portrait、Bundle ID `com.yuzu.Grow`。AI API は iOS 26 以降の availability 条件付き。OSや端末により音声認識／モデルの実行可否・実行場所は異なり、完全なオフライン保証はコードからは確定しない。**Implemented／静的確認**。[App](../../Grow/App/GrowApp.swift#L1)、[設定](../../Grow.xcodeproj/project.pbxproj#L541)、[voice](../../Grow/Features/AddGrowth/AddGrowthView.swift#L238)。

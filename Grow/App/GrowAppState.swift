@@ -187,7 +187,7 @@ final class GrowAppState: ObservableObject {
         let uiFixture = Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest" && ProcessInfo.processInfo.arguments.contains("--ui-demo-fixture")
         if uiFixture {
             if let mode = ProcessInfo.processInfo.environment["GROW_UI_AI"] { GrowthOrganizer.configureUITestMock(mode) }
-            if ["letter", "chat"].contains(ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] ?? "") {
+            if ["letter", "chat", "chat-live"].contains(ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] ?? "") {
                 UserDefaults.standard.removeObject(forKey: DemoStorage.activeKey)
                 UserDefaults.standard.removeObject(forKey: "grow.aiLetters.v1")
                 UserDefaults.standard.removeObject(forKey: "grow.reflection.chat.days.v1")
@@ -658,10 +658,14 @@ final class GrowAppState: ObservableObject {
         }
     }
 
-    func reportChatStorageFailure() {
+    func reportChatStorageFailure(presentError: Bool = true) {
         protectedChatUnreadable = true
-        storageError = "会話を読み込めないため保存できません。元のデータは保持されています。再読み込みしてから開き直してください。"
+        if presentError {
+            storageError = "会話を読み込めないため保存できません。元のデータは保持されています。再読み込みしてから開き直してください。"
+        }
     }
+
+    func acknowledgeChatStorageRecovery() { protectedChatUnreadable = false }
 
     #if DEBUG
     // These controls are only reachable by the dedicated isolated UI-test app.

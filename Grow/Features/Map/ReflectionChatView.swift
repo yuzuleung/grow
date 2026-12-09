@@ -106,6 +106,13 @@ struct ReflectionChatView: View {
     private let chatEpoch: String?
 
     @State private var chatDataUnreadable = false
+    @State private var chatDataLoaded = false
+    @State private var showsChatStorageError = false
+    @State private var chatStorageMessage = "会話を読み込めないため保存できません。元のデータと入力内容は保持されています。"
+    #if DEBUG
+    @State private var recoveryTestOriginalChatData: Data?
+    @State private var recoveryTestGeneration = 0
+    #endif
     @State private var dayKey = ReflectionChatStore.dayKey()
     @State private var messages: [ReflectionChatMessage] = []
     @State private var reflectionSummary: ReflectionSummary?
@@ -215,6 +222,20 @@ struct ReflectionChatView: View {
                 }
 
                 ToolbarItemGroup(placement: .topBarTrailing) {
+                    #if DEBUG
+                    if Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest", ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "chat-live" {
+                        Button("fixture.breakChat") {
+                            if recoveryTestGeneration == 0 {
+                                recoveryTestOriginalChatData = UserDefaults.standard.data(forKey: chatStorageKey)
+                                UserDefaults.standard.set(Data("{broken".utf8), forKey: chatStorageKey)
+                            } else if let recoveryTestOriginalChatData {
+                                UserDefaults.standard.set(recoveryTestOriginalChatData, forKey: chatStorageKey)
+                            }
+                            recoveryTestGeneration += 1
+                        }
+                        .accessibilityValue(recoveryTestGeneration > 0 && UserDefaults.standard.data(forKey: chatStorageKey) == Data("{broken".utf8) ? "broken" : "valid")
+                    }
+                    #endif
                     if history.count > 1 {
                         Menu {
                             ForEach(history) { day in
@@ -231,6 +252,10 @@ struct ReflectionChatView: View {
                 }
             }
             .task { loadCurrentDayIfNeeded() }
+            .alert("会話を保存できません", isPresented: $showsChatStorageError) {
+                Button("キャンセル", role: .cancel) {}
+                Button("再読み込み") { retryChatStorage() }
+            } message: { Text(chatStorageMessage) }
             .onChange(of: appState.morningSuggestion) { _, _ in
                 refreshUnusedWelcome()
             }
@@ -458,6 +483,7 @@ struct ReflectionChatView: View {
 
                 TextField("Mimoに話しかける…", text: $composer, axis: .vertical)
                     .id(composerRevision)
+                    .accessibilityIdentifier("mimo.composer")
                     .lineLimit(1...4)
                     .focused($composerFocused)
                     .foregroundStyle(GrowColors.text)
@@ -500,9 +526,11 @@ struct ReflectionChatView: View {
         do { _ = try ProtectedDefaults.read([ReflectionChatDay].self, key: chatStorageKey); chatDataUnreadable = false }
         catch {
             chatDataUnreadable = true
-            appState.reportChatStorageFailure()
+            appState.reportChatStorageFailure(presentError: false)
+            showsChatStorageError = true
             return
         }
+        chatDataLoaded = true
         let stored = ReflectionChatStore.load(dayKey: dayKey, key: chatStorageKey)
         storedRevision = stored.revision ?? 0
         messages = stored.messages
@@ -563,17 +591,22 @@ struct ReflectionChatView: View {
         let typedText = composer.trimmingCharacters(in: .whitespacesAndNewlines)
         let outgoing = typedText.isEmpty && !photoData.isEmpty ? "写真を\(photoData.count)枚追加しました。" : typedText
         guard !outgoing.isEmpty, !isReplying, !isSummarizing, !speechController.isRecording, !speechController.isPreparing, !speechController.isTranscribing else { return }
+        guard !chatDataUnreadable else { showsChatStorageError = true; return }
         let sentPhotoCount = photoData.count
-        photoData = []
-        selectedPhotos = []
         let message = ReflectionChatMessage(role: .person, text: outgoing, photoCount: sentPhotoCount)
         messages.append(message)
+        guard persist(presentError: false) else {
+            messages.removeAll { $0.id == message.id }
+            showsChatStorageError = true
+            return
+        }
+        photoData = []
+        selectedPhotos = []
         composerFocused = false
         composer = ""
         composerRevision += 1
         isVoiceCaptureActive = false
         summaryFailed = false
-        persist()
         if AIBehaviorRules.requestsSummary(outgoing) {
             if hasNewConversationToSummarize {
                 summarize()
@@ -768,9 +801,31 @@ struct ReflectionChatView: View {
         showsSummaryReview = true
     }
 
-    private func persist() {
+    private func retryChatStorage() {
+        do {
+            guard DemoStorage.activeScenario == chatScenario, DemoStorage.epoch(chatScenario) == chatEpoch else {
+                throw ReflectionChatStore.SaveError.staleRevision
+            }
+            let days = try ProtectedDefaults.readRequired([ReflectionChatDay].self, key: chatStorageKey)
+            if chatDataLoaded, (days.first { $0.dayKey == dayKey }?.revision ?? 0) != storedRevision {
+                chatStorageMessage = "会話が別の画面で更新されました。入力内容を確認してから開き直してください。"
+                DispatchQueue.main.async { showsChatStorageError = true }
+                return
+            }
+            chatDataUnreadable = false
+            appState.acknowledgeChatStorageRecovery()
+            chatStorageMessage = "会話を読み込めないため保存できません。元のデータと入力内容は保持されています。"
+            if !chatDataLoaded { loadCurrentDayIfNeeded() }
+        } catch {
+            chatStorageMessage = "再読み込みできませんでした。元のデータと入力内容は保持されています。"
+            DispatchQueue.main.async { showsChatStorageError = true }
+        }
+    }
+
+    @discardableResult
+    private func persist(presentError: Bool = true) -> Bool {
         guard DemoStorage.activeScenario == chatScenario,
-              DemoStorage.epoch(chatScenario) == chatEpoch, !chatDataUnreadable else { return }
+              DemoStorage.epoch(chatScenario) == chatEpoch, !chatDataUnreadable else { return false }
         do { storedRevision = try ReflectionChatStore.save(
             ReflectionChatDay(
                 dayKey: dayKey,
@@ -781,14 +836,16 @@ struct ReflectionChatView: View {
                 pendingUsedAI: pendingUsedAI,
                 pendingReplyID: pendingReplyID
             ), expectedRevision: storedRevision, key: chatStorageKey
-        ) } catch ReflectionChatStore.SaveError.staleRevision {
+        ); return true } catch ReflectionChatStore.SaveError.staleRevision {
             // Never write an out-of-date snapshot over a newer conversation.
             chatDataUnreadable = true
-            appState.storageError = "会話が別の画面で更新されました。内容を確認してから開き直してください。"
+            if presentError { appState.storageError = "会話が別の画面で更新されました。内容を確認してから開き直してください。" }
+            else { chatStorageMessage = "会話が別の画面で更新されました。入力内容を確認してから開き直してください。" }
         } catch {
             chatDataUnreadable = true
-            appState.reportChatStorageFailure()
+            appState.reportChatStorageFailure(presentError: presentError)
         }
+        return false
     }
 
     private func addSavedRecordToConversation() {
