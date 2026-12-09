@@ -42,6 +42,16 @@ struct ReflectionChatStoreTests {
             preconditionFailure("corrupt chat overwritten")
         } catch ProtectedDefaults.ReadError.invalidData {}
         precondition(defaults.data(forKey: key) == broken)
+        do { _ = try ProtectedDefaults.readRequired([ReflectionChatDay].self, key: key); preconditionFailure("corrupt retry succeeded") }
+        catch ProtectedDefaults.ReadError.invalidData {}
+        precondition(defaults.data(forKey: key) == broken)
+        // Simulate external repair, then save and reopen using the production store.
+        defaults.set(oldData, forKey: key)
+        let recovered = try ProtectedDefaults.readRequired([ReflectionChatDay].self, key: key)
+        precondition(recovered.first?.messages.first?.id == "legacy")
+        let recoveredRevision = try ReflectionChatStore.save(recovered[0], expectedRevision: 0, key: key)
+        precondition(recoveredRevision == 1)
+        precondition(ReflectionChatStore.load(dayKey: "2026-12-07", key: key).messages.first?.id == "legacy")
         print("PASS: chat revision conflict, day isolation, legacy decode, corrupt data protection")
     }
 }

@@ -170,6 +170,7 @@ final class GrowAppState: ObservableObject {
     private var protectedProfileHasUnsavedChanges = false
     private var protectedLettersHaveUnsavedChanges = false
     var canRetryProtectedData: Bool { protectedProfileUnreadable || protectedLettersUnreadable || protectedChatUnreadable }
+    var hasProtectedUnsavedChanges: Bool { protectedProfileHasUnsavedChanges || protectedLettersHaveUnsavedChanges }
     private var dailyPromptSeenDateKey: String { DemoStorage.key("grow.dailyPromptSeenDate", scenario: demoScenario) }
     private var firstPromptSeenDateKey: String { DemoStorage.key("grow.firstPromptSeenDate", scenario: demoScenario) }
     private var starterOnboardingCompletedKey: String { DemoStorage.key("grow.starterOnboardingCompleted.v1", scenario: demoScenario) }
@@ -247,7 +248,17 @@ final class GrowAppState: ObservableObject {
         if !world.domains.isEmpty {
             UserDefaults.standard.set(true, forKey: starterOnboardingCompletedKey)
         }
+        #if DEBUG
+        if uiFixture && ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "1" {
+            UserDefaults.standard.set(Data("{broken".utf8), forKey: profileKey)
+        }
+        #endif
         checkProtectedData()
+        #if DEBUG
+        if uiFixture && ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "1" {
+            updateProfile(name: "未保存の名前", bio: "")
+        }
+        #endif
         refreshMorningReminder()
     }
 
@@ -637,18 +648,41 @@ final class GrowAppState: ObservableObject {
         storageError = "会話を読み込めないため保存できません。元のデータは保持されています。再読み込みしてから開き直してください。"
     }
 
+    #if DEBUG
+    // These controls are only reachable by the dedicated isolated UI-test app.
+    var recoveryTestSnapshot: String {
+        "name=\(profile.name);dirty=\(hasProtectedUnsavedChanges);raw=\(UserDefaults.standard.data(forKey: profileKey) == Data("{broken".utf8) ? "broken" : "other")"
+    }
+    func repairRecoveryTestFixture() {
+        guard Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest", ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "1" else { return }
+        var restored = GrowProfile()
+        restored.name = "復旧した名前"
+        UserDefaults.standard.set(try? JSONEncoder().encode(restored), forKey: profileKey)
+    }
+    #endif
+
     /// Explicit retry reloads previously unreadable values; it never writes defaults.
-    func retryProtectedData() {
-        guard !protectedProfileHasUnsavedChanges && !protectedLettersHaveUnsavedChanges else {
+    func retryProtectedData(discardUnsavedChanges: Bool = false) {
+        guard !hasProtectedUnsavedChanges || discardUnsavedChanges else {
             storageError = "未保存の変更を保持しています。再読み込みすると変更が失われるため、今は読み込みません。"
             return
         }
-        let reloadProfile = protectedProfileUnreadable
-        let reloadLetters = protectedLettersUnreadable
-        storageError = nil
-        checkProtectedData()
-        if reloadProfile && !protectedProfileUnreadable { profile = Self.loadProfile(key: profileKey) }
-        if reloadLetters && !protectedLettersUnreadable { savedLetters = Self.loadLetters(key: lettersKey) }
+        // Read everything first. A failed or missing value must not discard a
+        // user's in-memory edits, even after they confirmed a retry.
+        do {
+            let restoredProfile = try protectedProfileUnreadable ? ProtectedDefaults.readRequired(GrowProfile.self, key: profileKey) : nil
+            let restoredLetters = try protectedLettersUnreadable ? ProtectedDefaults.readRequired([SavedAILetter].self, key: lettersKey) : nil
+            if protectedChatUnreadable {
+                let key = DemoStorage.key("grow.reflection.chat.days.v1", scenario: demoScenario)
+                _ = try ProtectedDefaults.readRequired([ReflectionChatDay].self, key: key)
+            }
+            if let restoredProfile { profile = restoredProfile; protectedProfileUnreadable = false; protectedProfileHasUnsavedChanges = false }
+            if let restoredLetters { savedLetters = restoredLetters; protectedLettersUnreadable = false; protectedLettersHaveUnsavedChanges = false }
+            protectedChatUnreadable = false
+            storageError = nil
+        } catch {
+            storageError = "再読み込みできませんでした。元のデータと未保存の変更は保持されています。"
+        }
     }
 
     private func saveProfile() {

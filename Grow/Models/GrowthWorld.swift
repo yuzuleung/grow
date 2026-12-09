@@ -2,7 +2,7 @@ import Foundation
 
 /// Reads a single defaults entry without treating corrupt or unexpected data as empty.
 enum ProtectedDefaults {
-    enum ReadError: Error { case unexpectedType, invalidData, encodingFailed }
+    enum ReadError: Error { case unexpectedType, invalidData, encodingFailed, missingData }
 
     /// UserDefaults itself cannot synchronously report persistence failures.
     /// The throwing boundary also allows isolated failure injection in tests.
@@ -22,6 +22,10 @@ enum ProtectedDefaults {
     }
     static func read<T: Decodable>(_ type: T.Type, key: String, defaults: UserDefaults = .standard) throws -> T? {
         try read(type, key: key, storage: .defaults(defaults))
+    }
+    static func readRequired<T: Decodable>(_ type: T.Type, key: String, defaults: UserDefaults = .standard) throws -> T {
+        guard let value = try read(type, key: key, defaults: defaults) else { throw ReadError.missingData }
+        return value
     }
     static func write<T: Codable>(_ value: T, key: String, storage: Storage) throws {
         _ = try read(T.self, key: key, storage: storage)

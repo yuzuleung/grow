@@ -1,5 +1,50 @@
 import XCTest
 
+final class GrowRecoveryUITests: XCTestCase {
+    func testConfirmedReloadPreservesEditsOnFailureAndRestoresOnSuccess() {
+        let app = XCUIApplication(bundleIdentifier: "com.yuzu.Grow.uitest")
+        app.launchArguments = ["--ui-demo-fixture"]
+        app.launchEnvironment["GROW_UI_RECOVERY"] = "1"
+        app.launch()
+        let retry = app.alerts.buttons["再読み込み"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 30))
+        retry.tap()
+        let cancel = app.alerts.buttons["キャンセル"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10))
+        cancel.tap()
+        let snapshot = app.staticTexts["uitest.recovery.snapshot"]
+        XCTAssertTrue(snapshot.waitForExistence(timeout: 10))
+        XCTAssertTrue(snapshot.label.contains("name=未保存の名前;dirty=true;raw=broken"))
+        app.buttons["fixture.retry"].tap()
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        retry.tap()
+        let confirm = app.alerts.buttons["変更を破棄して再読み込み"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(app.alerts.staticTexts["再読み込みできませんでした。元のデータと未保存の変更は保持されています。"].waitForExistence(timeout: 5))
+        retry.tap()
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        cancel.tap()
+        XCTAssertTrue(snapshot.label.contains("name=未保存の名前;dirty=true;raw=broken"))
+        app.buttons["fixture.repair"].tap()
+        app.buttons["fixture.retry"].tap()
+        XCTAssertTrue(retry.waitForExistence(timeout: 5))
+        retry.tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        let restored = NSPredicate(format: "label CONTAINS %@", "name=復旧した名前;dirty=false;raw=other")
+        expectation(for: restored, evaluatedWith: snapshot)
+        waitForExpectations(timeout: 10)
+        app.buttons["fixture.save"].tap()
+        XCTAssertTrue(snapshot.label.contains("name=再保存した名前;dirty=false;raw=other"))
+        app.terminate()
+        app.launchArguments = [] // preserve the same isolated storage; do not reseed
+        app.launch()
+        XCTAssertTrue(snapshot.waitForExistence(timeout: 20))
+        XCTAssertTrue(snapshot.label.contains("name=再保存した名前;dirty=false;raw=other"))
+    }
+}
+
 /// Runs only against the isolated UIAutomation bundle and deterministic demo data.
 final class GrowSmokeTests: XCTestCase {
     private var app: XCUIApplication!

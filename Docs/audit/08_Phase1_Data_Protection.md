@@ -50,6 +50,14 @@
 - 影響：同一行動の重複記録の可能性。モデルの非決定性と harness／アプリ経路の差がある。
 - 次段階：製品の入力境界・正規化・重複判定を実機と合成テストで調査する。Phase 1 では Prompt、モデル、整理規則、assertion を変更しない。
 
+## AUDIT-AI-002 Mimo 会話の回想不足
+
+- 状態：2026-12-08 の macOS Foundation Models 合成 live harness で FAIL。iPhone 製品経路の再現は未確認。AUDIT-AI-001 とは別件。
+- 再現入力：挨拶後、「今日は2時間楽天ペイオンラインとau PAYネット決済について調査しました」「主に決済フローの違いを調べました」「明日はAPI仕様について調べたいです」と伝え、最後に「私が話したことを覚えている？」と尋ねる。
+- 期待：決済調査と明日の API 仕様調査の両方を本人の発言として簡潔に回想する。
+- 実際：第5ターンの生出力は「『はい』と覚えています。」、validation は `incompleteRecall`。ハーネスが `MIMO memory response needs review` と `FAIL (1 cases)` を記録した（`/tmp/grow-bugfix-live.log`、永続証跡ではない）。
+- 留保：同実行のモデル出力と入力は合成テストであり、実機の会話品質を保証しない。Phase 1C では Prompt、モデル設定、assertion を変更せず、live test の再実行も行っていない。
+
 ## Phase 1 収尾の確認（2026-12-08）
 
 - `GrowUITests` target、`Grow-Isolated-UI` scheme、`UIAutomation` configuration を追加。対象アプリ Bundle ID は `com.yuzu.Grow.uitest`、runner は `com.yuzu.Grow.UITests`。専用の一時 Simulator を作成して起動テストを実行し、終了後に削除。正式 App の削除・初期化は行っていない。
@@ -153,3 +161,23 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Gro
 最終コードと修正済み待機 assertion に対する全18件の XCTest UI 結果は `/tmp/grow-verified-regression.xcresult`、`TEST SUCCEEDED`。iPhone 17 / iOS 26.5 の独立 Simulator と `com.yuzu.Grow.uitest` を使用し、生成した Simulator は削除した。直前の並列 smoke では `testDemoSwitchAndReset` が削除直後の同期的 `exists` 判定で1回 FAIL。削除完了まで待つようにした上で同じ「削除される」assertion を維持し、単独再実行および全18件の最終実行は PASS。この失敗をテスト結果から除外せず記録する。
 
 Foundation Models の Mac 合成 live test は前節のとおり FAIL 1 を維持。`AUDIT-AI-001` は未解決であり、Mock UI の PASS は実機モデルの品質を意味しない。
+
+## Phase 1C データ保護と再読み込み（2026-12-09）
+
+基準は `ver7` commit `c2a13ddd25c8da63f281f24bb8a2d82508c852a1`、着手時 worktree clean。本節はその後の未コミット変更を対象とする。Profile／Letter の未保存内容がある状態で再読み込みを選ぶと、破棄確認を表示する。対象全件の読み込みに成功してからメモリを更新し、失敗または欠落時は未保存内容と保護状態を保持する。Chat は再読み込み後に画面を開き直す。データを自動削除・補完しない。
+
+| 試験・期待結果 | 実際 | 結果 |
+|---|---|---|
+| `sh Tests/run-protected-recovery-tests.sh`：Profile／Letter の破損を上書きせず、未確認・再読込失敗時に編集を保持。全読取成功後のみ反映し再保存 | 実コードから抽出した retry と実型の隔離 harness で成功。`7089b47` で確認した型の旧形式を decode。片方のみ修復しても部分反映せず、missing／Chat破損でも保持 | PASS（harness。アプリ再起動ではない） |
+| 同上：Demo 側復旧が別の通常データに影響しない | UUID キーの別 Profile が不変 | PASS（分離 defaults fixture。実機の通常／Demo 切替ではない） |
+| `sh Tests/run-reflection-chat-store-tests.sh`：Chat の破損保護、再読込、修復後保存、既存旧schema／revision | 成功 | PASS（CLI、アプリ再起動ではない） |
+| `GrowRecoveryUITests/testConfirmedReloadPreservesEditsOnFailureAndRestoresOnSuccess`：確認キャンセル、破損中の確定、修復後確定、保存、アプリ再起動 | 独立 Bundle `com.yuzu.Grow.uitest`、独立 Simulator 上で Profile の各 assertion 成功 | PASS |
+| `GrowSmokeTests/testWorldAndIslandCalendar`：World／島／Calendar 遷移 | 同じテスト実行で成功 | PASS |
+| `Phase1WorldTests`：既存 world／保存／Energy 等回帰 | 成功 | PASS |
+| `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer sh Tests/run-ai-diagnostics-tests.sh` | 成功。既存の到達不能コード警告あり | PASS |
+| Letter／Chat の実 UI における破損復旧・再起動、通常／Demo 間の実 UI 復旧 | 今回は実施していない | Not run |
+| 実機 AI／音声／通知、実機の UserDefaults ディスク障害 | 今回は実施していない | Not run |
+
+Simulator 試験コマンド：`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project Grow.xcodeproj -scheme Grow-Isolated-UI -destination 'platform=iOS Simulator,id=<一時端末>' -derivedDataPath /tmp/grow-phase1c-ui CODE_SIGNING_ALLOWED=NO SWIFT_EMIT_LOC_STRINGS=NO -only-testing:GrowUITests/GrowRecoveryUITests -only-testing:GrowUITests/GrowSmokeTests/testWorldAndIslandCalendar test`。結果は `/tmp/grow-phase1c-ui-final.log` の `TEST SUCCEEDED`、2 tests / 0 failures。一時端末は試験後に削除。先行する Debug Simulator build も成功した。旧 schema の検証は該当 fixture に限定され、すべての過去形式を保証しない。
+
+判定：保護と確認の実装、および上記の自動検査は完了。Letter／Chat の実 UI 復旧と通常／Demo の実 UI 復旧は未検証のため、Phase 1C の全受入完了とは判定しない。`UserDefaults` は同期ディスク書込み成功を返さず、OS 終了等による永続化失敗を保証できない。`AUDIT-AI-001`／`AUDIT-AI-002` は未解決で Phase 1C の復旧機能とは独立。

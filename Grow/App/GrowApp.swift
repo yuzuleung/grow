@@ -41,6 +41,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var path: [GrowRoute] = []
     @State private var didFinishStarterOnboarding = false
+    @State private var confirmsDiscardForReload = false
     @AppStorage(WorldVisualStyle.storageKey) private var styleValue = WorldVisualStyle.island.rawValue
 
     var body: some View {
@@ -72,6 +73,16 @@ struct ContentView: View {
             }
         }
         #if DEBUG
+        .overlay(alignment: .bottomTrailing) {
+            if Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest", ProcessInfo.processInfo.environment["GROW_UI_RECOVERY"] == "1" {
+                VStack {
+                    Text(appState.recoveryTestSnapshot).accessibilityIdentifier("uitest.recovery.snapshot")
+                    Button("fixture.retry") { appState.storageError = "再読み込みしてください。" }
+                    Button("fixture.repair") { appState.repairRecoveryTestFixture() }
+                    Button("fixture.save") { appState.updateProfile(name: "再保存した名前", bio: "") }
+                }.font(.caption)
+            }
+        }
         .overlay(alignment: .bottomLeading) {
             if Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest", ProcessInfo.processInfo.environment["GROW_UI_AI"] != nil {
                 let records = appState.world.evidence.filter { $0.id.hasPrefix("uitest.mock.") }.sorted { $0.id < $1.id }
@@ -103,12 +114,23 @@ struct ContentView: View {
         )) {
             if appState.canRetryProtectedData {
                 Button("再読み込み") {
-                    DispatchQueue.main.async { appState.retryProtectedData() }
+                    DispatchQueue.main.async {
+                        if appState.hasProtectedUnsavedChanges { confirmsDiscardForReload = true }
+                        else { appState.retryProtectedData() }
+                    }
                 }
             }
             Button(L10n.string("phase1.done"), role: .cancel) {}
         } message: {
             Text(appState.storageError ?? "")
+        }
+        .alert("未保存の変更を破棄しますか？", isPresented: $confirmsDiscardForReload) {
+            Button("キャンセル", role: .cancel) {}
+            Button("変更を破棄して再読み込み", role: .destructive) {
+                appState.retryProtectedData(discardUnsavedChanges: true)
+            }
+        } message: {
+            Text("再読み込みに成功すると、未保存の変更は失われます。元の保存データは変更されません。")
         }
     }
 }
