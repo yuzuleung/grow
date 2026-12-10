@@ -5,7 +5,7 @@ import os, subprocess, tempfile
 
 root = Path(__file__).resolve().parent.parent
 source = (root / 'Grow/Features/AddGrowth/GrowthOrganizer.swift').read_text()
-head = source[:source.index('struct OrganizedGrowthCandidate:')]
+head = (root / 'Grow/Features/AddGrowth/AIExecution.swift').read_text()
 controller = source[source.index('@MainActor\nfinal class MimoSessionController:'):source.index('struct OrganizedGrowth {')]
 start = source.index('@available(iOS 26.0, *)\n@Generable\nprivate struct SuggestedGrowthCandidate')
 end = source.index('@available(iOS 26.0, *)\n@Generable\nprivate struct SuggestedReflection', start)

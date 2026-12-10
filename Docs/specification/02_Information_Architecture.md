@@ -31,11 +31,11 @@ flowchart TD
 - **境界**：画面表示と各 `sheet`／overlay の到達条件は個々の条件式に依存する。内部補助 View、Preview、未参照部品は別画面として数えない。
 - **テーマ**：World・島詳細はスタイル分岐、その他は共通テーマと従来部品が混在。
 - **状態**：Implemented／静的確認。全経路の実操作は未実施。
-- **根拠**：[GrowRoute と destination](../../Grow/App/GrowApp.swift#L591)、[WorldScene](../../Grow/Features/Map/WorldView.swift#L15)、[HomeRoomScene](../../Grow/Features/Map/WorldView.swift#L2285)。
+- **根拠**：[GrowRoute と destination](../../Grow/App/GrowApp.swift#L591)、[WorldScene](../../Grow/Features/Map/WorldView.swift#L15)、[HomeRoomScene](../../Grow/Features/Map/HomeIslandDetailView.swift#L71)。
 
 ## IA-002 Modal 等
 
-記録入力・確認、成長完了、手紙表示、島カレンダー、島編集、削除確認、初回・日次 prompt、Mimo 全画面、写真ピッカー、音声認識、診断・Demo 確認等が独立画面または overlay/sheet として現れる。対応は [WorldView](../../Grow/Features/Map/WorldView.swift#L1432)、[IslandOverviewView](../../Grow/Features/Map/IslandOverviewView.swift#L4)、[MeView](../../Grow/Features/Map/MeView.swift#L565)、[ReflectionChatView](../../Grow/Features/Map/ReflectionChatView.swift#L90) を参照。Implemented／静的確認。全ダイアログの網羅的操作は未検証。
+記録入力・確認、成長完了、手紙表示、島カレンダー、島編集、削除確認、初回・日次 prompt、Mimo 全画面、写真ピッカー、音声認識、診断・Demo 確認等が独立画面または overlay/sheet として現れる。対応は [WorldView](../../Grow/Features/Map/DailyPromptModal.swift#L26)、[IslandOverviewView](../../Grow/Features/Map/IslandOverviewView.swift#L4)、[MeView](../../Grow/Features/Map/MeView.swift#L565)、[ReflectionChatView](../../Grow/Features/Map/ReflectionChatStore.swift#L88) を参照。Implemented／静的確認。全ダイアログの網羅的操作は未検証。
 
 ### IA-003 初回の島選択
 

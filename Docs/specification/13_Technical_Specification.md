@@ -8,7 +8,7 @@ SwiftUI App／NavigationStack、`GrowAppState`、値型 `GrowthWorld`、`GrowthW
 
 ## TECH-002 権限・プライバシー・異常
 
-Info.plist 生成設定にマイク、音声認識、写真ライブラリ usage description。通知は初回権限を要求し、拒否時は予約しない。AI 入力には機能に必要な会話や Evidence の一部が含まれ得る。Debug でのみ Mimo 生出力の任意 capture が存在しメモリ保持する。Release に同機能 UI を出さない `#if DEBUG` を確認。全データフローや OS 転送挙動を実測していない。保存検証や atomic write、AI 失敗／timeout 等は個別仕様参照。**Implemented／静的確認**。[権限](../../Grow.xcodeproj/project.pbxproj#L545)、[診断](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L65)、[通知](../../Grow/App/GrowAppState.swift#L627)。
+Info.plist 生成設定にマイク、音声認識、写真ライブラリ usage description。通知は初回権限を要求し、拒否時は予約しない。AI 入力には機能に必要な会話や Evidence の一部が含まれ得る。Debug でのみ Mimo 生出力の任意 capture が存在しメモリ保持する。Release に同機能 UI を出さない `#if DEBUG` を確認。全データフローや OS 転送挙動を実測していない。保存検証や atomic write、AI 失敗／timeout 等は個別仕様参照。**Implemented／静的確認**。[権限](../../Grow.xcodeproj/project.pbxproj#L545)、[診断](../../Grow/Features/AddGrowth/AIExecution.swift#L65)、[通知](../../Grow/App/GrowAppState.swift#L627)。
 
 ## TECH-003 本調査のテスト
 

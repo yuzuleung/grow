@@ -14,7 +14,7 @@
 
 ## GROW-003 報酬・Before/Now
 
-報酬の累積閾値は 100、300、700、1000、1300、1567、1834、2100、2434、2767、3100。新旧 Energy 間に含まれる閾値を検出する。報酬表示高水位が再通知を抑える。Before/Now は履歴の時点による累積 Evidence と保存 Energy を用い、3か月前または島作成時を基準にする。成長 Moment は保存前後の世界を比較し record／newSkill／levelUp を決定。**Implemented／一部ロジック自動テスト Verified、表示は未実機確認**。[報酬](../../Grow/Models/GrowthWorld.swift#L177)、[GrowthMoment](../../Grow/Models/GrowthWorld.swift#L216)、[比較](../../Grow/Features/Map/IslandOverviewView.swift#L1345)。
+報酬の累積閾値は 100、300、700、1000、1300、1567、1834、2100、2434、2767、3100。新旧 Energy 間に含まれる閾値を検出する。報酬表示高水位が再通知を抑える。Before/Now は履歴の時点による累積 Evidence と保存 Energy を用い、3か月前または島作成時を基準にする。成長 Moment は保存前後の世界を比較し record／newSkill／levelUp を決定。**Implemented／一部ロジック自動テスト Verified、表示は未実機確認**。[報酬](../../Grow/Models/GrowthWorld.swift#L177)、[GrowthMoment](../../Grow/Models/GrowthWorld.swift#L216)、[比較](../../Grow/Features/Map/IslandOverviewView.swift#L1182)。
 
 ### GROW-004 報酬と visual ceiling の対応
 
@@ -36,4 +36,4 @@ Lv8～10にも成長閾値はあるが、この配列には 3100 超の専用報
 
 ### GROW-005 Energy の可視性
 
-2026-12-07 の修復で、期間振り返りの島比較、Home のローカル Feedback、Lv.10 の `GrowthEnergyBar` の読み上げから内部 Energy 数値を除いた。AI に渡す期間比較の文字列からも内部 Energy 数値を除外した。Level、足跡数、進捗率、計算式・保存データは維持する。Debug や本仕様の内部計算説明は対象外。**Implemented／該当箇所の静的確認、モデルテスト Verified。Lv.10 VoiceOver と実機AIの文面は未検証**。[比較](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L1144)、[バー](../../Grow/Features/Map/WorldView.swift#L1317)、[候補](../../Grow/Models/GrowthWorld.swift#L719)。
+2026-12-07 の修復で、期間振り返りの島比較、Home のローカル Feedback、Lv.10 の `GrowthEnergyBar` の読み上げから内部 Energy 数値を除いた。AI に渡す期間比較の文字列からも内部 Energy 数値を除外した。Level、足跡数、進捗率、計算式・保存データは維持する。Debug や本仕様の内部計算説明は対象外。**Implemented／該当箇所の静的確認、モデルテスト Verified。Lv.10 VoiceOver と実機AIの文面は未検証**。[比較](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L811)、[バー](../../Grow/Features/Map/WorldView.swift#L1317)、[候補](../../Grow/Models/GrowthWorld.swift#L719)。

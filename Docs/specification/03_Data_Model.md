@@ -29,13 +29,13 @@ erDiagram
 
 `GrowProfile` は `name`（既定 Yuzu）、任意 nickname、purposes 配列、任意 createdAt／avatarData、bio、任意 age／gender／interests／occupation、defaultIslandStyle（generic）、dailyPromptEnabled（true）、任意 todayOneGoal、aiOutputLanguage（automatic）。アバターは端末内の Data。`SavedAILetter` は id・scopeRawValue・任意 domainID／outputLanguageRawValue・期間開始終了・createdAt・opening／changes／remember／nextStep・usedAI・任意 readAt。
 
-`ReflectionChatMessage` は id、role（person／mimo／savedRecord）、text、photoCount、createdAt、任意 evidenceID。`ReflectionChatDay` は日付キー、messages、任意 summary、updatedAt、任意 pendingDrafts／pendingUsedAI／pendingReplyID。summary の各フィールドは [ReflectionSummary](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L438) を参照。チャット自体と Evidence は別保存で、savedRecord の evidenceID が結びつける。
+`ReflectionChatMessage` は id、role（person／mimo／savedRecord）、text、photoCount、createdAt、任意 evidenceID。`ReflectionChatDay` は日付キー、messages、任意 summary、updatedAt、任意 pendingDrafts／pendingUsedAI／pendingReplyID。summary の各フィールドは [ReflectionSummary](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L214) を参照。チャット自体と Evidence は別保存で、savedRecord の evidenceID が結びつける。
 
-本番 World は Application Support の `Grow/world-v1.json` に atomic JSON 書込み。プロフィール・会話・手紙・外観設定等は `UserDefaults`。Demo はシナリオ別パスとキー。**Implemented／静的確認**。[Profile と Letter](../../Grow/App/GrowAppState.swift#L31)、[会話](../../Grow/Features/Map/ReflectionChatView.swift#L8)、[namespace](../../Grow/Models/GrowthWorld.swift#L1559)。
+本番 World は Application Support の `Grow/world-v1.json` に atomic JSON 書込み。プロフィール・会話・手紙・外観設定等は `UserDefaults`。Demo はシナリオ別パスとキー。**Implemented／静的確認**。[Profile と Letter](../../Grow/App/GrowAppState.swift#L31)、[会話](../../Grow/Features/Map/ReflectionChatStore.swift#L6)、[namespace](../../Grow/Models/GrowthWorld.swift#L1559)。
 
 ### DATA-003 スキーマ詳細と時点
 
-`ReflectionSummary` は `id: String`、`createdAt: Date`、`happened`、`insight`、`growthEvidence`、`relatedIsland`、`relatedSkill`、`nextStep: String`、`usedAI: Bool`、任意 `stableSkill: String`、`occurredAt: Date`、`durationMinutes: Int`、`proposedDomainID: String`、`proposedSkillID: String`。`id` と `createdAt` は作成時に生成される。[定義](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L438)。
+`ReflectionSummary` は `id: String`、`createdAt: Date`、`happened`、`insight`、`growthEvidence`、`relatedIsland`、`relatedSkill`、`nextStep: String`、`usedAI: Bool`、任意 `stableSkill: String`、`occurredAt: Date`、`durationMinutes: Int`、`proposedDomainID: String`、`proposedSkillID: String`。`id` と `createdAt` は作成時に生成される。[定義](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L214)。
 
 `reflectionFacts` は、行動件数を `date` の期間で選ぶ一方、指定時点で存在した Evidence と Energy は `createdAt` を基準とする。新 Skill は期間前に Evidence がなく期間内の保存がある Skill として導出。これにより昨日の行動を今日保存した場合、行動日と増加を知り得た時点は異なる。**Implemented／静的確認**。[計算](../../Grow/Models/GrowthWorld.swift#L555)。
 

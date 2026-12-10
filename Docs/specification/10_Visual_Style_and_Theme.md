@@ -65,4 +65,4 @@ stateDiagram-v2
 
 ## 2026-12-07 テーマ回帰
 
-独立 Bundle ID・Demo で島→星→島を操作し、星選択後のアプリ再起動で選択の維持、6島の Level と進捗の一致を Simulator の表示で確認した。星詳細の Evidence 一件展開と日暦を確認。期間振り返り・手紙種別の未選択 capsule を 当時の共通テーマ色に変更し、成長 Moment の星テーマ主ボタン文字を白にした。両テーマの全ページ・全Modal、キーボード、VoiceOver、各画面サイズは未実行。対象外の見た目を変更したとは扱わない。[期間選択](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L505)、[手紙種別](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L1265)、[GrowthMoment](../../Grow/Features/Map/WorldView.swift#L1188)。
+独立 Bundle ID・Demo で島→星→島を操作し、星選択後のアプリ再起動で選択の維持、6島の Level と進捗の一致を Simulator の表示で確認した。星詳細の Evidence 一件展開と日暦を確認。期間振り返り・手紙種別の未選択 capsule を 当時の共通テーマ色に変更し、成長 Moment の星テーマ主ボタン文字を白にした。両テーマの全ページ・全Modal、キーボード、VoiceOver、各画面サイズは未実行。対象外の見た目を変更したとは扱わない。[期間選択](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L172)、[手紙種別](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L932)、[GrowthMoment](../../Grow/Features/Map/WorldView.swift#L1188)。

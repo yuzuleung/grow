@@ -7,11 +7,11 @@
 - **出力／保存**：`SavedAILetter` に生成時 snapshot と readAt を持ち、既読数は同一保存データから数える。未読を順次表示し既読にする挙動がある。
 - **境界**：Demo fixture はモデル推論を行わず `usedAI: true` で組み立てる。実生成と区別が必要。`milestone` scope が存在することだけから特定 Level Up 毎の自動生成を断定しない。
 - **テーマ／状態**：用紙表示は共通部品とテーマ値を用いるが全コントラストは未検証。Implemented／ポリシー key は自動テスト Verified、AIと UI は未検証。
-- **根拠**：[scope](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L44)、[受信箱](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L654)、[保存・生成](../../Grow/App/GrowAppState.swift#L353)、[policy](../../Grow/Models/GrowthWorld.swift#L207)。
+- **根拠**：[scope](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L44)、[受信箱](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L321)、[保存・生成](../../Grow/App/GrowAppState.swift#L353)、[policy](../../Grow/Models/GrowthWorld.swift#L207)。
 
 ## FEED-001 World／Home 文案
 
-World と Home に事実ベースの候補および AI 補助の文案生成がある。Home のローカル候補は内部 Energy の残数を表示しない。`GrowthFeedbackFeed` は直近の日・週・月、Skill／島・Level Up 等を利用し、生の長文をそのまま表示しないことを意図する。`preparedGrowthFeedback` は候補文字列から異なる2つを選ばせる。表示 view や候補作成は別実装なので両者を単一機構と断定しない。データなしの場合の一般文言あり。**Implemented／一部候補生成 Verified、表示タイミング未検証**。[ローカル候補](../../Grow/Models/GrowthWorld.swift#L719)、[AI選択](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1301)、[World](../../Grow/Features/Map/WorldView.swift#L2397)。
+World と Home に事実ベースの候補および AI 補助の文案生成がある。Home のローカル候補は内部 Energy の残数を表示しない。`GrowthFeedbackFeed` は直近の日・週・月、Skill／島・Level Up 等を利用し、生の長文をそのまま表示しないことを意図する。`preparedGrowthFeedback` は候補文字列から異なる2つを選ばせる。表示 view や候補作成は別実装なので両者を単一機構と断定しない。データなしの場合の一般文言あり。**Implemented／一部候補生成 Verified、表示タイミング未検証**。[ローカル候補](../../Grow/Models/GrowthWorld.swift#L719)、[AI選択](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1077)、[World](../../Grow/Features/Map/WorldView.swift#L1434)。
 
 ## FEED-002 Mimo Greeting
 
@@ -33,7 +33,7 @@ World と Home に事実ベースの候補および AI 補助の文案生成が�
 | 創作 | 今日は何をつくった？ | 例：イラストのラフを描いた |
 | その他 | 今日は何に取り組んだ？ | 文字を入力… |
 
-判定は domain の **名称文字列の完全一致**、styleによる一致ではない。**Implemented／静的確認**。[islandGuidance](../../Grow/Features/Map/WorldView.swift#L1559)。
+判定は domain の **名称文字列の完全一致**、styleによる一致ではない。**Implemented／静的確認**。[islandGuidance](../../Grow/Features/Map/DailyPromptModal.swift#L153)。
 
 ## FEED-005 Greeting 全文
 
@@ -144,4 +144,4 @@ World と Home に事実ベースの候補および AI 補助の文案生成が�
 
 ### LETTER-002 生成の開始と未読順序
 
-World の `onAppear` と scene が `.active` に変わる時に `ensureTodayLetters` を呼ぶ。Demo ではこの自動生成を行わない。手紙一覧の各期間は `createdAt` 降順だが、未読キューは `createdAt` **昇順**（古いものから）であり、最新未読を最初に開く仕様ではない。`openLetter` の時点で readAt を更新し、閉じた後に次を表示。手動生成は画面の `generateAndSaveLetter` から行われる。**Implemented／静的確認、UI未検証**。[発火](../../Grow/Features/Map/WorldView.swift#L166)、[unread](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L689)、[queue](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L920)。
+World の `onAppear` と scene が `.active` に変わる時に `ensureTodayLetters` を呼ぶ。Demo ではこの自動生成を行わない。手紙一覧の各期間は `createdAt` 降順だが、未読キューは `createdAt` **昇順**（古いものから）であり、最新未読を最初に開く仕様ではない。`openLetter` の時点で readAt を更新し、閉じた後に次を表示。手動生成は画面の `generateAndSaveLetter` から行われる。**Implemented／静的確認、UI未検証**。[発火](../../Grow/Features/Map/WorldView.swift#L166)、[unread](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L356)、[queue](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L587)。

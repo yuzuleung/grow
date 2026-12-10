@@ -16,7 +16,7 @@ Evidence 保存前後で record、新 Skill、Level Up を比較し、足跡や�
 
 ### VIS-004 詳細の表示件数と展開
 
-Skill は直近 Evidence 日順に並べ、初期状態では4 Skill、残りは「すべてのSkillを見る」で切り替える。選択中の Skill は一つ。Island World の足跡軌跡は最近20件、古い記録はカレンダー等で辿る。Constellation は最近6件から「すべて見る」で全件を表示する。本文は両スタイルで同じ `EvidenceDisclosure`、タイトルは1行表示、本文は全文を展開する。**Implemented／静的確認**。[Skill](../../Grow/Features/Map/IslandOverviewView.swift#L1111)、[Island footstep](../../Grow/Features/Map/IslandOverviewView.swift#L1402)。
+Skill は直近 Evidence 日順に並べ、初期状態では4 Skill、残りは「すべてのSkillを見る」で切り替える。選択中の Skill は一つ。Island World の足跡軌跡は最近20件、古い記録はカレンダー等で辿る。Constellation は最近6件から「すべて見る」で全件を表示する。本文は両スタイルで同じ `EvidenceDisclosure`、タイトルは1行表示、本文は全文を展開する。**Implemented／静的確認**。[Skill](../../Grow/Features/Map/IslandOverviewView.swift#L1111)、[Island footstep](../../Grow/Features/Map/IslandOverviewView.swift#L1240)。
 
 ## VIS-005 実画面への投影と未確認
 

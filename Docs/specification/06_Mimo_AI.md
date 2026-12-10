@@ -4,18 +4,18 @@
 
 ## AI-001 モデルと実行状態
 
-`FoundationModels` の `SystemLanguageModel.default` と `LanguageModelSession` を使用する。iOS 26 以上かつ availability が available の場合を中心に呼び出し、複数経路は `#if !targetEnvironment(simulator)` でシミュレータから実行しない。端末モデルの製品名／重み／OS が内部で選ぶバージョンはコードから確認できない。AIModelScheduler は interactive／background を直列制御し待機・推論を計測する。Debug に feature、availability、outcome、fallback、失敗理由、validation、待機／推論／検証時間、context推定を記録。Mimo 生出力は Debug で任意の単回メモリ捕捉。**Implemented／静的確認、実機AI未検証**。[診断](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1)、[scheduler](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L176)、[availability](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L600)。
+`FoundationModels` の `SystemLanguageModel.default` と `LanguageModelSession` を使用する。iOS 26 以上かつ availability が available の場合を中心に呼び出し、複数経路は `#if !targetEnvironment(simulator)` でシミュレータから実行しない。端末モデルの製品名／重み／OS が内部で選ぶバージョンはコードから確認できない。AIModelScheduler は interactive／background を直列制御し待機・推論を計測する。Debug に feature、availability、outcome、fallback、失敗理由、validation、待機／推論／検証時間、context推定を記録。Mimo 生出力は Debug で任意の単回メモリ捕捉。**Implemented／静的確認、実機AI未検証**。[診断](../../Grow/Features/AddGrowth/AIExecution.swift#L1)、[scheduler](../../Grow/Features/AddGrowth/AIExecution.swift#L176)、[availability](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L376)。
 
 ## AI-002 Mimo 対話
 
 - **入口／入力**：World、島、既存会話。日別履歴から今回の未保存話題を切り出し、現ユーザー発言を一度だけ送る。島名は自由会話を制限しない参考値。会話は日単位で UserDefaults に保存。
 - **実行**：topic／turn 数が一致すれば `MimoSessionController` は session を再利用。容量超過時は過去を要約し末尾 turn を残す session で再試行。応答は最大512 tokens。元の内容をトリム／役割表示等を整理しローカルで検証する。
 - **実際の instruction**：`あなたはMimo。本人の振り返りを支える日本語の対話相手です。本人の発言に自然に寄り添い、必要なときだけ一つ質問してください。本人の代わりに発言せず、述べられていない事実を作らないでください。過去の話を今日の出来事と決めつけないでください。` `mimoInstructions` の profile、direction、historicalEvidence、previousSummary 引数は現行本文には埋め込まれない。必要に応じ島名が追加される。
-- **失敗**：空等の不正応答、生成エラー、利用不可は状態として通知し会話を保ち、再試行できる。固定質問 fallback は通常の失敗応答として使わない。検証分類には repeatedGreeting 等の品質警告もあるが、実際の拒否条件は `validate` の分岐を参照。**Implemented／静的確認、実機会話・安全性は未検証**。[session](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L282)、[指示とreply](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1056)、[validation](../../Grow/Models/GrowthWorld.swift#L771)、[会話](../../Grow/Features/Map/ReflectionChatView.swift#L90)。
+- **失敗**：空等の不正応答、生成エラー、利用不可は状態として通知し会話を保ち、再試行できる。固定質問 fallback は通常の失敗応答として使わない。検証分類には repeatedGreeting 等の品質警告もあるが、実際の拒否条件は `validate` の分岐を参照。**Implemented／静的確認、実機会話・安全性は未検証**。[session](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L58)、[指示とreply](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L832)、[validation](../../Grow/Models/GrowthWorld.swift#L771)、[会話](../../Grow/Features/Map/ReflectionChatStore.swift#L88)。
 
 ## AI-003 会話の振り返り
 
-「まとめる」や整理意図から現在の話題の本人発話をまとめ `GrowthOrganizer.organize(feature: .mimoOrganize)` に渡す。過去の savedRecord を境界とし、結果を確認・編集・保存する。60秒 timeout はタスクを cancel、会話は保持し再試行可能。**Implemented／静的確認。端末上の成功・品質は未検証**。[境界](../../Grow/Features/Map/ReflectionChatView.swift#L152)、[summarize](../../Grow/Features/Map/ReflectionChatView.swift#L637)、[保存](../../Grow/Features/Map/ReflectionChatView.swift#L955)。
+「まとめる」や整理意図から現在の話題の本人発話をまとめ `GrowthOrganizer.organize(feature: .mimoOrganize)` に渡す。過去の savedRecord を境界とし、結果を確認・編集・保存する。60秒 timeout はタスクを cancel、会話は保持し再試行可能。**Implemented／静的確認。端末上の成功・品質は未検証**。[境界](../../Grow/Features/Map/ReflectionChatView.swift#L60)、[summarize](../../Grow/Features/Map/ReflectionChatView.swift#L545)、[保存](../../Grow/Features/Map/ReflectionChatView.swift#L863)。
 
 ## AI-004 全 AI 呼び出しと Prompt 参照
 
@@ -23,14 +23,14 @@
 
 | 機能 | instruction / 入力・出力 | 根拠 |
 |---|---|---|
-| Quick／Mimo 整理 | 現在入力のみを事実とし同一行動を統合、既存島Skill／親子関係は分類参考。`QuickSingleResult`／`QuickGrowthResult`、excerpt/title/detail/island/skill/minutes 等。800 tokens、条件付き audit 128。 | [schema](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L508)、[実行 prompt](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L626) |
-| Mimo 会話 | 上記の短い system instruction、直前会話／topic と現在の発言。最大512 tokens。 | [reply](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1056) |
+| Quick／Mimo 整理 | 現在入力のみを事実とし同一行動を統合、既存島Skill／親子関係は分類参考。`QuickSingleResult`／`QuickGrowthResult`、excerpt/title/detail/island/skill/minutes 等。800 tokens、条件付き audit 128。 | [schema](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L284)、[実行 prompt](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L402) |
+| Mimo 会話 | 上記の短い system instruction、直前会話／topic と現在の発言。最大512 tokens。 | [reply](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L832) |
 | World／Home feed | `reflectHome` は Home から呼ばれ候補から選択する。未使用の `reflectWorldFeedback` は ver8 で削除。 | [feedback](../../Grow/Features/AddGrowth/GrowthOrganizer.swift) |
-| 期間振り返り | 期間 facts を解釈、1〜2文と小さな次の一歩。AI不使用時も事実は表示。 | [review](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1333) |
-| 手紙 | 期間事実・番号の整合等を検証、真正 AI 成功分を保存。 | [letter](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1387) |
+| 期間振り返り | 期間 facts を解釈、1〜2文と小さな次の一歩。AI不使用時も事実は表示。 | [review](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1109) |
+| 手紙 | 期間事実・番号の整合等を検証、真正 AI 成功分を保存。 | [letter](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1163) |
 | Morning | 最近7日・最大6件と活発 Skill、任意 goal。action と通知／popup／午前午後 chat を生成し55文字以下等を検証。 | [morning](../../Grow/App/GrowAppState.swift#L698) |
 
-`GrowthOrganizeRules.instructions` や `AIBehaviorRules` は共通文言として存在するが、全てが全機能へ自動注入されるわけではない。compact Quick instruction は個別に生成する。[規則](../../Grow/Models/GrowthWorld.swift#L936)、[旧 instruction](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L610)。
+`GrowthOrganizeRules.instructions` や `AIBehaviorRules` は共通文言として存在するが、全てが全機能へ自動注入されるわけではない。compact Quick instruction は個別に生成する。[規則](../../Grow/Models/GrowthWorld.swift#L936)、[旧 instruction](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L386)。
 
 ## AI-005 Instruction 原文の監査用抜粋
 
@@ -121,19 +121,19 @@ instructions: """
 
 ## AI-006 出力 schema と失敗分類
 
-Quick用 `QuickGrowthCandidate` は `excerpt/title/detail/island/skill: String` と `minutes: Int`、`QuickGrowthResult` は候補配列・question・guidance、単一版は `candidate`。旧 `SuggestedGrowthOrganization` は候補の isGrowthCandidate、growthTypes、experienceTitle、detailSummary、suggestedIsland／Skill、新規提案、durationMinutes、confidence、followUpQuestion、reflection、nextStep を持つが、Quick／Mimo の通常経路は compact schema へ早期分岐する。各 `@Guide` 原文は [schema 定義](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L458) を参照。Morning は action／notification／popup／morningChat／afternoonChat、Review は change／nextStep、Letter は opening／changes／remember／nextStep 等。
+Quick用 `QuickGrowthCandidate` は `excerpt/title/detail/island/skill: String` と `minutes: Int`、`QuickGrowthResult` は候補配列・question・guidance、単一版は `candidate`。旧 `SuggestedGrowthOrganization` は候補の isGrowthCandidate、growthTypes、experienceTitle、detailSummary、suggestedIsland／Skill、新規提案、durationMinutes、confidence、followUpQuestion、reflection、nextStep を持つが、Quick／Mimo の通常経路は compact schema へ早期分岐する。各 `@Guide` 原文は [schema 定義](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L234) を参照。Morning は action／notification／popup／morningChat／afternoonChat、Review は change／nextStep、Letter は opening／changes／remember／nextStep 等。
 
-`AIAvailability` は available、simulator、unsupportedOS、deviceIneligible、intelligenceDisabled、modelNotReady、unknown。`AIOutcome` は success／unavailable／generationFailed／validationFailed／skipped。理由は contextTooLong、guardrail、decodingFailure、rateLimited、refusal 等を含む。Debug は直近150 status、任意の原文捕捉、背景生成停止スイッチを持つ。空出力、明確な役割混同、入力の丸写し、裏付けのない具体的な主張等は検証され、繰り返し挨拶／長さ等は警告扱いの分岐がある。出力後の加工や制約が品質・事実性を保証するものではない。**Implemented／診断型のテスト Verified、実際のAI生成未検証**。[status](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L6)、[検証](../../Grow/Models/GrowthWorld.swift#L788)。
+`AIAvailability` は available、simulator、unsupportedOS、deviceIneligible、intelligenceDisabled、modelNotReady、unknown。`AIOutcome` は success／unavailable／generationFailed／validationFailed／skipped。理由は contextTooLong、guardrail、decodingFailure、rateLimited、refusal 等を含む。Debug は直近150 status、任意の原文捕捉、背景生成停止スイッチを持つ。空出力、明確な役割混同、入力の丸写し、裏付けのない具体的な主張等は検証され、繰り返し挨拶／長さ等は警告扱いの分岐がある。出力後の加工や制約が品質・事実性を保証するものではない。**Implemented／診断型のテスト Verified、実際のAI生成未検証**。[status](../../Grow/Features/AddGrowth/AIExecution.swift#L6)、[検証](../../Grow/Models/GrowthWorld.swift#L788)。
 
 ## AI-007 Mimo・Home Chat の実行差と継続
 
 Home の「AIと話す」、World、島詳細は共通の `ReflectionChatView` を開く。旧 HomeChat とその専用 AI 呼出しは ver8 で削除した。[Home入口](../../Grow/Features/Map/WorldView.swift)。
 
-Mimo は profile、direction、過去5件、前回 summary を関数に渡すが、profile／direction／過去／summary は通常の `mimoInstructions` に挿入されない。過去／summary はローカル `validate` の事実照合には渡される。入口島名があれば system instruction に付加。現在 topic の会話は session transcript に渡り、保存済み記録は topic の境界となる。[呼出し](../../Grow/Features/Map/ReflectionChatView.swift#L578)、[instructions](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1056)。
+Mimo は profile、direction、過去5件、前回 summary を関数に渡すが、profile／direction／過去／summary は通常の `mimoInstructions` に挿入されない。過去／summary はローカル `validate` の事実照合には渡される。入口島名があれば system instruction に付加。現在 topic の会話は session transcript に渡り、保存済み記録は topic の境界となる。[呼出し](../../Grow/Features/Map/ReflectionChatView.swift#L486)、[instructions](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L832)。
 
-回答生成は `maximumResponseTokens: 512`、長い会話は context overflow 時に要約し新 session で1回再試行する。SDK の finish reason に依存せず、80文字未満は続きなし、300文字以上または80文字以上で終端が句読点・閉じ記号でない場合に「続き」を提案。押下すると「続きを教えてください。」を**person メッセージとして保存して**新たに送信する。必ず token 上限で途切れたと判定しているわけではなく、ストリーミングではなく `respond` の最終 content を使う。[判定](../../Grow/Models/GrowthWorld.swift#L775)、[続き](../../Grow/Features/Map/ReflectionChatView.swift#L568)、[生成](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L345)。
+回答生成は `maximumResponseTokens: 512`、長い会話は context overflow 時に要約し新 session で1回再試行する。SDK の finish reason に依存せず、80文字未満は続きなし、300文字以上または80文字以上で終端が句読点・閉じ記号でない場合に「続き」を提案。押下すると「続きを教えてください。」を**person メッセージとして保存して**新たに送信する。必ず token 上限で途切れたと判定しているわけではなく、ストリーミングではなく `respond` の最終 content を使う。[判定](../../Grow/Models/GrowthWorld.swift#L775)、[続き](../../Grow/Features/Map/ReflectionChatView.swift#L476)、[生成](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L121)。
 
-Quickは context超過や一部の検証失敗に最大1回の縮約再試行、明確な要確認は質問、失敗は手動記録／再試行。Mimo返信失敗は送信済みメッセージを保持し再試行。summary のみ60秒の timeout がある。Morningは一般文、島 insight・Home等はローカル fallback、手紙は AI 成功したものだけ通常保存し、Review はローカル事実を先に表示する。通話系全体に共通 timeout があるとは確認できない。[organize](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L626)、[summary](../../Grow/Features/Map/ReflectionChatView.swift#L637)。
+Quickは context超過や一部の検証失敗に最大1回の縮約再試行、明確な要確認は質問、失敗は手動記録／再試行。Mimo返信失敗は送信済みメッセージを保持し再試行。summary のみ60秒の timeout がある。Morningは一般文、島 insight・Home等はローカル fallback、手紙は AI 成功したものだけ通常保存し、Review はローカル事実を先に表示する。通話系全体に共通 timeout があるとは確認できない。[organize](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L402)、[summary](../../Grow/Features/Map/ReflectionChatView.swift#L545)。
 
 ### 可達 AI の schema 原文
 
@@ -227,61 +227,61 @@ private struct SuggestedDeepLetter {
 
 下記は static source の `prompt` 作成式と、その近傍の行番号。`context` の値は個人の入力・記録を含み得るため展開結果を記載しない。複数行の Context 型、条件付き要素と全文は各リンク先の呼出し元を参照する。Debug 専用比較と旧経路も明示し、通常到達可能性を同一視しない。
 
-- [Grow/Features/AddGrowth/GrowthOrganizer.swift:336](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L336)
+- [Grow/Features/AddGrowth/GrowthOrganizer.swift:336](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L112)
 
 ```swift
 let prompt = String(decoding: data, as: UTF8.self)
 ```
 
-- [Grow/Features/AddGrowth/GrowthOrganizer.swift:672](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L672)
+- [Grow/Features/AddGrowth/GrowthOrganizer.swift:672](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L448)
 
 ```swift
 let prompt = String(decoding: try JSONEncoder().encode(context), as: UTF8.self)
 ```
 
-- [Grow/Features/AddGrowth/GrowthOrganizer.swift:772](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L772)
+- [Grow/Features/AddGrowth/GrowthOrganizer.swift:772](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L548)
 
 ```swift
 let auditPrompt = String(decoding: try JSONEncoder().encode(unique.map { AuditItem(excerpt: $0.sourceExcerpt, title: $0.draft.experienceTitle, detail: $0.draft.evidenceText) }), as: UTF8.self)
 ```
 
-- [Grow/Features/AddGrowth/GrowthOrganizer.swift:885](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L885)
+- [Grow/Features/AddGrowth/GrowthOrganizer.swift:885](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L661)
 
 ```swift
 let prompt = String(decoding: try JSONEncoder().encode(context), as: UTF8.self)
 ```
 
-- [Grow/Features/AddGrowth/GrowthOrganizer.swift:947](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L947)
+- [Grow/Features/AddGrowth/GrowthOrganizer.swift:947](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L723)
 
 ```swift
 let auditPrompt = """
 ```
 
-- [Grow/Features/AddGrowth/GrowthOrganizer.swift:1025](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1025)
+- [Grow/Features/AddGrowth/GrowthOrganizer.swift:1025](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L801)
 
 ```swift
 let prompt = String(decoding: try JSONEncoder().encode(context), as: UTF8.self)
 ```
 
-- [Grow/Features/AddGrowth/GrowthOrganizer.swift:1258](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1258)
+- [Grow/Features/AddGrowth/GrowthOrganizer.swift:1258](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1034)
 
 ```swift
 let prompt = String(decoding: try JSONEncoder().encode(context), as: UTF8.self)
 ```
 
-- [Grow/Features/AddGrowth/GrowthOrganizer.swift:1312](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1312)
+- [Grow/Features/AddGrowth/GrowthOrganizer.swift:1312](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1088)
 
 ```swift
 let prompt = String(decoding: try JSONEncoder().encode(lines), as: UTF8.self)
 ```
 
-- [Grow/Features/AddGrowth/GrowthOrganizer.swift:1360](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1360)
+- [Grow/Features/AddGrowth/GrowthOrganizer.swift:1360](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1136)
 
 ```swift
 let prompt = String(decoding: try JSONEncoder().encode(context), as: UTF8.self)
 ```
 
-- [Grow/Features/AddGrowth/GrowthOrganizer.swift:1463](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1463)
+- [Grow/Features/AddGrowth/GrowthOrganizer.swift](../../Grow/Features/AddGrowth/GrowthOrganizer.swift)
 
 ```swift
 let prompt = String(decoding: try JSONEncoder().encode(context), as: UTF8.self)
@@ -310,14 +310,14 @@ private struct GeneratedMorningSuggestion {
 
 Quick の初回 instruction は AI-005 の文字列に `skillsは既存IDと親子関係...` の分類説明を追加し、context 超過・検証再試行時は短縮版を使う。モデル入力は JSON の `selectedIsland`、`selectedIslandID`、`islands`（id/name）、`skills`（id/parentId/island/name/recent）、`input`、`fullContext` で、現行では `fullContext` は nil。最近のタイトルは分類の参考、現在入力は抽出対象。共通文言の実装原文と、機能ごとに注入されるかは以下のコードを参照。
 
-- [Quick prompt とコンテキスト](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L646)
+- [Quick prompt とコンテキスト](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L422)
 - [Next Step／会話／Morning 共通文言](../../Grow/Models/GrowthWorld.swift#L936)
-- [出力言語の選択と instruction](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1504)
+- [出力言語の選択と instruction](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1102)
 - [Morning の入力項目・生成指示](../../Grow/App/GrowAppState.swift#L698)
-- [Review の入力項目・生成指示](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1333)
-- [Letter の入力項目・生成指示](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1387)
+- [Review の入力項目・生成指示](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1109)
+- [Letter の入力項目・生成指示](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1163)
 
-ユーザー設定は automatic／日本語／英語／簡体中国語だが、Mimo の現行 `mimoInstructions` は固定の日本語文字列であり、引数に渡す profile の言語設定をその関数内では使わない。**静的確認／実機出力の言語は未検証**。[Mimo](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1056)。
+ユーザー設定は automatic／日本語／英語／簡体中国語だが、Mimo の現行 `mimoInstructions` は固定の日本語文字列であり、引数に渡す profile の言語設定をその関数内では使わない。**静的確認／実機出力の言語は未検証**。[Mimo](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L832)。
 
 ## AI-010 実際の補助 instruction と文字列組立（ソース）
 
@@ -339,7 +339,7 @@ enum AIBehaviorRules {
 
 ```
 
-### Quick の条件付き instruction と入力（[Grow/Features/AddGrowth/GrowthOrganizer.swift:667](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L667)）
+### Quick の条件付き instruction と入力（[Grow/Features/AddGrowth/GrowthOrganizer.swift:667](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L443)）
 
 ```swift
                         let matched = GrowthOrganizeRules.quickContext(world: world, input: chunk, selectedID: domainID, compact: attempt > 0)
@@ -358,7 +358,7 @@ enum AIBehaviorRules {
                         execution.context = AIContextMetrics(stage: feature == .mimoOrganize ? (attempt == 0 ? "mimoSummaryPrimary" : "mimoSummaryCompactRetry") : (attempt == 0 ? "quickPrimary" : "quickCompactRetry"), attempt: attempt + 1, chunk: chunkIndex + 1, chunks: chunks.count, instructionTokens: a, promptTokens: b, schemaTokens: c, legacyTokens: legacyCount, outputReserve: 800, measured: measured, islandCount: matched.domains.count, skillCount: matched.skills.count)
 ```
 
-### 候補の再照合（[Grow/Features/AddGrowth/GrowthOrganizer.swift:763](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L763)）
+### 候補の再照合（[Grow/Features/AddGrowth/GrowthOrganizer.swift:763](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L539)）
 
 ```swift
                 let unique = deduplicated(all, matchExcerpt: true)
@@ -386,7 +386,7 @@ enum AIBehaviorRules {
                         do {
 ```
 
-### Mimo instructions（[Grow/Features/AddGrowth/GrowthOrganizer.swift:1056](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1056)）
+### Mimo instructions（[Grow/Features/AddGrowth/GrowthOrganizer.swift:1056](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L832)）
 
 ```swift
     private static func mimoInstructions(profile: GrowProfile, currentDirection: String, historicalEvidence: [String], previousSummary: String?) throws -> String {
@@ -396,7 +396,7 @@ enum AIBehaviorRules {
 
 ```
 
-### Mimo の島文脈と再試行（[Grow/Features/AddGrowth/GrowthOrganizer.swift:1074](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1074)）
+### Mimo の島文脈と再試行（[Grow/Features/AddGrowth/GrowthOrganizer.swift:1074](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L850)）
 
 ```swift
         guard !trimmed.isEmpty else { return AIResponse(value: nil, status: execution.finish(.skipped, reason: .noInput)) }
@@ -414,7 +414,7 @@ enum AIBehaviorRules {
                 let rawReply = try await controller.respond(to: trimmed, topic: topicID, turns: recentConversation, instructions: activeInstructions, execution: execution)
 ```
 
-### 出力言語指示（[Grow/Features/AddGrowth/GrowthOrganizer.swift:1504](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1504)）
+### 出力言語指示（[Grow/Features/AddGrowth/GrowthOrganizer.swift:1102](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1102)）
 
 ```swift
     private static func resolveOutputLanguage(
@@ -453,7 +453,7 @@ enum AIBehaviorRules {
 
 ### 2026-12-07 修復後の入力差分
 
-期間回顧 `interpretGrowthReview` の `changes` には島名・前後 Level・新 Skill を残し、内部 Energy の前後数値を渡さない。生成文の実機検証は未実施。以前の監査時コード断片は現在の呼出し元と照合し、相違は本節を優先する。[呼出し元](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1333)。
+期間回顧 `interpretGrowthReview` の `changes` には島名・前後 Level・新 Skill を残し、内部 Energy の前後数値を渡さない。生成文の実機検証は未実施。以前の監査時コード断片は現在の呼出し元と照合し、相違は本節を優先する。[呼出し元](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1109)。
 
 ### ver7 旧会話タスクへの保護
 

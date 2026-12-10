@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AB1000000000000000000905 /* AIExecution.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000000000000000000905 /* AIExecution.swift */; };
+		AB1000000000000000000904 /* HomeIslandDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000000000000000000904 /* HomeIslandDetailView.swift */; };
+		AB1000000000000000000903 /* DailyPromptModal.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000000000000000000903 /* DailyPromptModal.swift */; };
+		AB1000000000000000000902 /* ReflectionChatStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000000000000000000902 /* ReflectionChatStore.swift */; };
+		AB1000000000000000000901 /* RecordHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2000000000000000000901 /* RecordHistoryView.swift */; };
         A1F000000000000000000001 /* GrowSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F000000000000000000001 /* GrowSmokeTests.swift */; };
         F1B100000000000000000001 /* MimoGreeting.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B200000000000000000001 /* MimoGreeting.swift */; };
         F1B100000000000000000002 /* WorldVisualStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B200000000000000000002 /* WorldVisualStyle.swift */; };
@@ -63,6 +68,11 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		AB2000000000000000000905 /* AIExecution.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIExecution.swift; sourceTree = "<group>"; };
+		AB2000000000000000000904 /* HomeIslandDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeIslandDetailView.swift; sourceTree = "<group>"; };
+		AB2000000000000000000903 /* DailyPromptModal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyPromptModal.swift; sourceTree = "<group>"; };
+		AB2000000000000000000902 /* ReflectionChatStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReflectionChatStore.swift; sourceTree = "<group>"; };
+		AB2000000000000000000901 /* RecordHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordHistoryView.swift; sourceTree = "<group>"; };
         A2F000000000000000000001 /* GrowSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GrowUITests/GrowSmokeTests.swift; sourceTree = "<group>"; };
         A2F000000000000000000002 /* GrowUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GrowUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
         F1B200000000000000000001 /* MimoGreeting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MimoGreeting.swift; sourceTree = "<group>"; };
@@ -217,9 +227,12 @@
 			children = (
 				A20000000000000000000009 /* HomeMapView.swift */,
 				A2000000000000000000001A /* WorldView.swift */,
+				AB2000000000000000000904 /* HomeIslandDetailView.swift */,
+				AB2000000000000000000903 /* DailyPromptModal.swift */,
 				F1B200000000000000000004 /* ConstellationWorldView.swift */,
 				A2000000000000000000001B /* IslandOverviewView.swift */,
 				F20000000000000000000001 /* ReflectionChatView.swift */,
+				AB2000000000000000000902 /* ReflectionChatStore.swift */,
 				C20000000000000000000001 /* MeView.swift */,
 			);
 			path = Map;
@@ -230,6 +243,7 @@
 			children = (
 				A2000000000000000000000B /* AddGrowthView.swift */,
 				B20000000000000000000001 /* GrowthOrganizer.swift */,
+				AB2000000000000000000905 /* AIExecution.swift */,
 			);
 			path = AddGrowth;
 			sourceTree = "<group>";
@@ -238,6 +252,7 @@
 			isa = PBXGroup;
 			children = (
 				A2000000000000000000000E /* GrowthOverTimeView.swift */,
+				AB2000000000000000000901 /* RecordHistoryView.swift */,
 			);
 			path = GrowthHistory;
 			sourceTree = "<group>";
@@ -397,6 +412,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AB1000000000000000000905 /* AIExecution.swift in Sources */,
+				AB1000000000000000000904 /* HomeIslandDetailView.swift in Sources */,
+				AB1000000000000000000903 /* DailyPromptModal.swift in Sources */,
+				AB1000000000000000000902 /* ReflectionChatStore.swift in Sources */,
+				AB1000000000000000000901 /* RecordHistoryView.swift in Sources */,
                 F1B100000000000000000001 /* MimoGreeting.swift in Sources */,
                 F1B100000000000000000002 /* WorldVisualStyle.swift in Sources */,
                 F1B100000000000000000003 /* ConstellationLayout.swift in Sources */,
