@@ -94,6 +94,7 @@ enum AILetterScope: String, CaseIterable, Identifiable {
 /// The album is the factual, chronological doorway from Home. Reflection is
 /// reachable from here, but a person can still simply browse what they saved.
 struct RecordHistoryView: View {
+    @Environment(\.growTheme) private var theme
     @EnvironmentObject private var appState: GrowAppState
     @Binding var path: [GrowRoute]
     @State private var selectedDay: Date?
@@ -165,7 +166,7 @@ struct RecordHistoryView: View {
                     Text("記録の履歴").font(.system(size: 29, weight: .bold, design: .rounded))
                     Text("これまでの出来事や、Mimoとの会話を振り返れます。")
                         .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(GrowColors.secondaryText)
+                        .foregroundStyle(theme.secondaryText)
                 }
 
                 Button { path.append(.reflection) } label: {
@@ -175,9 +176,9 @@ struct RecordHistoryView: View {
                         Image(systemName: "chevron.right")
                     }
                     .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(GrowColors.seaBlue)
+                    .foregroundStyle(theme.seaBlue)
                     .padding(.horizontal, 16).frame(height: 48)
-                    .background(GrowColors.adaptiveWhite.opacity(0.64), in: Capsule())
+                    .background(theme.adaptiveWhite.opacity(0.64), in: Capsule())
                 }.buttonStyle(.plain)
 
                 Picker("記録の種類", selection: $recordType) {
@@ -196,14 +197,14 @@ struct RecordHistoryView: View {
                             }
                         Button("この日を表示") { selectedDay = calendarDay; showsCalendar = false }
                             .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(GrowColors.seaBlue)
+                            .foregroundStyle(theme.seaBlue)
                     }
-                    .padding(12).background(GrowColors.adaptiveWhite.opacity(0.82), in: RoundedRectangle(cornerRadius: 20))
+                    .padding(12).background(theme.adaptiveWhite.opacity(0.82), in: RoundedRectangle(cornerRadius: 20))
                 }
                 if groupedDays.isEmpty {
                     Text(appState.world.evidence.isEmpty && conversations.isEmpty ? "まだ記録はありません。" : "この条件に合う記録はありません。")
                         .font(.system(size: 15, weight: .medium, design: .rounded))
-                        .foregroundStyle(GrowColors.secondaryText)
+                        .foregroundStyle(theme.secondaryText)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 24)
                 } else {
                     LazyVStack(alignment: .leading, spacing: 23) {
@@ -211,7 +212,7 @@ struct RecordHistoryView: View {
                             VStack(alignment: .leading, spacing: 10) {
                                 Text(day, format: .dateTime.year().month().day().weekday(.wide))
                                     .font(.system(size: 15, weight: .bold, design: .rounded))
-                                    .foregroundStyle(GrowColors.text)
+                                    .foregroundStyle(theme.text)
                                 ForEach(items.filter { Calendar.current.isDate($0.date, inSameDayAs: day) }) { item in
                                     switch item {
                                     case .evidence(let evidence):
@@ -241,7 +242,7 @@ struct RecordHistoryView: View {
             .padding(.horizontal, GrowMetrics.pagePadding).padding(.top, 18).padding(.bottom, 72)
             .frame(maxWidth: 620, alignment: .leading)
         }
-        .foregroundStyle(GrowColors.text)
+        .foregroundStyle(theme.text)
         .background { GrowSeaBackground() }
         .navigationTitle("記録の履歴").navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -270,10 +271,10 @@ struct RecordHistoryView: View {
             Spacer(minLength: 0)
         }
         .font(.system(size: 13, weight: .semibold, design: .rounded))
-        .foregroundStyle(GrowColors.seaBlue)
+        .foregroundStyle(theme.seaBlue)
         .buttonStyle(.plain)
         .padding(.horizontal, 14).padding(.vertical, 12)
-        .background(GrowColors.adaptiveWhite.opacity(0.64), in: RoundedRectangle(cornerRadius: 16))
+        .background(theme.adaptiveWhite.opacity(0.64), in: RoundedRectangle(cornerRadius: 16))
     }
 
     private func toggle(_ id: String) {
@@ -307,6 +308,7 @@ struct RecordHistoryView: View {
 }
 
 private struct HistoryEvidenceRow: View {
+    @Environment(\.growTheme) private var theme
     let evidence: GrowthEvidence
     let skill: String?
     let island: String?
@@ -318,24 +320,24 @@ private struct HistoryEvidenceRow: View {
             Button(action: toggle) {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "shoeprints.fill")
-                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(GrowColors.seaBlue)
-                        .frame(width: 32, height: 32).background(GrowColors.softBlue.opacity(0.7), in: Circle())
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(theme.seaBlue)
+                        .frame(width: 32, height: 32).background(theme.softBlue.opacity(0.7), in: Circle())
                     VStack(alignment: .leading, spacing: 5) {
                         Text(verbatim: evidence.title.isEmpty ? (skill ?? "記録") : evidence.title)
                             .font(.system(size: 16, weight: .bold, design: .rounded))
                             .fixedSize(horizontal: false, vertical: true)
                         Text([island, skill].compactMap { $0 }.joined(separator: "  ·  "))
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .foregroundStyle(theme.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
                         if let minutes = evidence.durationMinutes {
                             Label("\(minutes)分", systemImage: "clock")
-                                .font(.system(size: 11, weight: .medium)).foregroundStyle(GrowColors.secondaryText)
+                                .font(.system(size: 11, weight: .medium)).foregroundStyle(theme.secondaryText)
                         }
                     }
                     Spacer(minLength: 0)
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 12, weight: .bold)).foregroundStyle(GrowColors.seaBlue)
+                        .font(.system(size: 12, weight: .bold)).foregroundStyle(theme.seaBlue)
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }.buttonStyle(.plain)
             if isExpanded {
@@ -343,16 +345,17 @@ private struct HistoryEvidenceRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if evidence.photoCount > 0 {
                     Label("写真 \(evidence.photoCount)枚", systemImage: "photo")
-                        .font(.system(size: 11)).foregroundStyle(GrowColors.secondaryText)
+                        .font(.system(size: 11)).foregroundStyle(theme.secondaryText)
                 }
             }
         }
         .padding(15).frame(maxWidth: .infinity, alignment: .leading)
-        .background(GrowColors.adaptiveWhite.opacity(0.68), in: RoundedRectangle(cornerRadius: 17))
+        .background(theme.adaptiveWhite.opacity(0.68), in: RoundedRectangle(cornerRadius: 17))
     }
 }
 
 private struct HistoryConversationRow: View {
+    @Environment(\.growTheme) private var theme
     let messages: [ReflectionChatMessage]
     let summary: String?
 
@@ -365,21 +368,22 @@ private struct HistoryConversationRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "bubble.left.and.bubble.right.fill")
-                .font(.system(size: 14)).foregroundStyle(GrowColors.seaBlue)
-                .frame(width: 32, height: 32).background(GrowColors.softBlue.opacity(0.7), in: Circle())
+                .font(.system(size: 14)).foregroundStyle(theme.seaBlue)
+                .frame(width: 32, height: 32).background(theme.softBlue.opacity(0.7), in: Circle())
             VStack(alignment: .leading, spacing: 4) {
                 Text("Mimoとの会話").font(.system(size: 15, weight: .bold, design: .rounded))
-                Text(verbatim: preview).font(.system(size: 12)).foregroundStyle(GrowColors.secondaryText).lineLimit(2)
+                Text(verbatim: preview).font(.system(size: 12)).foregroundStyle(theme.secondaryText).lineLimit(2)
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(GrowColors.seaBlue)
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(theme.seaBlue)
         }
         .padding(15).frame(maxWidth: .infinity, alignment: .leading)
-        .background(GrowColors.adaptiveWhite.opacity(0.68), in: RoundedRectangle(cornerRadius: 17))
+        .background(theme.adaptiveWhite.opacity(0.68), in: RoundedRectangle(cornerRadius: 17))
     }
 }
 
 private struct HistoryConversationDetail: View {
+    @Environment(\.growTheme) private var theme
     let messages: [ReflectionChatMessage]
     let date: Date
 
@@ -387,13 +391,13 @@ private struct HistoryConversationDetail: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text(date, format: .dateTime.year().month().day().weekday(.wide))
-                    .font(.headline).foregroundStyle(GrowColors.secondaryText)
+                    .font(.headline).foregroundStyle(theme.secondaryText)
                 HistoryTranscript(messages: messages)
             }
             .padding(GrowMetrics.pagePadding)
             .frame(maxWidth: 620, alignment: .leading)
         }
-        .foregroundStyle(GrowColors.text)
+        .foregroundStyle(theme.text)
         .background { GrowSeaBackground() }
         .navigationTitle("Mimoとの会話")
         .navigationBarTitleDisplayMode(.inline)
@@ -401,17 +405,18 @@ private struct HistoryConversationDetail: View {
 }
 
 private struct HistoryTranscript: View {
+    @Environment(\.growTheme) private var theme
     let messages: [ReflectionChatMessage]
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(messages) { message in
                 VStack(alignment: .leading, spacing: 3) {
                     Text(message.role == .person ? "あなた" : (message.role == .mimo ? "Mimo" : "記録"))
-                        .font(.system(size: 11, weight: .bold)).foregroundStyle(GrowColors.seaBlue)
+                        .font(.system(size: 11, weight: .bold)).foregroundStyle(theme.seaBlue)
                     Text(verbatim: message.text).font(.system(size: 13, weight: .medium, design: .rounded))
                         .fixedSize(horizontal: false, vertical: true)
                     if message.photoCount > 0 {
-                        Text("写真 \(message.photoCount)枚").font(.system(size: 11)).foregroundStyle(GrowColors.secondaryText)
+                        Text("写真 \(message.photoCount)枚").font(.system(size: 11)).foregroundStyle(theme.secondaryText)
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -420,6 +425,7 @@ private struct HistoryTranscript: View {
 }
 
 struct GrowthOverTimeView: View {
+    @Environment(\.growTheme) private var theme
     @EnvironmentObject private var appState: GrowAppState
     @Binding var path: [GrowRoute]
     @State private var selectedRange: GrowthReviewRange = .month
@@ -483,7 +489,7 @@ struct GrowthOverTimeView: View {
             .padding(.bottom, 72)
             .frame(maxWidth: 620, alignment: .leading)
         }
-        .foregroundStyle(GrowColors.text)
+        .foregroundStyle(theme.text)
         .background { GrowSeaBackground() }
         .navigationTitle("成長を振り返る")
         .navigationBarTitleDisplayMode(.inline)
@@ -498,7 +504,7 @@ struct GrowthOverTimeView: View {
                 .font(.system(size: 29, weight: .bold, design: .rounded))
             Text("この期間に、あなたの世界がどう変わったかを見ます。")
                 .font(.system(size: 14, weight: .medium, design: .rounded))
-                .foregroundStyle(GrowColors.secondaryText)
+                .foregroundStyle(theme.secondaryText)
         }
     }
 
@@ -513,11 +519,11 @@ struct GrowthOverTimeView: View {
                     } label: {
                         Text(range.title)
                             .font(.system(size: 13, weight: .bold, design: .rounded))
-                            .foregroundStyle(selectedRange == range ? .white : GrowColors.text.opacity(0.76))
+                            .foregroundStyle(selectedRange == range ? .white : theme.text.opacity(0.76))
                             .padding(.horizontal, 14)
                             .frame(height: 36)
-                            .background(selectedRange == range ? GrowColors.primary : GrowColors.adaptiveWhite.opacity(0.58), in: Capsule())
-                            .overlay(Capsule().stroke(selectedRange == range ? .clear : GrowColors.line))
+                            .background(selectedRange == range ? theme.primary : theme.adaptiveWhite.opacity(0.58), in: Capsule())
+                            .overlay(Capsule().stroke(selectedRange == range ? .clear : theme.line))
                     }
                     .buttonStyle(.plain)
                 }
@@ -531,14 +537,14 @@ struct GrowthOverTimeView: View {
                 .labelsHidden()
             Image(systemName: "arrow.right")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(GrowColors.secondaryText)
+                .foregroundStyle(theme.secondaryText)
             DatePicker("終了", selection: $customEnd, in: customStart...Date(), displayedComponents: .date)
                 .labelsHidden()
         }
         .font(.system(size: 13, weight: .semibold, design: .rounded))
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(GrowColors.adaptiveWhite.opacity(0.58), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .background(theme.adaptiveWhite.opacity(0.58), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
     }
 
     private var factsArea: some View {
@@ -548,19 +554,19 @@ struct GrowthOverTimeView: View {
 
             ForEach(facts.domainChanges) { change in
                 ReflectionIslandChange(change: change, start: facts.start, end: facts.end)
-                Divider().overlay(GrowColors.line)
+                Divider().overlay(theme.line)
             }
 
             if !facts.milestones.isEmpty {
                 Label(facts.milestones.joined(separator: "、"), systemImage: "sparkles")
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(GrowColors.seaBlue)
+                    .foregroundStyle(theme.seaBlue)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let latest = facts.trail.last {
                 Text("最近の取り組み：\(latest.title)")
                     .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText)
+                    .foregroundStyle(theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -574,14 +580,14 @@ struct GrowthOverTimeView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Label("見えてきた変化", systemImage: "sparkles")
                     .font(.system(size: 16, weight: .bold, design: .rounded))
-                    .foregroundStyle(GrowColors.seaBlue)
+                    .foregroundStyle(theme.seaBlue)
 
                 if isLoadingInterpretation {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
                         Text("記録の流れを読んでいます…")
                             .font(.system(size: 13, weight: .medium, design: .rounded))
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .foregroundStyle(theme.secondaryText)
                     }
                     .padding(.vertical, 10)
                 } else if let interpretation, interpretation.usedAI {
@@ -591,11 +597,11 @@ struct GrowthOverTimeView: View {
                     }
                     .font(.system(size: 14, weight: .medium, design: .rounded))
                     .padding(16)
-                    .background(GrowColors.softBlue.opacity(0.48), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(theme.softBlue.opacity(0.48), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 } else {
                     Text("AIによる振り返りを生成できませんでした。記録から集計した変化はご覧いただけます。")
                         .font(.system(size: 13, design: .rounded))
-                        .foregroundStyle(GrowColors.secondaryText)
+                        .foregroundStyle(theme.secondaryText)
                     Button("もう一度試す") { Task { await loadInterpretation() } }
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                 }
@@ -607,29 +613,29 @@ struct GrowthOverTimeView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("これからの一歩")
                 .font(.system(size: 16, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.seaBlue)
+                .foregroundStyle(theme.seaBlue)
             Text(verbatim: interpretation?.usedAI == true ? interpretation?.nextStep ?? factualNextStep : factualNextStep)
                 .font(.system(size: 14, weight: .medium, design: .rounded))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
-        .background(GrowColors.adaptiveWhite.opacity(0.54), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(theme.adaptiveWhite.opacity(0.54), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 10) {
             Image(systemName: "sparkles")
                 .font(.system(size: 25, weight: .semibold))
-                .foregroundStyle(GrowColors.primary)
+                .foregroundStyle(theme.primary)
             Text("この期間には、まだ足跡がありません。")
                 .font(.system(size: 17, weight: .bold, design: .rounded))
             Text("次の記録が、ここに新しい変化として現れます。")
                 .font(.system(size: 14, weight: .medium, design: .rounded))
-                .foregroundStyle(GrowColors.secondaryText)
+                .foregroundStyle(theme.secondaryText)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GrowColors.adaptiveWhite.opacity(0.52), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(theme.adaptiveWhite.opacity(0.52), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private func loadInterpretation() async {
@@ -652,6 +658,7 @@ struct GrowthOverTimeView: View {
 /// intentionally a longer read than micro feedback, with four distinct time
 /// horizons rather than one generic insight.
 struct AILettersView: View {
+    @Environment(\.growTheme) private var theme
     @EnvironmentObject private var appState: GrowAppState
     @Environment(\.dismiss) private var dismiss
     let domainID: String?
@@ -753,11 +760,11 @@ struct AILettersView: View {
                             .font(.system(size: 29, weight: .bold, design: .rounded))
                         Text(domain.map { "「\($0.name)」を見ながら書いた手紙" } ?? "あなたの世界を見ながら書いた手紙")
                             .font(.system(size: 14, weight: .medium, design: .rounded))
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .foregroundStyle(theme.secondaryText)
                         if scope == .milestone {
                             Text(milestoneDescription)
                                 .font(.system(size: 12, weight: .bold, design: .rounded))
-                                .foregroundStyle(GrowColors.seaBlue)
+                                .foregroundStyle(theme.seaBlue)
                         }
                     }
 
@@ -773,7 +780,7 @@ struct AILettersView: View {
                             ProgressView().controlSize(.small)
                             Text("手紙を書いています…")
                                 .font(.system(size: 14, weight: .medium, design: .rounded))
-                                .foregroundStyle(GrowColors.secondaryText)
+                                .foregroundStyle(theme.secondaryText)
                         }
                         .padding(.vertical, 32)
                         .frame(maxWidth: .infinity)
@@ -815,7 +822,7 @@ struct AILettersView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .foregroundStyle(GrowColors.text)
+        .foregroundStyle(theme.text)
         .background { GrowSeaBackground() }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
@@ -838,16 +845,16 @@ struct AILettersView: View {
             Button(action: { dismiss() }) {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 21, weight: .bold))
-                    .foregroundStyle(GrowColors.text)
+                    .foregroundStyle(theme.text)
                     .frame(width: 48, height: 48)
-                    .background(GrowColors.adaptiveWhite.opacity(0.76), in: Circle())
+                    .background(theme.adaptiveWhite.opacity(0.76), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("戻る")
             Spacer(minLength: 0)
             Text("AIからの手紙")
                 .font(.system(size: 17, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.text)
+                .foregroundStyle(theme.text)
             Spacer(minLength: 0)
             Color.clear.frame(width: 48, height: 48)
         }
@@ -859,7 +866,7 @@ struct AILettersView: View {
         VStack(alignment: .leading, spacing: 9) {
             Text(domainID == nil ? "届いた手紙" : "この島に届いた手紙")
                 .font(.system(size: 15, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.text.opacity(0.84))
+                .foregroundStyle(theme.text.opacity(0.84))
 
             ForEach(inboxLetters.prefix(12)) { saved in
                 Button {
@@ -868,7 +875,7 @@ struct AILettersView: View {
                     HStack(spacing: 11) {
                         Image(systemName: saved.readAt == nil ? "envelope.badge.fill" : "envelope.open")
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(saved.readAt == nil ? GrowColors.seaBlue : GrowColors.secondaryText)
+                            .foregroundStyle(saved.readAt == nil ? theme.seaBlue : theme.secondaryText)
                             .frame(width: 23)
 
                         VStack(alignment: .leading, spacing: 2) {
@@ -877,7 +884,7 @@ struct AILettersView: View {
                                 .lineLimit(1)
                             Text(saved.createdAt, format: .dateTime.year().month().day())
                                 .font(.system(size: 11, weight: .medium, design: .rounded))
-                                .foregroundStyle(GrowColors.secondaryText)
+                                .foregroundStyle(theme.secondaryText)
                         }
                         Spacer(minLength: 0)
                         if saved.readAt == nil {
@@ -885,12 +892,12 @@ struct AILettersView: View {
                         }
                         Image(systemName: "chevron.right")
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(GrowColors.secondaryText.opacity(0.72))
+                            .foregroundStyle(theme.secondaryText.opacity(0.72))
                     }
-                    .foregroundStyle(GrowColors.text)
+                    .foregroundStyle(theme.text)
                     .padding(.horizontal, 13)
                     .frame(minHeight: 50)
-                    .background(GrowColors.adaptiveWhite.opacity(selectedSavedLetterID == saved.id ? 0.72 : 0.46), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(theme.adaptiveWhite.opacity(selectedSavedLetterID == saved.id ? 0.72 : 0.46), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
@@ -963,21 +970,21 @@ struct AILettersView: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 13, weight: .bold))
                     .frame(width: 34, height: 34)
-                    .background(GrowColors.adaptiveWhite.opacity(0.60), in: Circle())
+                    .background(theme.adaptiveWhite.opacity(0.60), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("前の期間")
 
             Text(periodLabel)
                 .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.text.opacity(0.82))
+                .foregroundStyle(theme.text.opacity(0.82))
                 .frame(maxWidth: .infinity)
 
             Button { movePeriod(by: 1) } label: {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .bold))
                     .frame(width: 34, height: 34)
-                    .background(GrowColors.adaptiveWhite.opacity(canMoveForward ? 0.60 : 0.22), in: Circle())
+                    .background(theme.adaptiveWhite.opacity(canMoveForward ? 0.60 : 0.22), in: Circle())
             }
             .buttonStyle(.plain)
             .disabled(!canMoveForward)
@@ -990,13 +997,13 @@ struct AILettersView: View {
         VStack(alignment: .leading, spacing: 11) {
             Image(systemName: "envelope")
                 .font(.system(size: 25, weight: .semibold))
-                .foregroundStyle(GrowColors.seaBlue)
+                .foregroundStyle(theme.seaBlue)
             Text("この期間の手紙はありません。")
                 .font(.system(size: 17, weight: .bold, design: .rounded))
             if dailyLetterInOtherInbox {
                 Text("この日の手紙はすでに別の信箱に届いています。世界の信箱から確認できます。")
                     .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText)
+                    .foregroundStyle(theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             } else if facts.hasChanges {
                 VStack(alignment: .leading, spacing: 9) {
@@ -1005,21 +1012,21 @@ struct AILettersView: View {
                     LetterFootprintPath(points: facts.trail)
                     Text("足跡 \(facts.totalEvidenceCount)件・活動 \(facts.activeDayCount)日")
                         .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .foregroundStyle(GrowColors.secondaryText)
+                        .foregroundStyle(theme.secondaryText)
                     if scope == .milestone { LevelUpMap(change: facts.levelUps.first, facts: facts) }
                 }
                 Text(generationUnavailable
                     ? "AIが利用できる状態で、もう一度お試しください。"
                     : "この期間の記録から、新しい手紙を作れます。")
                     .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText)
+                    .foregroundStyle(theme.secondaryText)
                 Button(action: createHistoricalLetter) {
                     Label("この期間の手紙を書く", systemImage: "pencil.and.scribble")
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16)
                         .frame(height: 43)
-                        .background(GrowColors.primary, in: Capsule())
+                        .background(theme.primary, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .disabled(scope == .milestone && facts.levelUps.isEmpty)
@@ -1027,7 +1034,7 @@ struct AILettersView: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GrowColors.adaptiveWhite.opacity(0.52), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(theme.adaptiveWhite.opacity(0.52), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private func movePeriod(by value: Int) {
@@ -1066,6 +1073,7 @@ struct AILettersView: View {
 }
 
 private struct GrowthShiftPath: View {
+    @Environment(\.growTheme) private var theme
     let start: Date
     let end: Date
     let facts: GrowthReflectionFacts
@@ -1077,7 +1085,7 @@ private struct GrowthShiftPath: View {
             if let change = facts.domainChanges.first {
                 HStack(spacing: 12) {
                     snapshot(label: start.formatted(.dateTime.month().day()), level: change.levelBefore, energy: change.energyBefore)
-                    Image(systemName: "arrow.right").foregroundStyle(GrowColors.seaBlue)
+                    Image(systemName: "arrow.right").foregroundStyle(theme.seaBlue)
                     snapshot(label: end.formatted(.dateTime.month().day()), level: change.levelAfter, energy: change.energyAfter)
                 }.frame(maxWidth: .infinity)
                 Text(change.domainName).font(.system(size: 13, weight: .bold, design: .rounded))
@@ -1086,13 +1094,13 @@ private struct GrowthShiftPath: View {
             LetterFootprintPath(points: facts.trail)
         }
         .padding(16)
-        .background(GrowColors.adaptiveWhite.opacity(0.48), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(theme.adaptiveWhite.opacity(0.48), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private func snapshot(label: String, level: Int, energy: Int) -> some View {
         VStack(spacing: 3) {
             Text(label).font(.system(size: 11, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.secondaryText)
+                .foregroundStyle(theme.secondaryText)
             BundlePNGImage(name: IslandEnergyState(lifetimeEnergy: energy).islandImageName)
                 .scaledToFit().frame(width: 100, height: 72)
             Text("Lv.\(level)").font(.system(size: 15, weight: .bold, design: .rounded))
@@ -1101,6 +1109,7 @@ private struct GrowthShiftPath: View {
 }
 
 private struct ReflectionIslandChange: View {
+    @Environment(\.growTheme) private var theme
     let change: GrowthReflectionDomainChange
     let start: Date
     let end: Date
@@ -1114,26 +1123,26 @@ private struct ReflectionIslandChange: View {
                 snapshot(label: "期間前", date: start, energy: change.energyBefore, level: change.levelBefore)
                 Image(systemName: "arrow.right")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(GrowColors.seaBlue)
+                    .foregroundStyle(theme.seaBlue)
                     .accessibilityHidden(true)
                 snapshot(label: "期間末", date: end, energy: change.energyAfter, level: change.levelAfter)
             }
             .frame(maxWidth: .infinity)
             Label("この期間の足跡 +\(change.addedEvidenceCount)", systemImage: "shoeprints.fill")
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.seaBlue)
+                .foregroundStyle(theme.seaBlue)
             if !change.newSkills.isEmpty {
                 Text("新しいSkill")
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText)
+                    .foregroundStyle(theme.secondaryText)
                 ReviewWrappingLayout(spacing: 7) {
                     ForEach(Array(change.newSkills.enumerated()), id: \.offset) { _, skill in
                         Text(verbatim: skill)
                             .font(.system(size: 12, weight: .semibold, design: .rounded))
-                            .foregroundStyle(GrowColors.text)
+                            .foregroundStyle(theme.text)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(GrowColors.softBlue.opacity(0.72), in: Capsule())
+                            .background(theme.softBlue.opacity(0.72), in: Capsule())
                     }
                 }
             }
@@ -1147,7 +1156,7 @@ private struct ReflectionIslandChange: View {
             Text(label).font(.system(size: 12, weight: .bold, design: .rounded))
             Text(date, format: .dateTime.year().month().day())
                 .font(.system(size: 10, weight: .medium, design: .rounded))
-                .foregroundStyle(GrowColors.secondaryText)
+                .foregroundStyle(theme.secondaryText)
             BundlePNGImage(name: IslandEnergyState(lifetimeEnergy: energy).islandImageName)
                 .scaledToFit().frame(width: 100, height: 78)
             Text("Lv.\(level)").font(.system(size: 15, weight: .bold, design: .rounded))
@@ -1195,6 +1204,7 @@ private struct ReviewWrappingLayout: Layout {
 }
 
 private struct FrequencyFact: View {
+    @Environment(\.growTheme) private var theme
     let facts: GrowthReflectionFacts
 
     private var message: String {
@@ -1207,12 +1217,13 @@ private struct FrequencyFact: View {
     var body: some View {
         Label(message, systemImage: "calendar")
             .font(.system(size: 13, weight: .medium, design: .rounded))
-            .foregroundStyle(GrowColors.secondaryText)
+            .foregroundStyle(theme.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
 private struct FlowingTags: View {
+    @Environment(\.growTheme) private var theme
     let items: [String]
 
     var body: some View {
@@ -1220,17 +1231,18 @@ private struct FlowingTags: View {
             ForEach(Array(items.prefix(3).enumerated()), id: \.offset) { _, item in
                 Text(verbatim: item)
                     .font(.system(size: 11, weight: .bold, design: .rounded))
-                    .foregroundStyle(GrowColors.seaBlue)
+                    .foregroundStyle(theme.seaBlue)
                     .lineLimit(1)
                     .padding(.horizontal, 9)
                     .frame(height: 27)
-                    .background(GrowColors.softBlue.opacity(0.76), in: Capsule())
+                    .background(theme.softBlue.opacity(0.76), in: Capsule())
             }
         }
     }
 }
 
 private struct ReflectionEvidenceList: View {
+    @Environment(\.growTheme) private var theme
     let evidence: [GrowthEvidence]
     let world: GrowthWorld
 
@@ -1240,10 +1252,10 @@ private struct ReflectionEvidenceList: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 7) {
                         Text(item.date, format: .dateTime.month().day())
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .foregroundStyle(theme.secondaryText)
                         if let skill = world.skill(id: item.skillId)?.name {
                             Text(verbatim: skill)
-                                .foregroundStyle(GrowColors.seaBlue)
+                                .foregroundStyle(theme.seaBlue)
                         }
                     }
                     .font(.system(size: 11, weight: .bold, design: .rounded))
@@ -1252,15 +1264,16 @@ private struct ReflectionEvidenceList: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.vertical, 10)
-                Divider().overlay(GrowColors.line)
+                Divider().overlay(theme.line)
             }
         }
         .padding(15)
-        .background(GrowColors.adaptiveWhite.opacity(0.50), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(theme.adaptiveWhite.opacity(0.50), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 
 private struct LetterScopePicker: View {
+    @Environment(\.growTheme) private var theme
     @Binding var scope: AILetterScope
 
     var body: some View {
@@ -1272,10 +1285,10 @@ private struct LetterScopePicker: View {
                     } label: {
                         Text(item.title)
                             .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .foregroundStyle(scope == item ? .white : GrowColors.text.opacity(0.76))
+                            .foregroundStyle(scope == item ? .white : theme.text.opacity(0.76))
                             .padding(.horizontal, 13)
                             .frame(height: 35)
-                            .background(scope == item ? GrowColors.primary : GrowColors.adaptiveWhite.opacity(0.58), in: Capsule())
+                            .background(scope == item ? theme.primary : theme.adaptiveWhite.opacity(0.58), in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -1287,6 +1300,7 @@ private struct LetterScopePicker: View {
 /// The letter sits directly above its inbox as a centered piece of paper.
 /// There is no second navigation screen or system sheet around it.
 private struct LetterPopupCard: View {
+    @Environment(\.growTheme) private var theme
     @EnvironmentObject private var appState: GrowAppState
     let letter: SavedAILetter
     let hasNextLetter: Bool
@@ -1312,10 +1326,10 @@ private struct LetterPopupCard: View {
                 Button(action: onNext) {
                     Label("次の手紙", systemImage: "envelope.open")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(GrowColors.text)
+                        .foregroundStyle(theme.text)
                         .frame(maxWidth: .infinity)
                         .frame(height: 38)
-                        .background(GrowColors.adaptiveWhite.opacity(0.9), in: Capsule())
+                        .background(theme.adaptiveWhite.opacity(0.9), in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -1374,14 +1388,14 @@ private struct LetterPaper: View {
             if !letter.changes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && letter.changes != letter.opening {
                 Text(verbatim: letter.changes)
                     .font(.system(size: 16, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.text)
+                    .foregroundStyle(theme.text)
                     .lineSpacing(5)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !letter.remember.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text(verbatim: letter.remember)
                     .font(.system(size: 16, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.text)
+                    .foregroundStyle(theme.text)
                     .lineSpacing(5)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -1410,7 +1424,7 @@ private struct LetterPaper: View {
             if !letter.usedAI {
                 Text("記録をもとに、小さな地図としてまとめています。")
                     .font(.system(size: 10, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText.opacity(0.78))
+                    .foregroundStyle(theme.secondaryText.opacity(0.78))
             }
         }
         .padding(20)
@@ -1433,11 +1447,12 @@ private struct LetterPaper: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(theme.isConstellation ? theme.border : Color.white, lineWidth: 1.3))
-        .shadow(color: GrowColors.seaBlue.opacity(0.12), radius: 16, y: 8)
+        .shadow(color: theme.seaBlue.opacity(0.12), radius: 16, y: 8)
     }
 }
 
 private struct LetterHeadline: View {
+    @Environment(\.growTheme) private var theme
     let scope: AILetterScope
     let dateLabel: String
     let summary: String
@@ -1446,17 +1461,17 @@ private struct LetterHeadline: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 7) {
                 Image(systemName: scope == .milestone ? "sparkles" : "envelope.open.fill")
-                    .foregroundStyle(GrowColors.seaBlue)
+                    .foregroundStyle(theme.seaBlue)
                 Text(scope.title)
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                 Spacer()
                 Text(dateLabel)
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText)
+                    .foregroundStyle(theme.secondaryText)
             }
             Text(verbatim: summary)
                 .font(.system(size: 20, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.text)
+                .foregroundStyle(theme.text)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -1465,6 +1480,7 @@ private struct LetterHeadline: View {
 
 /// Actual recorded actions, in chronological order, rather than island ranking.
 private struct LetterFootprintPath: View {
+    @Environment(\.growTheme) private var theme
     let points: [GrowthReflectionTrailPoint]
 
     private var displayed: [GrowthReflectionTrailPoint] {
@@ -1476,14 +1492,14 @@ private struct LetterFootprintPath: View {
         if displayed.isEmpty {
             Text("この期間の足跡はまだありません。")
                 .font(.system(size: 12, weight: .medium, design: .rounded))
-                .foregroundStyle(GrowColors.secondaryText)
+                .foregroundStyle(theme.secondaryText)
         } else {
             HStack(alignment: .top, spacing: 0) {
                 ForEach(Array(displayed.enumerated()), id: \.element.id) { index, point in
                     if index > 0 {
                         HStack(spacing: 3) {
                             ForEach(0..<3, id: \.self) { _ in
-                                Circle().fill(GrowColors.seaBlue.opacity(0.4)).frame(width: 4, height: 4)
+                                Circle().fill(theme.seaBlue.opacity(0.4)).frame(width: 4, height: 4)
                             }
                         }
                         .frame(maxWidth: .infinity).padding(.top, 13)
@@ -1491,16 +1507,16 @@ private struct LetterFootprintPath: View {
                     VStack(spacing: 4) {
                         Image(systemName: "shoeprints.fill")
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(GrowColors.seaBlue)
+                            .foregroundStyle(theme.seaBlue)
                             .frame(width: 29, height: 29)
-                            .background(GrowColors.adaptiveWhite.opacity(0.78), in: Circle())
+                            .background(theme.adaptiveWhite.opacity(0.78), in: Circle())
                         Text(point.title).font(.system(size: 10, weight: .bold, design: .rounded))
                             .lineLimit(2).multilineTextAlignment(.center)
                         Text(point.island).font(.system(size: 9, weight: .medium, design: .rounded))
-                            .foregroundStyle(GrowColors.secondaryText).lineLimit(1)
+                            .foregroundStyle(theme.secondaryText).lineLimit(1)
                         Text(point.date, format: .dateTime.month().day())
                             .font(.system(size: 9, weight: .medium, design: .rounded))
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .foregroundStyle(theme.secondaryText)
                     }.frame(maxWidth: 76)
                 }
             }.frame(maxWidth: .infinity, minHeight: 65)
@@ -1509,6 +1525,7 @@ private struct LetterFootprintPath: View {
 }
 
 private struct IslandActivityMap: View {
+    @Environment(\.growTheme) private var theme
     let title: String
     let changes: [GrowthReflectionDomainChange]
     private let sizes: [CGFloat] = [82, 66, 52]
@@ -1517,11 +1534,11 @@ private struct IslandActivityMap: View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title)
                 .font(.system(size: 12, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.seaBlue)
+                .foregroundStyle(theme.seaBlue)
             if changes.isEmpty {
                 Text("この期間の島の動きは、次の記録から見えてきます。")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText)
+                    .foregroundStyle(theme.secondaryText)
                     .frame(maxWidth: .infinity, minHeight: 70, alignment: .center)
             } else {
                 HStack(alignment: .bottom, spacing: 12) {
@@ -1530,14 +1547,14 @@ private struct IslandActivityMap: View {
                             BundlePNGImage(name: IslandEnergyState(lifetimeEnergy: change.energyAfter).islandImageName)
                                 .scaledToFit()
                                 .frame(width: sizes[index], height: sizes[index] * 0.72)
-                                .shadow(color: GrowColors.seaBlue.opacity(0.15), radius: 5, y: 3)
+                                .shadow(color: theme.seaBlue.opacity(0.15), radius: 5, y: 3)
                             Text(change.domainName)
                                 .font(.system(size: index == 0 ? 11 : 10, weight: .bold, design: .rounded))
                                 .lineLimit(1)
                                 .frame(maxWidth: sizes[index] + 16)
                             Text("足跡 \(change.addedEvidenceCount)")
                                 .font(.system(size: 9, weight: .medium, design: .rounded))
-                                .foregroundStyle(GrowColors.secondaryText)
+                                .foregroundStyle(theme.secondaryText)
                         }
                         .frame(maxWidth: .infinity, alignment: .center)
                     }
@@ -1549,6 +1566,7 @@ private struct IslandActivityMap: View {
 }
 
 private struct LetterKeywordTags: View {
+    @Environment(\.growTheme) private var theme
     let tags: [String]
 
     var body: some View {
@@ -1557,15 +1575,15 @@ private struct LetterKeywordTags: View {
             VStack(alignment: .leading, spacing: 7) {
                 Text("今月のキーワード")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundStyle(GrowColors.seaBlue)
+                    .foregroundStyle(theme.seaBlue)
                 HStack(spacing: 7) {
                     ForEach(tags, id: \.self) { tag in
                         Text(tag)
                             .font(.system(size: 11, weight: .bold, design: .rounded))
-                            .foregroundStyle(GrowColors.text)
+                            .foregroundStyle(theme.text)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(GrowColors.softBlue.opacity(0.54), in: Capsule())
+                            .background(theme.softBlue.opacity(0.54), in: Capsule())
                     }
                 }
             }
@@ -1574,6 +1592,7 @@ private struct LetterKeywordTags: View {
 }
 
 private struct LevelUpMap: View {
+    @Environment(\.growTheme) private var theme
     let change: GrowthReflectionLevelUp?
     let facts: GrowthReflectionFacts
 
@@ -1581,7 +1600,7 @@ private struct LevelUpMap: View {
         VStack(spacing: 7) {
             Text("ここまで積み重ねたもの")
                 .font(.system(size: 12, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.seaBlue)
+                .foregroundStyle(theme.seaBlue)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let change {
                 HStack(alignment: .center, spacing: 12) {
@@ -1592,25 +1611,25 @@ private struct LevelUpMap: View {
                     }
                     Image(systemName: "arrow.right")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(GrowColors.seaBlue.opacity(0.72))
+                        .foregroundStyle(theme.seaBlue.opacity(0.72))
                     VStack(spacing: 1) {
                         BundlePNGImage(name: IslandEnergyState(lifetimeEnergy: IslandEnergyState.levelThresholds[change.after - 1]).islandImageName)
                             .scaledToFit()
                             .frame(width: 92, height: 66)
-                            .shadow(color: GrowColors.seaBlue.opacity(0.18), radius: 7, y: 3)
+                            .shadow(color: theme.seaBlue.opacity(0.18), radius: 7, y: 3)
                         Text(change.island)
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                     }
                     Image(systemName: "arrow.right")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(GrowColors.seaBlue.opacity(0.72))
+                        .foregroundStyle(theme.seaBlue.opacity(0.72))
                     LevelLabel(level: change.after, isNew: true)
                 }
                 .frame(maxWidth: .infinity)
             } else {
                 Text("この期間に確認できるレベルアップはありません。")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText)
+                    .foregroundStyle(theme.secondaryText)
                     .frame(maxWidth: .infinity, minHeight: 60)
             }
         }
@@ -1619,6 +1638,7 @@ private struct LevelUpMap: View {
 }
 
 private struct LevelLabel: View {
+    @Environment(\.growTheme) private var theme
     let level: Int
     let isNew: Bool
 
@@ -1629,12 +1649,13 @@ private struct LevelLabel: View {
             Text("\(level)")
                 .font(.system(size: isNew ? 34 : 22, weight: .bold, design: .rounded))
         }
-        .foregroundStyle(isNew ? GrowColors.seaBlue : GrowColors.secondaryText)
+        .foregroundStyle(isNew ? theme.seaBlue : theme.secondaryText)
         .frame(width: isNew ? 48 : 38)
     }
 }
 
 private struct LetterFactHighlights: View {
+    @Environment(\.growTheme) private var theme
     let changes: [GrowthReflectionDomainChange]
     let facts: GrowthReflectionFacts
     let scope: AILetterScope
@@ -1657,10 +1678,10 @@ private struct LetterFactHighlights: View {
                 ForEach(factLabels, id: \.self) { label in
                     Text(label)
                         .font(.system(size: 10, weight: .medium, design: .rounded))
-                        .foregroundStyle(GrowColors.secondaryText)
+                        .foregroundStyle(theme.secondaryText)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(GrowColors.adaptiveWhite.opacity(0.4), in: Capsule())
+                        .background(theme.adaptiveWhite.opacity(0.4), in: Capsule())
                 }
             }
         }
@@ -1668,6 +1689,7 @@ private struct LetterFactHighlights: View {
 }
 
 private struct LetterNextStep: View {
+    @Environment(\.growTheme) private var theme
     let title: String
     let message: String
 
@@ -1675,14 +1697,14 @@ private struct LetterNextStep: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.system(size: 14, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.seaBlue)
+                .foregroundStyle(theme.seaBlue)
             Text(verbatim: message)
                 .font(.system(size: 16, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.text)
+                .foregroundStyle(theme.text)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(15)
-        .background(GrowColors.softBlue.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(theme.softBlue.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 

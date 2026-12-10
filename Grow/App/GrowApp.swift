@@ -104,7 +104,7 @@ struct ContentView: View {
             }
         }
         #endif
-        .tint(GrowColors.primary)
+        .tint(GrowTheme(style: WorldVisualStyle.resolve(styleValue)).primary)
         .environment(\.growTheme, GrowTheme(style: WorldVisualStyle.resolve(styleValue)))
         .preferredColorScheme(WorldVisualStyle.resolve(styleValue) == .constellation ? .dark : nil)
         .onChange(of: appState.dataContextRevision) { _, _ in
@@ -145,6 +145,7 @@ struct ContentView: View {
 }
 
 private struct FirstUsePersonalizationOnboardingView: View {
+    @Environment(\.growTheme) private var theme
     private enum Step {
         case nickname
         case purpose
@@ -168,7 +169,7 @@ private struct FirstUsePersonalizationOnboardingView: View {
                 HStack {
                     Text(step == .nickname ? "1 / 3" : "2 / 3")
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(GrowColors.secondaryText)
+                        .foregroundStyle(theme.secondaryText)
                     Spacer()
                 }
                 .padding(.bottom, 28)
@@ -195,11 +196,11 @@ private struct FirstUsePersonalizationOnboardingView: View {
         VStack(alignment: .leading, spacing: 18) {
             Text("はじめまして")
                 .font(.system(size: 30, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.text)
+                .foregroundStyle(theme.text)
 
             Text("なんと呼べばいい？")
                 .font(.system(size: 20, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.text.opacity(0.84))
+                .foregroundStyle(theme.text.opacity(0.84))
 
             TextField("ニックネーム", text: $nickname)
                 .font(.system(size: 18, weight: .medium, design: .rounded))
@@ -209,11 +210,11 @@ private struct FirstUsePersonalizationOnboardingView: View {
                 .padding(.horizontal, 17)
                 .frame(height: 56)
                 .background(Color.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).stroke(GrowColors.lineBlue, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).stroke(theme.lineBlue, lineWidth: 1))
 
             Text("この名前は、あなたの世界の中だけで使います。")
                 .font(.system(size: 13, weight: .medium, design: .rounded))
-                .foregroundStyle(GrowColors.secondaryText)
+                .foregroundStyle(theme.secondaryText)
 
             Spacer(minLength: 0)
 
@@ -223,7 +224,7 @@ private struct FirstUsePersonalizationOnboardingView: View {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(
-                        trimmedNickname.isEmpty ? GrowColors.primary.opacity(0.34) : GrowColors.primary,
+                        trimmedNickname.isEmpty ? theme.primary.opacity(0.34) : theme.primary,
                         in: Capsule()
                     )
             }
@@ -236,11 +237,11 @@ private struct FirstUsePersonalizationOnboardingView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Growで、何を見つけたい？")
                 .font(.system(size: 28, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.text)
+                .foregroundStyle(theme.text)
 
             Text("いくつでも選べます。あとから変えられます。")
                 .font(.system(size: 14, weight: .medium, design: .rounded))
-                .foregroundStyle(GrowColors.secondaryText)
+                .foregroundStyle(theme.secondaryText)
 
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: 10) {
@@ -256,17 +257,17 @@ private struct FirstUsePersonalizationOnboardingView: View {
                                 Image(systemName: selectedPurposes.contains(purpose) ? "checkmark.circle.fill" : "circle")
                                     .font(.system(size: 21, weight: .semibold))
                             }
-                            .foregroundStyle(selectedPurposes.contains(purpose) ? GrowColors.primary : GrowColors.text.opacity(0.80))
+                            .foregroundStyle(selectedPurposes.contains(purpose) ? theme.primary : theme.text.opacity(0.80))
                             .padding(.horizontal, 16)
                             .padding(.vertical, 14)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(
-                                selectedPurposes.contains(purpose) ? GrowColors.primary.opacity(0.15) : Color.white.opacity(0.64),
+                                selectedPurposes.contains(purpose) ? theme.primary.opacity(0.15) : Color.white.opacity(0.64),
                                 in: RoundedRectangle(cornerRadius: 18, style: .continuous)
                             )
                             .overlay(
                                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .stroke(selectedPurposes.contains(purpose) ? GrowColors.primary.opacity(0.58) : GrowColors.line, lineWidth: 1)
+                                    .stroke(selectedPurposes.contains(purpose) ? theme.primary.opacity(0.58) : theme.line, lineWidth: 1)
                             )
                         }
                         .buttonStyle(.plain)
@@ -281,7 +282,7 @@ private struct FirstUsePersonalizationOnboardingView: View {
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 54)
-                    .background(GrowColors.primary, in: Capsule())
+                    .background(theme.primary, in: Capsule())
             }
             .buttonStyle(.plain)
         }
@@ -370,6 +371,7 @@ struct StarterIslandSeed: Identifiable, Equatable {
 }
 
 struct StarterIslandsOnboardingView: View {
+    @Environment(\.growTheme) private var theme
     @EnvironmentObject private var appState: GrowAppState
     @FocusState private var customFieldFocused: Bool
 
@@ -424,20 +426,20 @@ struct StarterIslandsOnboardingView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "sparkles")
                                 .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(GrowColors.primary)
+                                .foregroundStyle(theme.primary)
                             Text("はじめの一歩")
                                 .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(GrowColors.secondaryText)
+                                .foregroundStyle(theme.secondaryText)
                         }
 
                         Text("あなたの世界に、まず何を置きたい？")
                             .font(.system(size: 29, weight: .bold, design: .rounded))
-                            .foregroundStyle(GrowColors.text)
+                            .foregroundStyle(theme.text)
                             .fixedSize(horizontal: false, vertical: true)
 
                         Text("気になる島を選ぶと、すぐにあなたの World が始まります。")
                             .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(GrowColors.text.opacity(0.72))
+                            .foregroundStyle(theme.text.opacity(0.72))
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
@@ -477,14 +479,14 @@ struct StarterIslandsOnboardingView: View {
                                 Image(systemName: showsCustomInput ? "chevron.up" : "chevron.down")
                                     .font(.system(size: 12, weight: .bold))
                             }
-                            .foregroundStyle(GrowColors.text)
+                            .foregroundStyle(theme.text)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 15)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color.white.opacity(0.66), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                    .stroke(showsCustomInput ? GrowColors.primary.opacity(0.7) : GrowColors.line, lineWidth: 1.2)
+                                    .stroke(showsCustomInput ? theme.primary.opacity(0.7) : theme.line, lineWidth: 1.2)
                             }
                         }
                         .buttonStyle(.plain)
@@ -492,7 +494,7 @@ struct StarterIslandsOnboardingView: View {
                         if showsCustomInput {
                             HStack(spacing: 10) {
                                 Image(systemName: "pencil.line")
-                                    .foregroundStyle(GrowColors.secondaryText)
+                                    .foregroundStyle(theme.secondaryText)
                                 TextField("島の名前", text: $customName)
                                     .focused($customFieldFocused)
                                     .textInputAutocapitalization(.never)
@@ -506,7 +508,7 @@ struct StarterIslandsOnboardingView: View {
                                     }
                             }
                             .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(GrowColors.text)
+                            .foregroundStyle(theme.text)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 13)
                             .background(Color.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -516,11 +518,11 @@ struct StarterIslandsOnboardingView: View {
                     if !selectedSeeds.isEmpty {
                         Text("\(selectedSeeds.count)つの島からはじめます")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .foregroundStyle(theme.secondaryText)
                     } else {
                         Text("島を1つ以上選んでください")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .foregroundStyle(theme.secondaryText)
                     }
 
                     if hasDuplicateNames {
@@ -539,14 +541,14 @@ struct StarterIslandsOnboardingView: View {
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 54)
-                        .background(canStart ? GrowColors.primary : GrowColors.primary.opacity(0.35), in: Capsule())
+                        .background(canStart ? theme.primary : theme.primary.opacity(0.35), in: Capsule())
                     }
                     .disabled(!canStart)
                     .buttonStyle(.plain)
 
                     Text("島はあとから「＋ Island」でいつでも増やせます。")
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(GrowColors.text.opacity(0.60))
+                        .foregroundStyle(theme.text.opacity(0.60))
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.bottom, 12)
                 }
@@ -594,6 +596,7 @@ struct StarterIslandsOnboardingView: View {
 }
 
 private struct StarterIslandChoiceTile: View {
+    @Environment(\.growTheme) private var theme
     let seed: StarterIslandSeed
     let isSelected: Bool
     let action: () -> Void
@@ -603,13 +606,13 @@ private struct StarterIslandChoiceTile: View {
             HStack(spacing: 10) {
                 Image(systemName: seed.icon)
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(isSelected ? GrowColors.primary : GrowColors.text.opacity(0.72))
+                    .foregroundStyle(isSelected ? theme.primary : theme.text.opacity(0.72))
                     .frame(width: 31, height: 31)
                     .background(Color.white.opacity(0.72), in: Circle())
 
                 Text(seed.name)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(GrowColors.text)
+                    .foregroundStyle(theme.text)
                     .lineLimit(2)
                     .minimumScaleFactor(0.82)
 
@@ -617,18 +620,18 @@ private struct StarterIslandChoiceTile: View {
 
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(isSelected ? GrowColors.primary : GrowColors.text.opacity(0.24))
+                    .foregroundStyle(isSelected ? theme.primary : theme.text.opacity(0.24))
             }
             .padding(.horizontal, 13)
             .padding(.vertical, 13)
             .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
             .background(
-                isSelected ? GrowColors.primary.opacity(0.15) : Color.white.opacity(0.64),
+                isSelected ? theme.primary.opacity(0.15) : Color.white.opacity(0.64),
                 in: RoundedRectangle(cornerRadius: 19, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 19, style: .continuous)
-                    .stroke(isSelected ? GrowColors.primary.opacity(0.68) : GrowColors.line, lineWidth: isSelected ? 1.4 : 1)
+                    .stroke(isSelected ? theme.primary.opacity(0.68) : theme.line, lineWidth: isSelected ? 1.4 : 1)
             }
         }
         .buttonStyle(.plain)
@@ -657,7 +660,6 @@ private extension View {
                 MeSettingDetailView(kind: kind)
             }
         }
-        .tint(GrowColors.primary)
     }
 }
 
@@ -673,6 +675,7 @@ enum GrowRoute: Hashable {
 }
 
 struct GrowPreviewHost<Content: View>: View {
+    @Environment(\.growTheme) private var theme
     @State private var path: [GrowRoute] = []
     @StateObject private var appState: GrowAppState
     let content: (Binding<[GrowRoute]>) -> Content
@@ -694,7 +697,7 @@ struct GrowPreviewHost<Content: View>: View {
         }
         .environmentObject(appState)
         .environment(\.locale, GrowLocale.presentation)
-        .tint(GrowColors.primary)
+        .tint(theme.primary)
     }
 }
 

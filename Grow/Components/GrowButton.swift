@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct GrowButton: View {
+    @Environment(\.growTheme) private var theme
     let titleKey: String
     var icon: String = "sparkle"
     var isVerbatim: Bool = false
@@ -21,8 +22,8 @@ struct GrowButton: View {
             .foregroundStyle(Color.white)
             .background(
                 Capsule()
-                    .fill(GrowColors.primary)
-                    .shadow(color: GrowColors.primary.opacity(0.26), radius: 14, x: 0, y: 7)
+                    .fill(theme.primary)
+                    .shadow(color: theme.primary.opacity(0.26), radius: 14, x: 0, y: 7)
             )
         }
         .buttonStyle(.plain)
@@ -38,23 +39,24 @@ struct GrowButton: View {
 }
 
 struct SoftChip: View {
+    @Environment(\.growTheme) private var theme
     let titleKey: String
     var isSelected: Bool = true
-    var color: Color = GrowColors.primary
+    var color: Color? = nil
     var isVerbatim: Bool = false
 
     var body: some View {
         label
             .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(isSelected ? GrowColors.text : GrowColors.secondaryText)
+            .foregroundStyle(isSelected ? theme.text : theme.secondaryText)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .background(
                 Capsule()
-                    .fill(isSelected ? color.opacity(0.16) : Color.white.opacity(0.55))
+                    .fill(isSelected ? (color ?? theme.primary).opacity(0.16) : Color.white.opacity(0.55))
                     .overlay(
                         Capsule()
-                            .stroke(isSelected ? color.opacity(0.42) : GrowColors.line, lineWidth: 1)
+                            .stroke(isSelected ? (color ?? theme.primary).opacity(0.42) : theme.line, lineWidth: 1)
                     )
             )
     }

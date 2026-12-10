@@ -15,7 +15,7 @@ stateDiagram-v2
 
 ## THEME-002 共通テーマと適用範囲
 
-`GrowTheme` は background／surface／text／secondaryText／accent／border を定義。`GrowColors` にも static な読み出しが残り、`GrowSeaBackground` 等で星の背景に分岐する。World・島詳細は明確なスタイル分岐を持つ。Mimo、記録確認、Home、履歴、手紙、設定等には共通色の使用と個別の色／画像置換が混在する。全画面で海・灯台等が完全に除去されたことや、OS sheet の全表示色が統一されたことは静的確認だけでは証明できない。
+`GrowTheme` は background／surface／text／secondaryText／accent／border および既存の共通色を定義し、各 View が environment から取得する。設定値の読み出しと注入は `ContentView` に集約し、設定画面は同じ保存キーを更新する。`GrowSeaBackground` 等で星の背景に分岐する。World・島詳細は明確なスタイル分岐を持つ。Mimo、記録確認、Home、履歴、手紙、設定等には共通色の使用と個別の色／画像置換が混在する。全画面で海・灯台等が完全に除去されたことや、OS sheet の全表示色が統一されたことは静的確認だけでは証明できない。
 
 | 領域 | 実装の確認 | 実画面検証 |
 |---|---|---|
@@ -37,14 +37,14 @@ stateDiagram-v2
 | [SCR-003](screens/SCR-003.md) | World | Island は海とGIF、Constellation は独立背景・星図。同じ入力とデータ。 | 独立分岐 |
 | [SCR-004](screens/SCR-004.md) | Home | 島は部屋の画像、星は共通背景と線画 SF Symbols。 | 独立分岐 |
 | [SCR-005](screens/SCR-005.md) | 島詳細 | 島は水彩島と足跡、星は深青背景・星域・折線。共通 EvidenceDisclosure。 | 独立分岐 |
-| [SCR-006](screens/SCR-006.md) | 島カレンダー | 共通 overlay と GrowColors／tint の部分対応。白系装飾あり。 | 部分／共通 |
+| [SCR-006](screens/SCR-006.md) | 島カレンダー | 共通 overlay と GrowTheme／tint の部分対応。白系装飾あり。 | 部分／共通 |
 | [SCR-007](screens/SCR-007.md) | 島の記録入力 | DailyPromptModal は共通背景にテーマ分岐あり、部分適配。 | 部分／共通 |
 | [SCR-008](screens/SCR-008.md) | Quick Record 整理・確認 | DailyPromptModal 共通、部分的な背景・色分岐。全面実証なし。 | 部分／共通 |
 | [SCR-009](screens/SCR-009.md) | 音声入力状態 | VoiceRecordingContent と共通色。OS権限画面はOS依存。 | 部分／共通 |
 | [SCR-010](screens/SCR-010.md) | 写真選択 | system PhotosPicker。両スタイルの外観はOS依存。 | OS依存 |
 | [SCR-011](screens/SCR-011.md) | Growth Moment | 共通 overlay、Constellation は theme.surface 等に分岐。絵・動作は未実機確認。 | 部分／共通 |
 | [SCR-012](screens/SCR-012.md) | 島の報酬 | 共通の報酬画面。画像の星テーマ代替は BundlePNGImage 依存。 | 部分／共通 |
-| [SCR-013](screens/SCR-013.md) | Mimo 会話 | GrowSeaBackground／GrowColors がテーマ分岐。bubble等の固定色も残る。 | 部分／共通 |
+| [SCR-013](screens/SCR-013.md) | Mimo 会話 | GrowSeaBackground／GrowTheme がテーマ分岐。bubble等の固定色も残る。 | 部分／共通 |
 | [SCR-014](screens/SCR-014.md) | Mimo 振り返り確認 | 共通 sheet とテーマ色を利用、OS presentation と個別色は未実証。 | 部分／共通 |
 | [SCR-015](screens/SCR-015.md) | Mimo 過去会話 | SCR-013 と同じ表示。 | 部分／共通 |
 | [SCR-016](screens/SCR-016.md) | 記録の履歴 | 共通背景・色、一部白色 capsule が残る。 | 部分／共通 |
@@ -52,7 +52,7 @@ stateDiagram-v2
 | [SCR-018](screens/SCR-018.md) | 成長を振り返る | 共通テーマ色を使用するが、白系 capsule 等が残る。 | 部分／共通 |
 | [SCR-019](screens/SCR-019.md) | AIからの手紙 | 共通背景・文字、手紙紙面はテーマ分岐あり。 | 部分／共通 |
 | [SCR-020](screens/SCR-020.md) | 手紙の表示 | LetterPopupCard／LetterPaper が共通 theme を参照。 | 部分／共通 |
-| [SCR-021](screens/SCR-021.md) | 自分と設定 | GrowSeaBackground／GrowColors 共通、白系 border など残存。 | 部分／共通 |
+| [SCR-021](screens/SCR-021.md) | 自分と設定 | GrowSeaBackground／GrowTheme 共通、白系 border など残存。 | 部分／共通 |
 | [SCR-022](screens/SCR-022.md) | プロフィール編集 | 共通入力・背景。星テーマ個別検証なし。 | 部分／共通 |
 | [SCR-023](screens/SCR-023.md) | 世界のスタイル | 各 preview は対象スタイルを局所描画。選択画面自体は現テーマ。 | 独立分岐 |
 | [SCR-024](screens/SCR-024.md) | 島の管理 | 共通色・背景。sheetの外観は未実証。 | 部分／共通 |
@@ -65,4 +65,4 @@ stateDiagram-v2
 
 ## 2026-12-07 テーマ回帰
 
-独立 Bundle ID・Demo で島→星→島を操作し、星選択後のアプリ再起動で選択の維持、6島の Level と進捗の一致を Simulator の表示で確認した。星詳細の Evidence 一件展開と日暦を確認。期間振り返り・手紙種別の未選択 capsule を `GrowColors.adaptiveWhite` に変更し、成長 Moment の星テーマ主ボタン文字を白にした。両テーマの全ページ・全Modal、キーボード、VoiceOver、各画面サイズは未実行。対象外の見た目を変更したとは扱わない。[期間選択](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L505)、[手紙種別](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L1265)、[GrowthMoment](../../Grow/Features/Map/WorldView.swift#L1188)。
+独立 Bundle ID・Demo で島→星→島を操作し、星選択後のアプリ再起動で選択の維持、6島の Level と進捗の一致を Simulator の表示で確認した。星詳細の Evidence 一件展開と日暦を確認。期間振り返り・手紙種別の未選択 capsule を 当時の共通テーマ色に変更し、成長 Moment の星テーマ主ボタン文字を白にした。両テーマの全ページ・全Modal、キーボード、VoiceOver、各画面サイズは未実行。対象外の見た目を変更したとは扱わない。[期間選択](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L505)、[手紙種別](../../Grow/Features/GrowthHistory/GrowthOverTimeView.swift#L1265)、[GrowthMoment](../../Grow/Features/Map/WorldView.swift#L1188)。

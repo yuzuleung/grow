@@ -4,6 +4,16 @@ import UserNotifications
 import FoundationModels
 import CryptoKit
 
+// Both confirmation flows use the same idempotent save and moment calculation.
+@MainActor
+enum GrowthRecordCommit {
+    static func save(_ draft: GrowthDraft, in appState: GrowAppState) throws -> GrowthMoment? {
+        let before = appState.world
+        try appState.confirm(draft)
+        return GrowthMoment.make(before: before, after: appState.world, evidenceID: draft.id)
+    }
+}
+
 enum GrowPurpose: String, Codable, CaseIterable, Identifiable {
     case noticeGrowth
     case regainConfidence

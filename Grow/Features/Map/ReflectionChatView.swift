@@ -95,6 +95,7 @@ enum ReflectionChatStore {
 }
 
 struct ReflectionChatView: View {
+    @Environment(\.growTheme) private var theme
     @EnvironmentObject private var appState: GrowAppState
     @Environment(\.dismiss) private var dismiss
 
@@ -196,7 +197,7 @@ struct ReflectionChatView: View {
                     if !isToday {
                         Text("\(ReflectionChatStore.displayDate(for: dayKey))の振り返り")
                             .font(.system(size: 13, weight: .medium, design: .rounded))
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .foregroundStyle(theme.secondaryText)
                             .padding(.top, 6)
                     }
 
@@ -214,9 +215,9 @@ struct ReflectionChatView: View {
                     Button(action: { dismiss() }) {
                         Image(systemName: "xmark")
                             .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(GrowColors.text)
+                            .foregroundStyle(theme.text)
                             .frame(width: 38, height: 38)
-                            .background(GrowColors.adaptiveWhite.opacity(0.62), in: Circle())
+                            .background(theme.adaptiveWhite.opacity(0.62), in: Circle())
                     }
                     .accessibilityLabel("閉じる")
                 }
@@ -359,7 +360,7 @@ struct ReflectionChatView: View {
                                 .fontWeight(.semibold)
                         }
                         .font(.system(size: 14, design: .rounded))
-                        .foregroundStyle(GrowColors.text)
+                        .foregroundStyle(theme.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
                     }
@@ -370,7 +371,7 @@ struct ReflectionChatView: View {
                             Button("手動で内容を確認する") { prepareManualReflection() }
                         }
                         .font(.system(size: 14, design: .rounded))
-                        .foregroundStyle(GrowColors.text)
+                        .foregroundStyle(theme.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
                     }
@@ -379,7 +380,7 @@ struct ReflectionChatView: View {
                             ProgressView()
                             Text("Mimoが考えています…")
                                 .font(.system(size: 13, weight: .medium, design: .rounded))
-                                .foregroundStyle(GrowColors.secondaryText)
+                                .foregroundStyle(theme.secondaryText)
                             Spacer()
                         }
                         .padding(.horizontal, 22)
@@ -414,10 +415,10 @@ struct ReflectionChatView: View {
                     }
                 }
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
-                .foregroundStyle(hasNewConversationToSummarize ? GrowColors.seaBlue : GrowColors.secondaryText.opacity(0.62))
+                .foregroundStyle(hasNewConversationToSummarize ? theme.seaBlue : theme.secondaryText.opacity(0.62))
                 .frame(maxWidth: .infinity, minHeight: 42)
-                .background(GrowColors.adaptiveWhite.opacity(0.76), in: Capsule())
-                .overlay(Capsule().stroke(GrowColors.seaBlue.opacity(0.16), lineWidth: 1))
+                .background(theme.adaptiveWhite.opacity(0.76), in: Capsule())
+                .overlay(Capsule().stroke(theme.seaBlue.opacity(0.16), lineWidth: 1))
             }
             .buttonStyle(.plain)
             .disabled(isSummarizing || isReplying || speechController.isRecording || speechController.isTranscribing || !hasNewConversationToSummarize)
@@ -439,8 +440,8 @@ struct ReflectionChatView: View {
                                     } label: {
                                         Image(systemName: "minus.circle.fill")
                                             .font(.system(size: 16, weight: .semibold))
-                                            .foregroundStyle(GrowColors.text)
-                                            .background(GrowColors.adaptiveWhite, in: Circle())
+                                            .foregroundStyle(theme.text)
+                                            .background(theme.adaptiveWhite, in: Circle())
                                     }
                                     .buttonStyle(.plain)
                                     .offset(x: 5, y: -5)
@@ -455,7 +456,7 @@ struct ReflectionChatView: View {
             if let message = speechController.displayError {
                 Text(verbatim: message)
                     .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText)
+                    .foregroundStyle(theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -463,9 +464,9 @@ struct ReflectionChatView: View {
                 Button(action: toggleVoice) {
                     Image(systemName: speechController.isRecording ? "stop.fill" : "mic.fill")
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(speechController.isRecording ? Color.red : GrowColors.seaBlue)
+                        .foregroundStyle(speechController.isRecording ? Color.red : theme.seaBlue)
                         .frame(width: 42, height: 42)
-                        .background(GrowColors.adaptiveWhite.opacity(0.68), in: Circle())
+                        .background(theme.adaptiveWhite.opacity(0.68), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .disabled(isReplying || speechController.isPreparing || speechController.isTranscribing)
@@ -474,9 +475,9 @@ struct ReflectionChatView: View {
                 PhotosPicker(selection: $selectedPhotos, maxSelectionCount: 8, matching: .images) {
                     Image(systemName: "photo")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(GrowColors.seaBlue)
+                        .foregroundStyle(theme.seaBlue)
                         .frame(width: 42, height: 42)
-                        .background(GrowColors.adaptiveWhite.opacity(0.68), in: Circle())
+                        .background(theme.adaptiveWhite.opacity(0.68), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("写真を追加")
@@ -486,18 +487,18 @@ struct ReflectionChatView: View {
                     .accessibilityIdentifier("mimo.composer")
                     .lineLimit(1...4)
                     .focused($composerFocused)
-                    .foregroundStyle(GrowColors.text)
-                    .tint(GrowColors.seaBlue)
+                    .foregroundStyle(theme.text)
+                    .tint(theme.seaBlue)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 11)
-                    .background(GrowColors.adaptiveWhite.opacity(0.78), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(theme.adaptiveWhite.opacity(0.78), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
 
                 Button(action: send) {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 42, height: 42)
-                        .background(canSend ? GrowColors.seaBlue : GrowColors.seaBlue.opacity(0.34), in: Circle())
+                        .background(canSend ? theme.seaBlue : theme.seaBlue.opacity(0.34), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .disabled(!canSend || isReplying || isSummarizing || speechController.isRecording || speechController.isPreparing || speechController.isTranscribing)
@@ -509,7 +510,7 @@ struct ReflectionChatView: View {
                 if speechController.isRecording || speechController.isPreparing || speechController.isTranscribing {
                     VoiceRecordingContent(controller: speechController) { speechController.stopRecording() }
                         .frame(maxHeight: .infinity)
-                        .background(GrowColors.adaptiveWhite.opacity(0.78), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .background(theme.adaptiveWhite.opacity(0.78), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
             }
         }
@@ -884,17 +885,17 @@ private struct ReflectionMessageBubble: View {
                 VStack(alignment: .leading, spacing: 7) {
                     Label("記録しました", systemImage: "checkmark.circle.fill")
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(GrowColors.seaBlue)
+                        .foregroundStyle(theme.seaBlue)
                     Text(verbatim: message.text)
                         .textSelection(.enabled)
                         .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(GrowColors.text)
+                        .foregroundStyle(theme.text)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(14)
                 .frame(maxWidth: 286, alignment: .leading)
-                .background(GrowColors.adaptiveWhite.opacity(0.80), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(GrowColors.seaBlue.opacity(0.22)))
+                .background(theme.adaptiveWhite.opacity(0.80), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(theme.seaBlue.opacity(0.22)))
                 Spacer(minLength: 36)
             }
         } else {
@@ -902,9 +903,9 @@ private struct ReflectionMessageBubble: View {
             if message.role == .mimo {
                 Image(systemName: "sparkles")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(GrowColors.seaBlue)
+                    .foregroundStyle(theme.seaBlue)
                     .frame(width: 30, height: 30)
-                    .background(GrowColors.adaptiveWhite.opacity(0.72), in: Circle())
+                    .background(theme.adaptiveWhite.opacity(0.72), in: Circle())
             } else {
                 Spacer(minLength: 56)
             }
@@ -913,7 +914,7 @@ private struct ReflectionMessageBubble: View {
                 if message.photoCount > 0 {
                     Label("写真 \(message.photoCount)枚", systemImage: "photo")
                         .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .foregroundStyle(message.role == .person && !theme.isConstellation ? Color.white.opacity(0.90) : GrowColors.secondaryText)
+                        .foregroundStyle(message.role == .person && !theme.isConstellation ? Color.white.opacity(0.90) : theme.secondaryText)
                 }
                 Text(verbatim: message.text)
                     .textSelection(.enabled)
@@ -923,18 +924,18 @@ private struct ReflectionMessageBubble: View {
                 if canContinue {
                     Button("続きを見る", action: onContinue)
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .foregroundStyle(GrowColors.seaBlue)
+                        .foregroundStyle(theme.seaBlue)
                         .padding(.top, 10)
                 }
             }
-            .foregroundStyle(message.role == .person && !theme.isConstellation ? Color.white : GrowColors.text)
+            .foregroundStyle(message.role == .person && !theme.isConstellation ? Color.white : theme.text)
             .padding(.horizontal, 15)
             .padding(.vertical, 11)
             .background(
-                message.role == .person && !theme.isConstellation ? GrowColors.seaBlue : GrowColors.adaptiveWhite.opacity(0.90),
+                message.role == .person && !theme.isConstellation ? theme.seaBlue : theme.adaptiveWhite.opacity(0.90),
                 in: RoundedRectangle(cornerRadius: 20, style: .continuous)
             )
-            .shadow(color: GrowColors.shadow.opacity(0.18), radius: 6, y: 3)
+            .shadow(color: theme.shadow.opacity(0.18), radius: 6, y: 3)
 
             if message.role == .mimo {
                 Spacer(minLength: 34)
@@ -946,6 +947,7 @@ private struct ReflectionMessageBubble: View {
 }
 
 private struct ReflectionSummaryReview: View {
+    @Environment(\.growTheme) private var theme
     @EnvironmentObject private var appState: GrowAppState
     @Environment(\.dismiss) private var dismiss
     @Binding var summary: ReflectionSummary
@@ -962,12 +964,12 @@ private struct ReflectionSummaryReview: View {
                 VStack(alignment: .leading, spacing: 17) {
                     Text("この内容を記録しますか？")
                         .font(.system(size: 22, weight: .bold, design: .rounded))
-                        .foregroundStyle(GrowColors.text)
+                        .foregroundStyle(theme.text)
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("島")
                             .font(.system(size: 13, weight: .semibold, design: .rounded))
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .foregroundStyle(theme.secondaryText)
                         Menu {
                             ForEach(appState.world.orderedDomains) { domain in
                                 Button(domain.name) { summary.relatedIsland = domain.name }
@@ -979,9 +981,9 @@ private struct ReflectionSummaryReview: View {
                                 Image(systemName: "chevron.up.chevron.down")
                             }
                             .font(.system(size: 15, weight: .medium, design: .rounded))
-                            .foregroundStyle(GrowColors.text)
+                            .foregroundStyle(theme.text)
                             .padding(13)
-                            .background(GrowColors.adaptiveWhite.opacity(0.70), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(theme.adaptiveWhite.opacity(0.70), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
                     }
 
@@ -992,39 +994,39 @@ private struct ReflectionSummaryReview: View {
                             summary.proposedSkillID = nil
                         } label: {
                             Label("「\(suggestedIsland)」の島も候補です", systemImage: "arrow.triangle.branch")
-                                .font(.caption.weight(.medium)).foregroundStyle(GrowColors.seaBlue)
+                                .font(.caption.weight(.medium)).foregroundStyle(theme.seaBlue)
                         }.buttonStyle(.plain)
                     }
 
                     summaryField("経験", text: $summary.relatedSkill, minHeight: 52)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Skill").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(GrowColors.secondaryText)
+                        Text("Skill").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(theme.secondaryText)
                         TextField("Skill", text: Binding(get: { summary.stableSkill ?? "" }, set: { summary.stableSkill = $0; summary.proposedSkillID = nil }))
-                            .foregroundStyle(GrowColors.text).padding(13)
-                            .background(GrowColors.adaptiveWhite.opacity(0.70), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .foregroundStyle(theme.text).padding(13)
+                            .background(theme.adaptiveWhite.opacity(0.70), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         Menu("既存のSkillから選ぶ") {
                             ForEach(appState.world.skills.filter { skill in appState.world.domain(id: skill.domainId).map { GrowthWorld.matches($0.name, summary.relatedIsland) } ?? false }) { skill in
                                 Button(skill.name) { summary.stableSkill = skill.name; summary.proposedSkillID = skill.id }
                             }
-                        }.foregroundStyle(GrowColors.seaBlue)
+                        }.foregroundStyle(theme.seaBlue)
                     }
                     summaryField("詳細", text: $summary.growthEvidence, minHeight: 108)
 
                     HStack {
-                        Text("実施日").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(GrowColors.secondaryText)
+                        Text("実施日").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(theme.secondaryText)
                         Spacer()
-                        DatePicker("実施日", selection: Binding(get: { summary.occurredAt ?? Date() }, set: { summary.occurredAt = $0 }), displayedComponents: .date).labelsHidden()
+                        DatePicker("実施日", selection: GrowthRecordFields.date($summary.occurredAt), displayedComponents: .date).labelsHidden()
                     }
                     HStack {
-                        Text("行動時間").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(GrowColors.secondaryText)
+                        Text("行動時間").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(theme.secondaryText)
                         Spacer()
-                        TextField("未設定", text: Binding(get: { summary.durationMinutes.map(String.init) ?? "" }, set: { summary.durationMinutes = Int($0).flatMap { $0 > 0 ? $0 : nil } }))
+                        TextField("未設定", text: GrowthRecordFields.durationText($summary.durationMinutes))
                             .keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 70)
                         Text("分").font(.caption)
                     }
                     if isNewSkillProposal(GrowthDraft(domainName: summary.relatedIsland, skillName: summary.stableSkill ?? summary.relatedSkill, evidenceText: summary.growthEvidence), in: appState.world) {
                         Label("新しいスキルとして追加されます", systemImage: "sparkles")
-                            .font(.caption.weight(.medium)).foregroundStyle(GrowColors.seaBlue)
+                            .font(.caption.weight(.medium)).foregroundStyle(theme.seaBlue)
                     }
 
                     Button(action: saveAsEvidence) {
@@ -1032,7 +1034,7 @@ private struct ReflectionSummaryReview: View {
                             .font(.system(size: 16, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(GrowColors.primary, in: Capsule())
+                            .background(theme.primary, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(isSaving || summary.growthEvidence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -1056,9 +1058,9 @@ private struct ReflectionSummaryReview: View {
                     }) {
                         Image(systemName: "xmark")
                             .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(GrowColors.text)
+                            .foregroundStyle(theme.text)
                             .frame(width: 38, height: 38)
-                            .background(GrowColors.adaptiveWhite.opacity(0.62), in: Circle())
+                            .background(theme.adaptiveWhite.opacity(0.62), in: Circle())
                     }
                     .accessibilityLabel("閉じる")
                 }
@@ -1070,13 +1072,13 @@ private struct ReflectionSummaryReview: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.secondaryText)
+                .foregroundStyle(theme.secondaryText)
             TextEditor(text: text)
                 .font(.system(size: 15, weight: .regular, design: .rounded))
                 .frame(minHeight: minHeight)
                 .padding(9)
                 .scrollContentBackground(.hidden)
-                .background(GrowColors.adaptiveWhite.opacity(0.70), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(theme.adaptiveWhite.opacity(0.70), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
     }
 
@@ -1105,11 +1107,9 @@ private struct ReflectionSummaryReview: View {
             occurredAt: summary.occurredAt,
             durationMinutes: summary.durationMinutes
         )
-        let worldBefore = appState.world
         isSaving = true
         do {
-            try appState.confirm(draft)
-            let moment = GrowthMoment.make(before: worldBefore, after: appState.world, evidenceID: draft.id)
+            let moment = try GrowthRecordCommit.save(draft, in: appState)
             onSaved(summary, draft, moment)
             dismiss()
         } catch let error as WorldError {

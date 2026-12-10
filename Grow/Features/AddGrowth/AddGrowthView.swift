@@ -3,6 +3,18 @@ import Speech
 import SwiftUI
 import UIKit
 
+// Shared editing adapters preserve optional values until the user changes a field.
+enum GrowthRecordFields {
+    static func durationText(_ value: Binding<Int?>) -> Binding<String> {
+        Binding(get: { value.wrappedValue.map(String.init) ?? "" },
+                set: { value.wrappedValue = Int($0).flatMap { $0 > 0 ? $0 : nil } })
+    }
+
+    static func date(_ value: Binding<Date?>) -> Binding<Date> {
+        Binding(get: { value.wrappedValue ?? Date() }, set: { value.wrappedValue = $0 })
+    }
+}
+
 @MainActor
 final class AddGrowthSpeechController: NSObject, ObservableObject {
     @Published var isRecording = false
@@ -241,6 +253,7 @@ final class AddGrowthSpeechController: NSObject, ObservableObject {
 
 /// Shared inline recording presentation; the controller owns all audio work.
 struct VoiceRecordingContent: View {
+    @Environment(\.growTheme) private var theme
     @ObservedObject var controller: AddGrowthSpeechController
     var darkBackground = false
     let onStop: () -> Void
@@ -266,7 +279,7 @@ struct VoiceRecordingContent: View {
                     .font(.system(size: 13, weight: .medium, design: .monospaced)).monospacedDigit()
                 HStack(spacing: 3) {
                     ForEach(0..<12, id: \.self) { index in
-                        Capsule().fill(darkBackground ? Color.white.opacity(0.75) : GrowColors.seaBlue.opacity(0.8))
+                        Capsule().fill(darkBackground ? Color.white.opacity(0.75) : theme.seaBlue.opacity(0.8))
                             .frame(width: 3, height: 3 + controller.recordingLevel * CGFloat(index.isMultiple(of: 3) ? 22 : 14))
                     }
                 }
@@ -281,7 +294,7 @@ struct VoiceRecordingContent: View {
                 Spacer(minLength: 0)
             }
         }
-        .foregroundStyle(darkBackground ? Color.white : GrowColors.text)
+        .foregroundStyle(darkBackground ? Color.white : theme.text)
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
     }

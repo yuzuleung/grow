@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 struct IslandOverviewView: View {
+    @Environment(\.growTheme) private var theme
     @EnvironmentObject private var appState: GrowAppState
-    @AppStorage(WorldVisualStyle.storageKey) private var styleValue = WorldVisualStyle.island.rawValue
     let domainID: String
     @Binding var path: [GrowRoute]
     @State private var showsCalendar = false
@@ -18,7 +18,7 @@ struct IslandOverviewView: View {
     private var evidence: [GrowthEvidence] { appState.world.evidence(for: domainID) }
     private var spots: [GrowthSpotSnapshot] { appState.world.growthSpots(for: domainID) }
     private var energy: IslandEnergyState { appState.world.energyState(for: domainID) }
-    private var isConstellation: Bool { WorldVisualStyle.resolve(styleValue) == .constellation }
+    private var isConstellation: Bool { theme.style == .constellation }
     private var constellationColor: Color { domain.map { ConstellationDetailPalette.color(for: $0) } ?? .white }
     private var hasUnreadLetter: Bool {
         appState.unreadLetterCount(domainID: domainID) > 0
@@ -69,7 +69,7 @@ struct IslandOverviewView: View {
                     Button { showsCalendar = true } label: {
                         Image(systemName: "calendar")
                             .font(.system(size: 26, weight: .semibold))
-                            .foregroundStyle(isConstellation ? constellationColor : GrowColors.seaBlue)
+                            .foregroundStyle(isConstellation ? constellationColor : theme.seaBlue)
                             .frame(width: 52, height: 52)
                     }
                     .buttonStyle(.plain)
@@ -134,8 +134,8 @@ struct IslandOverviewView: View {
                     world: appState.world,
                     onDismiss: { showsCalendar = false }
                 )
-                .foregroundStyle(GrowColors.text)
-                .tint(isConstellation ? GrowColors.seaBlue : nil)
+                .foregroundStyle(theme.text)
+                .tint(isConstellation ? theme.seaBlue : nil)
                 .zIndex(1)
             }
 
@@ -151,7 +151,7 @@ struct IslandOverviewView: View {
         }
         .animation(.spring(response: 0.34, dampingFraction: 0.84), value: showsCalendar)
         .animation(.easeInOut(duration: 0.2), value: showsRecordPrompt)
-        .foregroundStyle(isConstellation ? Color.white : GrowColors.text)
+        .foregroundStyle(isConstellation ? Color.white : theme.text)
         .background {
             if isConstellation {
                 LinearGradient(colors: [Color(red: 0.07, green: 0.11, blue: 0.20), Color(red: 0.025, green: 0.045, blue: 0.10)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
@@ -170,7 +170,7 @@ struct IslandOverviewView: View {
                     if !isConstellation {
                         Text("Level \(energy.level)")
                             .font(.system(size: 11, weight: .medium, design: .rounded))
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .foregroundStyle(theme.secondaryText)
                     }
                 }
                 .padding(.top, 10)
@@ -181,7 +181,7 @@ struct IslandOverviewView: View {
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(isConstellation ? constellationColor : GrowColors.seaBlue)
+                        .foregroundStyle(isConstellation ? constellationColor : theme.seaBlue)
                         .frame(width: 42, height: 42)
                 }
                 .accessibilityLabel("記録を追加")
@@ -461,6 +461,7 @@ private struct IslandExplorationScene: View {
 }
 
 private struct IslandEnergyHeader: View {
+    @Environment(\.growTheme) private var theme
     let state: IslandEnergyState
 
     private var nextReward: IslandReward? {
@@ -472,17 +473,17 @@ private struct IslandEnergyHeader: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Lv. \(state.level)")
                     .font(.system(size: 14, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText)
+                    .foregroundStyle(theme.secondaryText)
                 Spacer()
                 Text(state.nextLevelThreshold == nil ? "今の景色を楽しもう" : "次のステージ：Lv. \(state.level + 1)")
                     .font(.system(size: 16, weight: .bold, design: .rounded))
-                    .foregroundStyle(GrowColors.text)
+                    .foregroundStyle(theme.text)
             }
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.white.opacity(0.7))
                     Capsule()
-                        .fill(LinearGradient(colors: [GrowColors.energyStart, GrowColors.sand], startPoint: .leading, endPoint: .trailing))
+                        .fill(LinearGradient(colors: [theme.energyStart, theme.sand], startPoint: .leading, endPoint: .trailing))
                         .frame(width: proxy.size.width * state.progress)
                 }
             }
@@ -495,7 +496,7 @@ private struct IslandEnergyHeader: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("次に生まれる景色")
                             .font(.system(size: 11, weight: .medium, design: .rounded))
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .foregroundStyle(theme.secondaryText)
                         Text(verbatim: reward.title)
                             .font(.system(size: 14, weight: .semibold, design: .rounded))
                     }
@@ -506,6 +507,7 @@ private struct IslandEnergyHeader: View {
 }
 
 private struct IslandRewardCelebration: View {
+    @Environment(\.growTheme) private var theme
     let reward: IslandReward
     let isAnimated: Bool
     let onDismiss: () -> Void
@@ -513,7 +515,7 @@ private struct IslandRewardCelebration: View {
     var body: some View {
         VStack(spacing: 10) {
             Image(systemName: "sparkles")
-                .font(.system(size: 20, weight: .semibold)).foregroundStyle(GrowColors.seaBlue)
+                .font(.system(size: 20, weight: .semibold)).foregroundStyle(theme.seaBlue)
             Text("新しい景色が生まれました")
                 .font(.system(size: 17, weight: .bold, design: .rounded))
             BundlePNGImage(name: reward.imageName)
@@ -527,14 +529,14 @@ private struct IslandRewardCelebration: View {
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 42)
-                .background(GrowColors.primary, in: Capsule())
+                .background(theme.primary, in: Capsule())
                 .padding(.top, 4)
         }
         .padding(22)
         .frame(maxWidth: 330)
-        .background(GrowColors.adaptiveWhite.opacity(0.96), in: RoundedRectangle(cornerRadius: 25))
+        .background(theme.adaptiveWhite.opacity(0.96), in: RoundedRectangle(cornerRadius: 25))
         .overlay(RoundedRectangle(cornerRadius: 25).stroke(Color.white, lineWidth: 1))
-        .shadow(color: GrowColors.seaBlue.opacity(0.18), radius: 18, y: 8)
+        .shadow(color: theme.seaBlue.opacity(0.18), radius: 18, y: 8)
         .accessibilityElement(children: .contain)
     }
 }
@@ -581,9 +583,9 @@ private struct IslandCalendarOverlay: View {
                     Button(action: onDismiss) {
                         Image(systemName: "xmark")
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .foregroundStyle(theme.secondaryText)
                             .frame(width: 30, height: 30)
-                            .background(GrowColors.adaptiveWhite.opacity(0.56), in: Circle())
+                            .background(theme.adaptiveWhite.opacity(0.56), in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("カレンダーを閉じる")
@@ -605,7 +607,7 @@ private struct IslandCalendarOverlay: View {
                     } label: {
                         Text(displayMonth.formatted(.dateTime.year().month(.wide)))
                             .font(.system(size: 16, weight: .semibold, design: .rounded))
-                            .foregroundStyle(GrowColors.text)
+                            .foregroundStyle(theme.text)
                             .frame(minWidth: 128)
                     }
 
@@ -621,7 +623,7 @@ private struct IslandCalendarOverlay: View {
                     ForEach(["日", "月", "火", "水", "木", "金", "土"], id: \.self) { weekday in
                         Text(weekday)
                             .font(.system(size: 10, weight: .semibold, design: .rounded))
-                            .foregroundStyle(GrowColors.secondaryText)
+                            .foregroundStyle(theme.secondaryText)
                     }
 
                     ForEach(Array(days.enumerated()), id: \.offset) { _, day in
@@ -635,13 +637,13 @@ private struct IslandCalendarOverlay: View {
                                     Text("\(calendar.component(.day, from: day))")
                                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                                     Circle()
-                                        .fill(entries.isEmpty ? Color.clear : GrowColors.seaBlue)
+                                        .fill(entries.isEmpty ? Color.clear : theme.seaBlue)
                                         .frame(width: 5, height: 5)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 34)
-                                .foregroundStyle(isSelected ? (theme.isConstellation ? theme.background : Color.white) : GrowColors.text)
+                                .foregroundStyle(isSelected ? (theme.isConstellation ? theme.background : Color.white) : theme.text)
                                 .background(
-                                    isSelected ? GrowColors.seaBlue.opacity(0.68) : Color.clear,
+                                    isSelected ? theme.seaBlue.opacity(0.68) : Color.clear,
                                     in: RoundedRectangle(cornerRadius: 9, style: .continuous)
                                 )
                             }
@@ -657,18 +659,18 @@ private struct IslandCalendarOverlay: View {
                     VStack(alignment: .leading, spacing: 7) {
                         Text(selectedDate.formatted(.dateTime.month().day()))
                             .font(.system(size: 13, weight: .semibold, design: .rounded))
-                            .foregroundStyle(GrowColors.seaBlue)
+                            .foregroundStyle(theme.seaBlue)
                         if selectedEntries.isEmpty {
                             Text("この日の記録はありません。")
                                 .font(.system(size: 12, weight: .medium, design: .rounded))
-                                .foregroundStyle(GrowColors.secondaryText)
+                                .foregroundStyle(theme.secondaryText)
                         } else {
                             ScrollView(showsIndicators: false) {
                                 VStack(alignment: .leading, spacing: 8) {
                                     ForEach(selectedEntries) { item in
                                         Text("\(!item.title.isEmpty ? item.title : (world.skill(id: item.skillId)?.name ?? "記録")) — \(item.text)")
                                             .font(.system(size: 12, weight: .medium, design: .rounded))
-                                            .foregroundStyle(GrowColors.text.opacity(0.80))
+                                            .foregroundStyle(theme.text.opacity(0.80))
                                             .lineLimit(2)
                                     }
                                 }
@@ -678,14 +680,14 @@ private struct IslandCalendarOverlay: View {
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(GrowColors.adaptiveWhite.opacity(0.52), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(theme.adaptiveWhite.opacity(0.52), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
             }
             .padding(22)
             .frame(width: min(340, max(276, proxy.size.width - 40)))
             .background(theme.isConstellation ? theme.surface : Color(red: 0.90, green: 0.97, blue: 0.99).opacity(0.97), in: RoundedRectangle(cornerRadius: 25, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(Color.white.opacity(0.90), lineWidth: 1.3))
-            .shadow(color: GrowColors.shadow.opacity(0.82), radius: 24, y: 13)
+            .shadow(color: theme.shadow.opacity(0.82), radius: 24, y: 13)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onAppear {
@@ -697,12 +699,13 @@ private struct IslandCalendarOverlay: View {
 }
 
 private struct IslandWaterRings: View {
+    @Environment(\.growTheme) private var theme
     var body: some View {
         ZStack {
             Capsule()
                 .stroke(Color.white.opacity(0.38), lineWidth: 1.2)
             Capsule()
-                .stroke(GrowColors.primary.opacity(0.12), lineWidth: 1)
+                .stroke(theme.primary.opacity(0.12), lineWidth: 1)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 22)
             Capsule()
@@ -722,6 +725,7 @@ private enum GrowthSpotArtifactStyle: CaseIterable {
 }
 
 private struct GrowthSpotArtifact: View {
+    @Environment(\.growTheme) private var theme
     let spot: GrowthSpotSnapshot
     let style: GrowthSpotArtifactStyle
     let selected: Bool
@@ -749,7 +753,7 @@ private struct GrowthSpotArtifact: View {
                     Circle()
                         .fill(Color.white.opacity(0.36))
                         .overlay(Circle().stroke(Color.white.opacity(0.82), lineWidth: 1.5))
-                        .shadow(color: GrowColors.primary.opacity(0.32), radius: 12)
+                        .shadow(color: theme.primary.opacity(0.32), radius: 12)
                 }
             }
             .scaleEffect(selected ? 1.12 : 1)
@@ -757,13 +761,14 @@ private struct GrowthSpotArtifact: View {
 }
 
 private struct IslandLantern: View {
+    @Environment(\.growTheme) private var theme
     let stage: GrowthSpotStage
     let size: CGFloat
 
     var body: some View {
         ZStack(alignment: .bottom) {
             Capsule()
-                .fill(GrowColors.text.opacity(0.42))
+                .fill(theme.text.opacity(0.42))
                 .frame(width: size * 0.10, height: size * 0.66)
             ZStack {
                 Circle()
@@ -771,9 +776,9 @@ private struct IslandLantern: View {
                     .frame(width: size * 0.72, height: size * 0.72)
                     .blur(radius: 5)
                 RoundedRectangle(cornerRadius: size * 0.12, style: .continuous)
-                    .fill(stage == .seed ? GrowColors.warmWhite.opacity(0.88) : Color.yellow.opacity(0.86))
+                    .fill(stage == .seed ? theme.warmWhite.opacity(0.88) : Color.yellow.opacity(0.86))
                     .frame(width: size * 0.36, height: size * 0.42)
-                    .overlay(RoundedRectangle(cornerRadius: size * 0.12).stroke(GrowColors.text.opacity(0.26), lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: size * 0.12).stroke(theme.text.opacity(0.26), lineWidth: 1))
             }
             .offset(y: -size * 0.36)
             if stage == .blooming {
@@ -788,6 +793,7 @@ private struct IslandLantern: View {
 }
 
 private struct IslandSignpost: View {
+    @Environment(\.growTheme) private var theme
     let stage: GrowthSpotStage
     let size: CGFloat
 
@@ -808,7 +814,7 @@ private struct IslandSignpost: View {
             if stage != .seed {
                 Image(systemName: stage == .blooming ? "camera.macro" : "leaf.fill")
                     .font(.system(size: size * 0.24, weight: .semibold))
-                    .foregroundStyle(GrowColors.primary)
+                    .foregroundStyle(theme.primary)
                     .offset(x: -size * 0.26, y: -size * 0.04)
             }
         }
@@ -817,17 +823,18 @@ private struct IslandSignpost: View {
 }
 
 private struct IslandMarker: View {
+    @Environment(\.growTheme) private var theme
     let stage: GrowthSpotStage
     let size: CGFloat
 
     var body: some View {
         ZStack(alignment: .bottom) {
             Ellipse()
-                .fill(GrowColors.text.opacity(0.12))
+                .fill(theme.text.opacity(0.12))
                 .frame(width: size * 0.82, height: size * 0.24)
             Image(systemName: stage == .blooming ? "camera.macro" : stage == .seed ? "circle.fill" : "leaf.circle.fill")
                 .font(.system(size: size * 0.63, weight: .semibold))
-                .foregroundStyle(stage == .seed ? GrowColors.seaBlue.opacity(0.68) : GrowColors.primary)
+                .foregroundStyle(stage == .seed ? theme.seaBlue.opacity(0.68) : theme.primary)
                 .offset(y: -size * 0.12)
                 .shadow(color: Color.white.opacity(0.8), radius: 3)
         }
@@ -836,13 +843,14 @@ private struct IslandMarker: View {
 }
 
 private struct AIMessageObject: View {
+    @Environment(\.growTheme) private var theme
     let isLoading: Bool
     let selected: Bool
 
     var body: some View {
         Image(systemName: isLoading ? "sparkles" : "envelope.fill")
             .font(.system(size: 26, weight: .medium))
-            .foregroundStyle(GrowColors.seaBlue)
+            .foregroundStyle(theme.seaBlue)
             .shadow(color: Color.white.opacity(0.90), radius: 5)
             .frame(width: 52, height: 52)
         .scaleEffect(selected ? 1.08 : 1)
@@ -851,6 +859,7 @@ private struct AIMessageObject: View {
 }
 
 private struct AIConversationBubble: View {
+    @Environment(\.growTheme) private var theme
     let text: String
     let isUnread: Bool
     @State private var isPulsing = false
@@ -859,17 +868,17 @@ private struct AIConversationBubble: View {
         ZStack(alignment: .bottomTrailing) {
             Text(verbatim: text)
                 .font(.system(size: 10, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.seaBlue)
+                .foregroundStyle(theme.seaBlue)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(GrowColors.adaptiveWhite.opacity(0.94), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(GrowColors.softBlue.opacity(0.92), lineWidth: 1))
+                .background(theme.adaptiveWhite.opacity(0.94), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(theme.softBlue.opacity(0.92), lineWidth: 1))
             SpeechBubbleTail()
                 .fill(Color.white.opacity(0.94))
                 .frame(width: 10, height: 8)
                 .offset(x: -12, y: 6)
         }
-        .shadow(color: GrowColors.seaBlue.opacity(0.10), radius: 5, y: 2)
+        .shadow(color: theme.seaBlue.opacity(0.10), radius: 5, y: 2)
         .opacity(isUnread && isPulsing ? 0.55 : 1)
         .scaleEffect(isUnread && isPulsing ? 1.035 : 1)
         .onAppear {
@@ -900,6 +909,7 @@ private struct SpeechBubbleTail: Shape {
 }
 
 private struct IslandDiscoveryBubble: View {
+    @Environment(\.growTheme) private var theme
     let symbol: String
     let title: String
     let message: String
@@ -908,14 +918,14 @@ private struct IslandDiscoveryBubble: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(GrowColors.primary)
+                .foregroundStyle(theme.primary)
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: title)
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                 Text(verbatim: message)
                     .font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundStyle(GrowColors.secondaryText)
+                    .foregroundStyle(theme.secondaryText)
                     .lineLimit(3)
             }
             Spacer(minLength: 0)
@@ -923,12 +933,13 @@ private struct IslandDiscoveryBubble: View {
         .padding(.horizontal, 15)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(GrowColors.adaptiveWhite.opacity(0.48), in: Capsule(style: .continuous))
+        .background(theme.adaptiveWhite.opacity(0.48), in: Capsule(style: .continuous))
         .overlay(Capsule(style: .continuous).stroke(Color.white.opacity(0.68), lineWidth: 1))
     }
 }
 
 private struct IslandSkillOverview: View {
+    @Environment(\.growTheme) private var theme
     let evidence: [GrowthEvidence]
     let world: GrowthWorld
     @Binding var selectedEvidenceID: String?
@@ -951,10 +962,10 @@ private struct IslandSkillOverview: View {
         VStack(alignment: .leading, spacing: 10) {
             Label("成長の軌跡", systemImage: "leaf")
                 .font(.system(size: 18, weight: .bold, design: .rounded))
-                .foregroundStyle(constellationColor == nil ? GrowColors.text : Color.white)
+                .foregroundStyle(constellationColor == nil ? theme.text : Color.white)
             if skills.isEmpty {
                 Text("足跡が増えると、ここにSkillが並びます。")
-                    .font(.system(size: 13)).foregroundStyle(constellationColor == nil ? GrowColors.secondaryText : Color.white.opacity(0.7))
+                    .font(.system(size: 13)).foregroundStyle(constellationColor == nil ? theme.secondaryText : Color.white.opacity(0.7))
             }
             ForEach(showsAllSkills ? skills : Array(skills.prefix(4))) { skill in
                 let items = evidence.filter { $0.skillId == skill.id }.sorted { $0.date > $1.date }
@@ -973,19 +984,19 @@ private struct IslandSkillOverview: View {
                                 SkillConstellationThumbnail(evidence: items, color: constellationColor, milestones: milestoneIDs)
                                     .frame(width: 42, height: 32).accessibilityHidden(true)
                             } else {
-                                Image(systemName: "sparkle").foregroundStyle(GrowColors.seaBlue)
+                                Image(systemName: "sparkle").foregroundStyle(theme.seaBlue)
                             }
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(verbatim: skill.name).font(.system(size: 14, weight: .bold, design: .rounded))
                                 Text(verbatim: "足跡 \(items.count)" + (duration.map { " · \($0)" } ?? ""))
-                                    .font(.system(size: 11)).foregroundStyle(constellationColor == nil ? GrowColors.secondaryText : Color.white.opacity(0.64))
+                                    .font(.system(size: 11)).foregroundStyle(constellationColor == nil ? theme.secondaryText : Color.white.opacity(0.64))
                             }
                             Spacer()
                             Image(systemName: activeSkillID == skill.id ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 11, weight: .bold)).foregroundStyle(constellationColor ?? GrowColors.seaBlue)
+                                .font(.system(size: 11, weight: .bold)).foregroundStyle(constellationColor ?? theme.seaBlue)
                         }
                         .padding(12)
-                        .foregroundStyle(constellationColor == nil ? GrowColors.text : Color.white)
+                        .foregroundStyle(constellationColor == nil ? theme.text : Color.white)
                         .background(constellationColor == nil ? Color.white.opacity(0.60) : Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 15))
                     }
                     .buttonStyle(.plain)
@@ -1003,7 +1014,7 @@ private struct IslandSkillOverview: View {
             }
             if skills.count > 4 {
                 Button(showsAllSkills ? "閉じる" : "すべてのSkillを見る（\(skills.count)）") { showsAllSkills.toggle() }
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(constellationColor ?? GrowColors.seaBlue)
+                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(constellationColor ?? theme.seaBlue)
             }
         }
     }
@@ -1124,6 +1135,7 @@ private struct TrailNodeAnchors: PreferenceKey {
 }
 
 private struct EvidenceDisclosure: View {
+    @Environment(\.growTheme) private var theme
     let item: GrowthEvidence
     let title: String
     @Binding var selectedEvidenceID: String?
@@ -1147,7 +1159,7 @@ private struct EvidenceDisclosure: View {
                         Text(item.occurredAt, style: .date)
                         if let duration = GrowthDurationText.total([item.durationMinutes]) { Text("· \(duration)") }
                         if milestone { Text("· 節目").foregroundStyle(accent) }
-                    }.font(.system(size: 11)).foregroundStyle(dark ? Color.white.opacity(0.68) : GrowColors.secondaryText)
+                    }.font(.system(size: 11)).foregroundStyle(dark ? Color.white.opacity(0.68) : theme.secondaryText)
                 }.frame(maxWidth: .infinity, minHeight: 36, alignment: .leading).contentShape(Rectangle())
             }.buttonStyle(.plain)
                 .accessibilityIdentifier("evidence.toggle.\(item.id)")
@@ -1155,19 +1167,20 @@ private struct EvidenceDisclosure: View {
                 .accessibilityHint(expanded ? "触れると記録を閉じます" : "触れると記録を開きます")
             if expanded {
                 Text(verbatim: item.text).accessibilityIdentifier("evidence.detail.\(item.id)").font(.system(size: 13, weight: .medium, design: .rounded))
-                    .foregroundStyle(dark ? Color.white.opacity(0.86) : GrowColors.text.opacity(0.86))
+                    .foregroundStyle(dark ? Color.white.opacity(0.86) : theme.text.opacity(0.86))
                     .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                 if item.photoCount > 0 {
                     Label("写真 \(item.photoCount)枚", systemImage: "photo")
-                        .font(.system(size: 11)).foregroundStyle(dark ? Color.white.opacity(0.65) : GrowColors.secondaryText)
+                        .font(.system(size: 11)).foregroundStyle(dark ? Color.white.opacity(0.65) : theme.secondaryText)
                 }
             }
-        }.foregroundStyle(dark ? Color.white.opacity(0.92) : GrowColors.secondaryText)
+        }.foregroundStyle(dark ? Color.white.opacity(0.92) : theme.secondaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 private struct IslandBeforeNowComparison: View {
+    @Environment(\.growTheme) private var theme
     let domain: GrowthDomain
     let evidence: [GrowthEvidence]
     let current: IslandEnergyState
@@ -1192,13 +1205,13 @@ private struct IslandBeforeNowComparison: View {
         VStack(spacing: 8) {
             Text("島の変化")
                 .font(.system(size: 14, weight: .bold, design: .rounded))
-                .foregroundStyle(GrowColors.secondaryText)
+                .foregroundStyle(theme.secondaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 4) {
                 milestone(label: beforeLabel, state: beforeState, footprints: beforeEvidence.count, dimmed: true)
                 Image(systemName: "arrow.right")
                     .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(GrowColors.seaBlue.opacity(0.72))
+                    .foregroundStyle(theme.seaBlue.opacity(0.72))
                 milestone(label: "今", state: current, footprints: evidence.count, dimmed: false)
             }
         }
@@ -1209,7 +1222,7 @@ private struct IslandBeforeNowComparison: View {
         VStack(spacing: 2) {
             Text(label)
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .foregroundStyle(GrowColors.secondaryText)
+                .foregroundStyle(theme.secondaryText)
             BundlePNGImage(name: state.islandImageName)
                 .scaledToFit()
                 .frame(maxWidth: 130, maxHeight: 112)
@@ -1218,13 +1231,14 @@ private struct IslandBeforeNowComparison: View {
                 .font(.system(size: 18, weight: .bold, design: .rounded))
             Text("足跡 \(footprints)")
                 .font(.system(size: 12, weight: .medium, design: .rounded))
-                .foregroundStyle(GrowColors.secondaryText)
+                .foregroundStyle(theme.secondaryText)
         }
         .frame(maxWidth: .infinity)
     }
 }
 
 private struct FootstepPathView: View {
+    @Environment(\.growTheme) private var theme
     private static let recentEvidenceLimit = 20
     let evidence: [GrowthEvidence]
     let world: GrowthWorld
@@ -1248,12 +1262,12 @@ private struct FootstepPathView: View {
                     } label: {
                         ZStack {
                             Circle()
-                                .fill(selected ? GrowColors.seaBlue : GrowColors.warmWhite.opacity(0.94))
+                                .fill(selected ? theme.seaBlue : theme.warmWhite.opacity(0.94))
                                 .frame(width: 40, height: 40)
-                                .overlay(Circle().stroke(GrowColors.seaBlue.opacity(0.58), lineWidth: 1.5))
+                                .overlay(Circle().stroke(theme.seaBlue.opacity(0.58), lineWidth: 1.5))
                             Image(systemName: "shoeprints.fill")
                                 .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(selected ? .white : GrowColors.seaBlue)
+                                .foregroundStyle(selected ? .white : theme.seaBlue)
                         }
                     }
                     .buttonStyle(.plain)
@@ -1261,7 +1275,7 @@ private struct FootstepPathView: View {
                     .accessibilityHint("触れると記録を開きます")
 
                     EvidenceDisclosure(item: item, title: shortTitle(for: item), selectedEvidenceID: $selectedEvidenceID,
-                                       accent: GrowColors.seaBlue, dark: false)
+                                       accent: theme.seaBlue, dark: false)
                 }
                 .padding(.leading, index.isMultiple(of: 2) ? 10 : 28)
                 .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
@@ -1274,7 +1288,7 @@ private struct FootstepPathView: View {
                                 path.move(to: CGPoint(x: startX, y: 20))
                                 path.addLine(to: CGPoint(x: endX, y: proxy.size.height + 34))
                             }
-                            .stroke(GrowColors.seaBlue.opacity(0.55), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 8]))
+                            .stroke(theme.seaBlue.opacity(0.55), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 8]))
                         }
                         .allowsHitTesting(false)
                     }
