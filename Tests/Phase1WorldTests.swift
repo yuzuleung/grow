@@ -390,11 +390,6 @@ struct Phase1WorldTests {
         precondition(MimoConversationRules.validate("明日は15分だけ見直してみますか？", latestMessage: mimoInput, recentConversation: []).text != nil)
         precondition(MimoConversationRules.validate("明日は15分だけ勉強してみるのもいいですね。", latestMessage: mimoInput, recentConversation: []).text != nil)
         precondition(MimoConversationRules.validate("120分調査したんですね。", latestMessage: mimoInput, recentConversation: []).text != nil)
-        let firstQuestion = AIBehaviorRules.fallbackQuestion(for: "Reactを勉強した", previousQuestions: [])
-        let nextQuestion = AIBehaviorRules.fallbackQuestion(for: "画面を作った", previousQuestions: [firstQuestion])
-        precondition(firstQuestion != nextQuestion, "Mimo should not repeat an answered question")
-        precondition(AIBehaviorRules.fallbackQuestion(for: "疲れた", previousQuestions: []).contains("休"))
-
         var datedWorld = GrowthWorld()
         let drawing = try datedWorld.addDomain(name: "創作", style: .creative, date: now)
         let dated = GrowthDraft(domainId: drawing, skillName: "Adobe Illustrator", evidenceText: "Adobe Illustratorを30分間学習した。", occurredAt: yesterday, durationMinutes: 30)

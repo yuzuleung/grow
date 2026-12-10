@@ -12,11 +12,11 @@
 | GAP-006 | 要求と実装の差 | 新星飛来専用アニメーションの到達可能な実装を確認できない。 | [VIS-005](07_Growth_Visualization.md) | 正式要求の有無と演出方針は要確認。 |
 | GAP-007 | 実装済み | Demo Scenario別 JSON／defaults と Exhibition xcconfig。 | [DEMO-001](12_Demo_Mode.md) | 実Appの再起動と本番分離は未実行。 |
 | GAP-008 | 実装済み | Mimo は最大512 tokens の応答とヒューリスティックな続きを表示。 | [AI-007](06_Mimo_AI.md) | 真の生成打切りと品質は実機未検証。 |
-| GAP-009 | 到達性未確認 | HomeChat、AddGrowth、updated の route と View があるが通常の入口を確認できない。 | [画面一覧](screens/00_Screen_Index.md) | 将来・旧コードのどちらかは未確定。 |
+| GAP-009 | 解消 | 通常入口のない HomeChat、旧 AddGrowth、updated および旧候補確認 route と専用 View を削除。音声入力部品と現行確認画面は維持。 | [画面一覧](screens/00_Screen_Index.md) | ver8 の回帰結果は [Phase 2](../audit/10_Phase2_Code_Cleanup.md) を参照。 |
 | GAP-010 | 過去の検証未実施 | 仕様調査時は UI／実機テストを実施していない。2026-12-07 は一部の Simulator UI を確認した。 | [TECH-003](13_Technical_Specification.md) | 未実施は過去の既知 Bug の解消・非再現を意味しない。履歴の照合と再現確認が必要。 |
 | GAP-011 | 部分検証 | Simulator で島→星→島、星選択後の再起動、両スタイルの Evidence 展開と星日暦を一部確認。通知送達、全画面、Reduce Motion、VoiceOver、実機AI、長期性能は未確認。 | [17](17_Acceptance_Criteria.md) | 明記した手順で実施する。 |
 | GAP-013 | Product Design 要確認 | 現行コードは未読手紙を `createdAt` 昇順で開く。 | [LETTER-002](09_Letter_and_Feedback.md) | 新着順・古い順の期待を Product Design で確定する。UI未実行。 |
-| GAP-014 | 部分実装 | 複数候補の除外 binding はあるが画面から参照されず、既定では全候補を保存対象とする。 | [REC-006](05_Record_Function.md) | UI未実行。候補単位の保存可否を確認。 |
+| GAP-014 | 部分実装 | 未使用の除外 binding は ver8 で削除。現行 UI に候補除外操作はなく、既定では全候補を保存対象とする。 | [REC-006](05_Record_Function.md) | 候補単位の保存可否は Product Design で確認。 |
 | GAP-015 | 保持仕様・要確認 | 複数候補の保存は一括transactionではなく、途中失敗で先に成功した候補が残り得る。 | [REC-006](05_Record_Function.md) | 途中失敗をテスト環境で検証。 |
 | GAP-012 | 判定不能 | 開発／実装には product target、Motivation 設計根拠、将来の定位の確証がない。 | ソース対象外 | Product Design から提供を受ける。 |
 

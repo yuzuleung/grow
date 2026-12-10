@@ -1005,21 +1005,7 @@ enum AIBehaviorRules {
         }
     }
 
-    static func fallbackQuestion(for message: String, previousQuestions: [String]) -> String {
-        let lower = message.lowercased()
-        if ["疲れた", "つかれた", "何も", "特にない"].contains(where: lower.contains) {
-            return "今日はゆっくり休んでも大丈夫ですよ。"
-        }
-        let questions: [String]
-        if ["勉強", "学", "study", "learn"].contains(where: lower.contains) {
-            questions = ["どんなことを学びましたか？", "学んだ中で、次に試してみたいことはありますか？", "印象に残ったことは何ですか？"]
-        } else if ["作", "完成", "開発", "作業", "仕事"].contains(where: lower.contains) {
-            questions = ["どんなところまで進めましたか？", "やってみて、何か気づいたことはありますか？", "次に確認したいことはありますか？"]
-        } else {
-            questions = ["具体的には何をしましたか？", "やってみて、何か気づいたことはありますか？", "その中で印象に残ったことは何ですか？"]
-        }
-        return questions.first { candidate in !previousQuestions.contains(where: { $0.contains(candidate) }) } ?? "話してくれてありがとう。"
-    }
+
 }
 
 enum GrowthOrganizeRules {

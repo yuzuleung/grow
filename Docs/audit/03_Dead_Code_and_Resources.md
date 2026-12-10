@@ -1,5 +1,7 @@
 # 03 到達性・重複・資源
 
+> ver8 での到達性再確認・削除範囲と回帰結果は [Phase 2 清理報告](10_Phase2_Code_Cleanup.md) を参照。以下は ver6 監査時点の記録。
+
 静的な文字列検索は動的構築、`#if DEBUG`／`EXHIBITION`、Preview、外部ツールからの参照を除外しきれない。以下は削除候補ではなく調査候補である。
 
 ## AUDIT-DEAD-001 旧 View／Route・未参照 binding

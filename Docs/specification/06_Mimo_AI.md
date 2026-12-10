@@ -1,5 +1,7 @@
 # 06 Mimo・AI 実装
 
+> ver8 の未到達経路削除は [Phase 2 清理報告](../audit/10_Phase2_Code_Cleanup.md) を参照。後半に記録した旧ソースの行番号・抜粋は調査時点の履歴であり、現行 Prompt の根拠にはしない。現行の呼出しと指示は現在のソースを参照する。
+
 ## AI-001 モデルと実行状態
 
 `FoundationModels` の `SystemLanguageModel.default` と `LanguageModelSession` を使用する。iOS 26 以上かつ availability が available の場合を中心に呼び出し、複数経路は `#if !targetEnvironment(simulator)` でシミュレータから実行しない。端末モデルの製品名／重み／OS が内部で選ぶバージョンはコードから確認できない。AIModelScheduler は interactive／background を直列制御し待機・推論を計測する。Debug に feature、availability、outcome、fallback、失敗理由、validation、待機／推論／検証時間、context推定を記録。Mimo 生出力は Debug で任意の単回メモリ捕捉。**Implemented／静的確認、実機AI未検証**。[診断](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1)、[scheduler](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L176)、[availability](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L600)。
@@ -23,9 +25,7 @@
 |---|---|---|
 | Quick／Mimo 整理 | 現在入力のみを事実とし同一行動を統合、既存島Skill／親子関係は分類参考。`QuickSingleResult`／`QuickGrowthResult`、excerpt/title/detail/island/skill/minutes 等。800 tokens、条件付き audit 128。 | [schema](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L508)、[実行 prompt](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L626) |
 | Mimo 会話 | 上記の短い system instruction、直前会話／topic と現在の発言。最大512 tokens。 | [reply](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1056) |
-| Home 対話（到達性未確認） | `HomeChatView` と `replyToHomeMessage` は存在するが、通常の Home の入口は `ReflectionChatView` を開き、`path.append(.homeChat)` は現行コードで見つからない。 | [Home](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L987) |
-| 島 insight（到達性未確認） | `reflect` に事実・optional next step の指示と structured output、fallback があるが、通常の呼出し元を確認できない。 | [reflect](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1214) |
-| World／Home feed | `reflectHome` は Home から呼ばれ候補から選択する。`reflectWorldFeedback` の通常呼出し元は確認できない。 | [feedback](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1301) |
+| World／Home feed | `reflectHome` は Home から呼ばれ候補から選択する。未使用の `reflectWorldFeedback` は ver8 で削除。 | [feedback](../../Grow/Features/AddGrowth/GrowthOrganizer.swift) |
 | 期間振り返り | 期間 facts を解釈、1〜2文と小さな次の一歩。AI不使用時も事実は表示。 | [review](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1333) |
 | 手紙 | 期間事実・番号の整合等を検証、真正 AI 成功分を保存。 | [letter](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1387) |
 | Morning | 最近7日・最大6件と活発 Skill、任意 goal。action と通知／popup／午前午後 chat を生成し55文字以下等を検証。 | [morning](../../Grow/App/GrowAppState.swift#L698) |
@@ -127,7 +127,7 @@ Quick用 `QuickGrowthCandidate` は `excerpt/title/detail/island/skill: String` 
 
 ## AI-007 Mimo・Home Chat の実行差と継続
 
-Home の「AIと話す」、World、島詳細は `ReflectionChatView` を開く。`HomeChatView` と `.homeChat` destination は実装されているが、現在の通常入口から `.homeChat` へ push する呼出しを確認できない。`HomeChatView` のみが `replyToHomeMessage` を呼び、直近6 Evidence と会話末尾8件を別 session に渡すため、型があるだけで現役導線としない。[Home入口](../../Grow/Features/Map/WorldView.swift#L2242)、[旧画面](../../Grow/Features/Map/WorldView.swift#L2564)。
+Home の「AIと話す」、World、島詳細は共通の `ReflectionChatView` を開く。旧 HomeChat とその専用 AI 呼出しは ver8 で削除した。[Home入口](../../Grow/Features/Map/WorldView.swift)。
 
 Mimo は profile、direction、過去5件、前回 summary を関数に渡すが、profile／direction／過去／summary は通常の `mimoInstructions` に挿入されない。過去／summary はローカル `validate` の事実照合には渡される。入口島名があれば system instruction に付加。現在 topic の会話は session transcript に渡り、保存済み記録は topic の境界となる。[呼出し](../../Grow/Features/Map/ReflectionChatView.swift#L578)、[instructions](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L1056)。
 

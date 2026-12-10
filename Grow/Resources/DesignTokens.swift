@@ -53,24 +53,6 @@ enum GrowMetrics {
     static let controlHeight: CGFloat = 48
 }
 
-struct GrowBackground: View {
-    var body: some View {
-        ZStack {
-            GrowColors.background.ignoresSafeArea()
-            LinearGradient(
-                colors: [
-                    Color.white.opacity(0.70),
-                    GrowColors.mist.opacity(0.42),
-                    GrowColors.background.opacity(0.95)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
-        }
-    }
-}
-
 struct GrowSeaBackground: View {
     @Environment(\.growTheme) private var theme
     var body: some View {

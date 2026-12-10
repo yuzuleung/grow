@@ -639,24 +639,10 @@ private extension View {
     func growNavigationDestinations(path: Binding<[GrowRoute]>) -> some View {
         navigationDestination(for: GrowRoute.self) { route in
             switch route {
-            case let .addGrowth(domainID):
-                AddGrowthView(path: path, domainID: domainID)
-            case let .extraction(text, domainID, manualMode, photoData):
-                SkillExtractionView(
-                    path: path,
-                    inputText: text,
-                    domainID: domainID,
-                    manualMode: manualMode,
-                    photoData: photoData
-                )
-            case .updated:
-                SkillMapUpdatedView(path: path)
             case let .island(domainID):
                 IslandOverviewView(domainID: domainID, path: path)
             case .home:
                 HomeIslandDetailView(path: path)
-            case .homeChat:
-                HomeChatView()
             case let .aiLetters(domainID):
                 AILettersView(domainID: domainID)
             case .history:
@@ -677,11 +663,7 @@ private extension View {
 
 enum GrowRoute: Hashable {
     case home
-    case homeChat
     case aiLetters(domainID: String? = nil)
-    case addGrowth(domainID: String? = nil)
-    case extraction(String, String? = nil, Bool = false, [Data] = [])
-    case updated
     case island(String)
     case history
     case reflection

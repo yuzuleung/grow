@@ -1,6 +1,6 @@
 # 画面仕様一覧
 
-対象は現行コードで入口を確認した通常・条件付き画面と modal。system picker は OS 提供。下記の実装状態はコードの到達性・条件の静的確認であり、検証状態は全て画面操作未実施。HomeChat／旧 AddGrowth／updated は route と型があるが通常入口を確認できず、別途要確認とする。
+対象は現行コードで入口を確認した通常・条件付き画面と modal。system picker は OS 提供。下記の実装状態はコードの到達性・条件の静的確認であり、検証状態は全て画面操作未実施。HomeChat／旧 AddGrowth／updated の未到達 route と専用 View は ver8 で削除した。
 
 | Screen ID | 画面 | Requirement |
 |---|---|---|

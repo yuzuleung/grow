@@ -58,8 +58,10 @@ import Foundation
         #if DEBUG
         AIDiagnostics.shared.disableBackgroundGeneration = true
         for feature in [AIFeature.worldFeedback, .homeFeedback, .morning, .letter] {
-            do { try await scheduler.run(AIExecution(feature), priority: .background) { preconditionFailure("Disabled work ran") }; preconditionFailure("Expected isolation") }
+            var disabledWorkRan = false
+            do { try await scheduler.run(AIExecution(feature), priority: .background) { disabledWorkRan = true }; preconditionFailure("Expected isolation") }
             catch is AIDebugBackgroundDisabled {}
+            precondition(!disabledWorkRan, "Disabled work must not run")
         }
         try await scheduler.run(AIExecution(.mimoReply), priority: .interactive) {}
         try await scheduler.run(AIExecution(.quickRecord), priority: .interactive) {}

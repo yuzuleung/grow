@@ -2,7 +2,7 @@
 
 ## IA-001 ルートと画面
 
-`NavigationStack` の型付き `GrowRoute` は home、homeChat、aiLetters(domainID)、addGrowth(domainID)、extraction(text, domainID, manualMode, photoData)、updated、island(id)、history、reflection、me、profile、meSetting(kind)。World の Mimo は同 route ではなく既存の全画面会話表示も用いる。モデル型の存在だけで未到達画面を現行導線と見なさない。
+`NavigationStack` の型付き `GrowRoute` は home、aiLetters(domainID)、island(id)、history、reflection、me、profile、meSetting(kind)。World の Mimo は同 route ではなく既存の全画面会話表示も用いる。モデル型の存在だけで未到達画面を現行導線と見なさない。
 
 ```mermaid
 flowchart TD
