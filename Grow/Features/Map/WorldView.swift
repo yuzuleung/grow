@@ -1124,7 +1124,7 @@ struct GrowthEnergyRing: View {
             Circle()
                 .stroke(Color.white.opacity(0.62), lineWidth: compact ? 2 : 3)
             Circle()
-                .trim(from: 0, to: max(0.025, visibleProgress))
+                .trim(from: 0, to: state.nextLevelThreshold == nil ? 0 : max(0.025, visibleProgress))
                 .stroke(
                     theme.sand,
                     style: StrokeStyle(lineWidth: compact ? 2 : 3, lineCap: .round)
@@ -1159,8 +1159,8 @@ struct GrowthEnergyRing: View {
                 }
             }
         }
-        .accessibilityLabel("Energy")
-        .accessibilityValue("\(Int(visibleProgress * 100))パーセント")
+        .accessibilityLabel("成長の進み具合")
+        .accessibilityValue(state.nextLevelThreshold == nil ? "Level 10" : "\(Int(visibleProgress * 100))パーセント")
     }
 }
 
@@ -1310,7 +1310,7 @@ struct GrowthEnergyBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 7) {
-                Text("Energy")
+                Text("成長")
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                 Spacer(minLength: 8)
                 Text(state.nextLevelThreshold == nil ? "Lv. 10" : "次のLv. \(state.level + 1)")
@@ -1318,6 +1318,7 @@ struct GrowthEnergyBar: View {
                     .foregroundStyle(theme.secondaryText)
             }
 
+            if state.nextLevelThreshold != nil {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.white.opacity(0.54))
@@ -1333,6 +1334,7 @@ struct GrowthEnergyBar: View {
                 }
             }
             .frame(height: 7)
+            }
         }
         .onAppear {
             guard animatesOnAppear else { return }

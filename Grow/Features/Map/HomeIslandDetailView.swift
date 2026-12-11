@@ -195,6 +195,7 @@ private enum HomeAchievementFeed {
         for domain in world.orderedDomains {
             let domainEvidence = world.evidence(for: domain.id)
             guard let latest = domainEvidence.first, latest.date >= cutoff else { continue }
+            if let migratedAt = world.suppressCelebrationsBefore, latest.createdAt <= migratedAt { continue }
             let state = world.energyState(for: domain.id)
             if state.crossedLevel(byAdding: latest.energyValue) {
                 return (domain.name, state.level)

@@ -161,6 +161,7 @@ struct SavedAILetter: Identifiable, Codable, Equatable {
 final class GrowAppState: ObservableObject {
     @Published private(set) var world = GrowthWorld()
     @Published private(set) var lastEvidenceID: String?
+    private(set) var lastRewardFloorBeforeSave: Int?
     // Transient presentation events only; never persisted or used in Energy calculation.
     @Published private(set) var pendingWorldLevelUps: [String: Int] = [:]
     @Published var storageError: String?
@@ -221,7 +222,7 @@ final class GrowAppState: ObservableObject {
         profile = Self.loadProfile(key: DemoStorage.key("grow.profile.v1", scenario: scenario))
         savedLetters = Self.loadLetters(key: DemoStorage.key("grow.aiLetters.v1", scenario: scenario))
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        store = GrowthWorldStore(url: DemoStorage.worldURL(root: directory, scenario: scenario))
+        store = GrowthWorldStore(url: DemoStorage.worldURL(root: directory, scenario: scenario), scenario: scenario)
         do {
             #if DEBUG
             if uiFixture {
@@ -542,12 +543,15 @@ final class GrowAppState: ObservableObject {
     func confirm(_ draft: GrowthDraft) throws {
         let before = world
         try update { try $0.confirm(draft) }
+        lastRewardFloorBeforeSave = nil
         if let evidence = world.evidence.first(where: { $0.id == draft.id }),
            !before.evidence.contains(where: { $0.id == draft.id }),
            let skill = world.skill(id: evidence.skillId) {
-            let oldLevel = before.energyState(for: skill.domainId).level
+            let priorEnergy = before.energyState(for: skill.domainId)
+            lastRewardFloorBeforeSave = max(priorEnergy.lifetimeEnergy, before.rewardFloors?[skill.domainId] ?? 0)
+            let oldLevel = priorEnergy.level
             let newLevel = world.energyState(for: skill.domainId).level
-            if newLevel > oldLevel, pendingWorldLevelUps[skill.domainId] == nil {
+            if newLevel > max(oldLevel, before.historicalLevels?[skill.domainId] ?? 1), pendingWorldLevelUps[skill.domainId] == nil {
                 pendingWorldLevelUps[skill.domainId] = oldLevel
             }
         }
@@ -601,7 +605,7 @@ final class GrowAppState: ObservableObject {
         guard scenario != nil else { throw WorldError.invalidData }
         #endif
         let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let nextStore = GrowthWorldStore(url: DemoStorage.worldURL(root: root, scenario: scenario))
+        let nextStore = GrowthWorldStore(url: DemoStorage.worldURL(root: root, scenario: scenario), scenario: scenario)
         if let scenario, reset || !FileManager.default.fileExists(atPath: nextStore.url.path) {
             try DemoScenarioManager.seed(scenario, store: nextStore)
         }
@@ -621,6 +625,7 @@ final class GrowAppState: ObservableObject {
         savedLetters = nextLetters
         recordText = ""
         lastEvidenceID = nil
+        lastRewardFloorBeforeSave = nil
         pendingWorldLevelUps = [:]
         loadFailed = false
         storageError = nil

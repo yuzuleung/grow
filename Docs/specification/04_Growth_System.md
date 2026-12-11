@@ -2,11 +2,11 @@
 
 ## GROW-001 Energy と Level
 
-- **入力／出力**：確認された Evidence の写真数と新規 Skill 判定から一回の `energyValue` を求め、島内 Evidence の値を累積し Level／進捗を導出する。
-- **式**：`18 + 2 × min(max(photoCount, 0), 3) + (新Skill ? 8 : 0)`。写真0枚・既存Skillで18、新Skillで26、写真ボーナス最大6。行動時間と Growth Type は係数に含まれない。値は Evidence に保存され、後のルール変更で再計算しない。
-- **閾値**：累積 `[0, 100, 300, 700, 1300, 2100, 3100, 4300, 5700, 7300]` が Lv1〜10 の下限。各差は `100,200,400,600,800,1000,1200,1400,1600`。Lv10以降も Energy は累積し Level は10。進捗は現 Level 下限から次閾値までの比率、上限は完了状態。
-- **例**：30分・60分・時間未記録のいずれも他条件が同じなら18。欠落時間を0分とみなして行動時間合計に加算しない。
-- **テーマ**：どちらも共通計算。**Implemented／計算と閾値は Phase1WorldTests Verified**。[Energy](../../Grow/Models/GrowthWorld.swift#L125)、[式](../../Grow/Models/GrowthWorld.swift#L312)、[集計](../../Grow/Models/GrowthWorld.swift#L410)。
+- 確認した Evidence の行動時間から `18 + round(12 × log2(1 + 分 / 30))` を計算し、未入力は 0 分とする。写真と新 Skill による加算はない。30 分は 30、60 分は 37、未入力は 18。
+- 累積閾値 `[0, 100, 300, 800, 2000, 5000, 12000, 25000, 50000, 100000]` が Lv.1〜10 の下限。Lv.10 以降も蓄積し、次 Level の進捗は表示しない。
+- 行動時間の変更ではその Evidence を再計算し、その他の内容の編集では値を維持。Skill の移動と削除は関連する島の合計に反映する。既存 Evidence の編集・削除 UI は未実装。
+- 旧 World はバックアップ後、時間から再計算して version 2 の JSON を atomic 保存する。旧 UserDefaults 高水位は変更せず、対応する Level／報酬の履歴を World に保存する。失敗時は元 JSON を残し、保存を阻止する。
+- **Implemented／モデルテスト Verified、実機での移行は未検証**。[モデルと移行](../../Grow/Models/GrowthWorld.swift)。
 
 ## GROW-002 Skill と保存
 
@@ -14,25 +14,11 @@
 
 ## GROW-003 報酬・Before/Now
 
-報酬の累積閾値は 100、300、700、1000、1300、1567、1834、2100、2434、2767、3100。新旧 Energy 間に含まれる閾値を検出する。報酬表示高水位が再通知を抑える。Before/Now は履歴の時点による累積 Evidence と保存 Energy を用い、3か月前または島作成時を基準にする。成長 Moment は保存前後の世界を比較し record／newSkill／levelUp を決定。**Implemented／一部ロジック自動テスト Verified、表示は未実機確認**。[報酬](../../Grow/Models/GrowthWorld.swift#L177)、[GrowthMoment](../../Grow/Models/GrowthWorld.swift#L216)、[比較](../../Grow/Features/Map/IslandOverviewView.swift#L1182)。
+旧報酬の所属 Level と段階内割合を新閾値へ写像。累積閾値は 100、300、800、1400、2000、3000、4000、5000、7334、9667、12000。過去に達成した Level と報酬高水位は保持し、低下後の再到達で初回報酬を再発行しない。Before/Now、Reflection、星図は保存された Evidence Energy を使用する。移行時には成長 Moment を生成しない。
 
-### GROW-004 報酬と visual ceiling の対応
+### GROW-004 報酬と visual ceiling
 
-| 累積Energy | `IslandReward.id` | 内容 |
-|---:|---|---|
-| 100 | palm | 小さなヤシの木 |
-| 300 | palms | ふたつのヤシの木 |
-| 700 | hut | 小さな小屋 |
-| 1000 | lounge | ひとやすみの場所 |
-| 1300 | stone-house | 石のおうち |
-| 1567 | terrace | くつろぎのテラス |
-| 1834 | dock | 船着き場と小舟 |
-| 2100 | vines-house | 緑に包まれた家 |
-| 2434 | upgraded-dock | 新しい船着き場 |
-| 2767 | waterfall | 滝のある水辺 |
-| 3100 | villa | 大きくなったおうち |
-
-Lv8～10にも成長閾値はあるが、この配列には 3100 超の専用報酬はない。画像上限と Level 上限は異なる。1枚も写真を付けず最初の1件で新Skillを作成し、以降同じSkillを使う例では、Lv2〜Lv10への必要件数はそれぞれ6、17、39、72、117、172、239、317、406件。これは `26 + 18 × (件数 - 1)` を使う条件付きの算術例であり、ユーザーの成長ペースの予測ではない。**Implemented／閾値と式はモデルテスト Verified**。[定義](../../Grow/Models/GrowthWorld.swift#L177)。
+島の画像は Lv.7 まで、Lv.8〜10 は Lv.7 を使用。Lv.7 以降の専用報酬はない。各 Reward の ID と素材は維持する。[定義](../../Grow/Models/GrowthWorld.swift#L216)。
 
 ### GROW-005 Energy の可視性
 

@@ -97,7 +97,7 @@ struct ContentView: View {
                 let records = appState.world.evidence.filter { $0.id.hasPrefix("uitest.mock.") }.sorted { $0.id < $1.id }
                 let identities = records.map { "\($0.id):\(appState.world.skill(id: $0.skillId)?.name ?? "missing"):\($0.title)" }.joined(separator: "|")
                 let newerMessages = ReflectionChatStore.all().flatMap(\.messages).filter { $0.text == "new message after exit" }.count
-                Text("count=\(appState.world.evidence.count);mock=\(records.count);chatNew=\(newerMessages);\(identities)")
+                Text(verbatim: "count=\(appState.world.evidence.count);mock=\(records.count);chatNew=\(newerMessages);\(identities)")
                     .font(.system(size: 1)).opacity(0.01)
                     .accessibilityIdentifier("uitest.world.snapshot")
                     .allowsHitTesting(false)

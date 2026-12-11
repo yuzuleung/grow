@@ -38,7 +38,7 @@ struct IslandOverviewView: View {
                             }
                         })
                     } else {
-                        IslandExplorationScene(domain: domain, evidence: evidence, energy: energy)
+                        IslandExplorationScene(domain: domain, evidence: evidence, energy: energy, rewardFloor: appState.world.rewardFloors?[domainID] ?? 0)
                         IslandSkillOverview(
                             evidence: evidence,
                             world: appState.world,
@@ -227,17 +227,17 @@ struct IslandOverviewView: View {
 
     private func checkRewardUnlocks() {
         guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" else { return }
-        let key = DemoStorage.key("grow.island.rewardHighWater.v1.\(domainID)", scenario: rewardStorageScenario)
+        let key = DemoStorage.key("grow.island.rewardHighWater.v2.\(domainID)", scenario: rewardStorageScenario)
         let defaults = UserDefaults.standard
         let current = max(0, energy.lifetimeEnergy)
-        let previous: Int
-        if defaults.object(forKey: key) != nil {
-            previous = defaults.integer(forKey: key)
-        } else if let id = appState.lastEvidenceID, let latest = evidence.first(where: { $0.id == id }) {
-            previous = max(0, current - max(0, latest.energyValue))
+        let priorFloor: Int
+        if let id = appState.lastEvidenceID, evidence.contains(where: { $0.id == id }),
+           let beforeSave = appState.lastRewardFloorBeforeSave {
+            priorFloor = beforeSave
         } else {
-            previous = current
+            priorFloor = max(current, appState.world.rewardFloors?[domainID] ?? 0)
         }
+        let previous = max(priorFloor, defaults.object(forKey: key) == nil ? 0 : defaults.integer(forKey: key))
         pendingRewards.append(contentsOf: IslandReward.unlocked(between: previous, and: current))
         defaults.set(max(previous, current), forKey: key)
     }
@@ -294,12 +294,14 @@ private struct ConstellationDetailContent: View {
                     Text(energy.nextLevelThreshold == nil ? "今の景色を楽しもう" : "次のステージ：Lv. \(energy.level + 1)")
                         .foregroundStyle(.white.opacity(0.78))
                 }.font(.system(size: 14, weight: .semibold, design: .rounded))
+                if energy.nextLevelThreshold != nil {
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color.white.opacity(0.14))
                         Capsule().fill(color.opacity(0.85)).frame(width: proxy.size.width * energy.progress)
                     }
                 }.frame(height: 7).accessibilityLabel("次のステージへの進み具合").accessibilityValue("\(Int(energy.progress * 100))パーセント")
+                }
             }
 
             VStack(alignment: .leading, spacing: 10) {
@@ -447,10 +449,11 @@ private struct IslandExplorationScene: View {
     let domain: GrowthDomain?
     let evidence: [GrowthEvidence]
     let energy: IslandEnergyState
+    let rewardFloor: Int
 
     var body: some View {
         VStack(spacing: 14) {
-            IslandEnergyHeader(state: energy)
+            IslandEnergyHeader(state: energy, rewardFloor: rewardFloor)
             if let domain {
                 IslandBeforeNowComparison(domain: domain, evidence: evidence, current: energy)
             }
@@ -463,9 +466,10 @@ private struct IslandExplorationScene: View {
 private struct IslandEnergyHeader: View {
     @Environment(\.growTheme) private var theme
     let state: IslandEnergyState
+    let rewardFloor: Int
 
     private var nextReward: IslandReward? {
-        IslandReward.all.first { $0.threshold > state.lifetimeEnergy }
+        IslandReward.all.first { $0.threshold > max(state.lifetimeEnergy, rewardFloor) }
     }
 
     var body: some View {
@@ -479,6 +483,7 @@ private struct IslandEnergyHeader: View {
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(theme.text)
             }
+            if state.nextLevelThreshold != nil {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.white.opacity(0.7))
@@ -490,6 +495,7 @@ private struct IslandEnergyHeader: View {
             .frame(height: 13)
             .accessibilityLabel("次のステージへの進み具合")
             .accessibilityValue("\(Int(state.progress * 100))パーセント")
+            }
             if let reward = nextReward {
                 HStack(spacing: 9) {
                     BundlePNGImage(name: reward.imageName).scaledToFit().frame(width: 42, height: 42).opacity(0.72)

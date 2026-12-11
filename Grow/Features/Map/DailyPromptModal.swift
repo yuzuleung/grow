@@ -786,10 +786,7 @@ struct DailyPromptModal: View {
                     // A completed cycle begins a fresh Level. Fill the new
                     // bar forward instead of animating backwards.
                     savedEnergyStartProgress = finalEnergy.progressBeforeAdding(
-                        GrowthEvidence.defaultEnergy(
-                            photoCount: displayedDraft.photoCount,
-                            isNewSkill: true
-                        )
+                        GrowthEvidence.energy(durationMinutes: displayedDraft.durationMinutes)
                     )
                 }
                 if let domainID = savedDomain?.id {

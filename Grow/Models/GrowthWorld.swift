@@ -164,7 +164,7 @@ enum IslandDecoration: String, CaseIterable, Identifiable {
 struct IslandEnergyState: Equatable {
     /// Cumulative Energy thresholds for the Island visual. Energy is never
     /// reset: Level 10 is simply the current visual ceiling.
-    static let levelThresholds = [0, 100, 300, 700, 1300, 2100, 3100, 4300, 5700, 7300]
+    static let levelThresholds = [0, 100, 300, 800, 2000, 5000, 12000, 25000, 50000, 100000]
     /// Kept for callers that need a neutral Energy unit; level progress below
     /// uses the actual span between two thresholds instead.
     static let cycleCapacity = 100
@@ -226,15 +226,15 @@ struct IslandReward: Identifiable, Equatable {
     static let all: [IslandReward] = [
         .init(id: "palm", title: "小さなヤシの木", imageName: "reward_palm_tre", threshold: 100),
         .init(id: "palms", title: "ふたつのヤシの木", imageName: "reward_double_palms", threshold: 300),
-        .init(id: "hut", title: "小さな小屋", imageName: "reward_tropical_hut", threshold: 700),
-        .init(id: "lounge", title: "ひとやすみの場所", imageName: "reward_lounge_chair", threshold: fraction(700, 1300, 1, 2)),
-        .init(id: "stone-house", title: "石のおうち", imageName: "reward_stone_house", threshold: fraction(700, 1300, 2, 2)),
-        .init(id: "terrace", title: "くつろぎのテラス", imageName: "reward_lounge_terrace.png", threshold: fraction(1300, 2100, 1, 3)),
-        .init(id: "dock", title: "船着き場と小舟", imageName: "reward_dock_boat", threshold: fraction(1300, 2100, 2, 3)),
-        .init(id: "vines-house", title: "緑に包まれた家", imageName: "reward_stone_house_vines", threshold: fraction(1300, 2100, 3, 3)),
-        .init(id: "upgraded-dock", title: "新しい船着き場", imageName: "reward_upgraded_dock_boat", threshold: fraction(2100, 3100, 1, 3)),
-        .init(id: "waterfall", title: "滝のある水辺", imageName: "reward_waterfall_pool", threshold: fraction(2100, 3100, 2, 3)),
-        .init(id: "villa", title: "大きくなったおうち", imageName: "reward_mediterranean_villa", threshold: fraction(2100, 3100, 3, 3))
+        .init(id: "hut", title: "小さな小屋", imageName: "reward_tropical_hut", threshold: 800),
+        .init(id: "lounge", title: "ひとやすみの場所", imageName: "reward_lounge_chair", threshold: fraction(800, 2000, 1, 2)),
+        .init(id: "stone-house", title: "石のおうち", imageName: "reward_stone_house", threshold: fraction(800, 2000, 2, 2)),
+        .init(id: "terrace", title: "くつろぎのテラス", imageName: "reward_lounge_terrace.png", threshold: fraction(2000, 5000, 1, 3)),
+        .init(id: "dock", title: "船着き場と小舟", imageName: "reward_dock_boat", threshold: fraction(2000, 5000, 2, 3)),
+        .init(id: "vines-house", title: "緑に包まれた家", imageName: "reward_stone_house_vines", threshold: fraction(2000, 5000, 3, 3)),
+        .init(id: "upgraded-dock", title: "新しい船着き場", imageName: "reward_upgraded_dock_boat", threshold: fraction(5000, 12000, 1, 3)),
+        .init(id: "waterfall", title: "滝のある水辺", imageName: "reward_waterfall_pool", threshold: fraction(5000, 12000, 2, 3)),
+        .init(id: "villa", title: "大きくなったおうち", imageName: "reward_mediterranean_villa", threshold: fraction(5000, 12000, 3, 3))
     ]
 
     static func unlocked(between oldEnergy: Int, and newEnergy: Int) -> [IslandReward] {
@@ -271,10 +271,10 @@ struct GrowthMoment: Identifiable {
               let domain = worldAfter.domain(id: skill.domainId) else { return nil }
         let old = worldBefore.energyState(for: domain.id)
         let new = worldAfter.energyState(for: domain.id)
-        let kind: Kind = new.level > old.level ? .levelUp : (worldBefore.skills.contains(where: { $0.id == skill.id }) ? .record : .newSkill)
+        let kind: Kind = new.level > max(old.level, worldBefore.historicalLevels?[domain.id] ?? 1) ? .levelUp : (worldBefore.skills.contains(where: { $0.id == skill.id }) ? .record : .newSkill)
         return GrowthMoment(id: evidence.id, title: evidence.title.isEmpty ? skill.name : evidence.title, detail: evidence.text,
                             island: domain.name, skill: skill.name, before: old, after: new, kind: kind,
-                            rewards: IslandReward.unlocked(between: old.lifetimeEnergy, and: new.lifetimeEnergy))
+                            rewards: IslandReward.unlocked(between: max(old.lifetimeEnergy, worldBefore.rewardFloors?[domain.id] ?? 0), and: new.lifetimeEnergy))
     }
 }
 
@@ -295,8 +295,7 @@ struct GrowthEvidence: Identifiable, Codable, Equatable {
     /// world only needs to know that a memory was enriched; the original image
     /// stays in Photos and never gets written into the world JSON.
     var photoCount: Int
-    /// Energy is stored with the evidence so future balancing changes never
-    /// erase or silently rewrite progress a person already earned.
+    /// Energy is persisted and recalculated when the action duration changes.
     var energyValue: Int
 
     init(id: String, skillId: String, title: String = "", text: String, date: Date, createdAt: Date? = nil, durationMinutes: Int? = nil, photoCount: Int = 0, energyValue: Int = 18) {
@@ -348,9 +347,13 @@ struct GrowthEvidence: Identifiable, Codable, Equatable {
         try container.encode(energyValue, forKey: .energyValue)
     }
 
-    static func defaultEnergy(photoCount: Int, isNewSkill: Bool) -> Int {
-        18 + min(max(photoCount, 0), 3) * 2 + (isNewSkill ? 8 : 0)
+    static func energy(durationMinutes: Int?) -> Int {
+        let minutes = max(0, durationMinutes ?? 0)
+        return 18 + Int((12 * log2(1 + Double(minutes) / 30)).rounded())
     }
+
+    // Compatibility for callers that need an untimed contribution.
+    static func defaultEnergy(photoCount: Int, isNewSkill: Bool) -> Int { energy(durationMinutes: nil) }
 }
 
 enum GrowthDurationText {
@@ -401,6 +404,11 @@ enum WorldError: String, Error {
 
 struct GrowthWorld: Codable, Equatable {
     static let islandLimit = 8
+    // Optional fields retain compatibility with all prior JSON schemas.
+    var energySchemaVersion: Int? = 2
+    var suppressCelebrationsBefore: Date? = nil
+    var historicalLevels: [String: Int]? = nil
+    var rewardFloors: [String: Int]? = nil
     var domains: [GrowthDomain] = []
     var skills: [GrowthSkill] = []
     var evidence: [GrowthEvidence] = []
@@ -496,19 +504,16 @@ struct GrowthWorld: Codable, Equatable {
             domainId = try next.addDomain(name: draft.domainName, style: draft.islandStyle, date: date)
         }
         let skillId: String
-        let isNewSkill: Bool
         let choices = next.skills.filter { $0.domainId == domainId }
         let selected = draft.skillId.flatMap { id in choices.first { $0.id == id && Self.matches(Self.normalizedSkillName($0.name), skillName) } }
         let matches = GrowthOrganizeRules.matchingSkills(skillName, in: choices)
         if let existing = selected ?? (matches.count == 1 ? matches.first : nil) {
             skillId = existing.id
-            isNewSkill = false
         } else if matches.count > 1 {
             throw WorldError.duplicateName
         } else {
             skillId = UUID().uuidString
             next.skills.append(GrowthSkill(id: skillId, domainId: domainId, name: skillName))
-            isNewSkill = true
         }
         let photoCount = max(0, draft.photoCount)
         let saved = GrowthEvidence(
@@ -520,11 +525,58 @@ struct GrowthWorld: Codable, Equatable {
             createdAt: date,
             durationMinutes: draft.durationMinutes,
             photoCount: photoCount,
-            energyValue: GrowthEvidence.defaultEnergy(photoCount: photoCount, isNewSkill: isNewSkill)
+            energyValue: GrowthEvidence.energy(durationMinutes: draft.durationMinutes)
         )
         next.evidence.append(saved)
+        var levels = next.historicalLevels ?? [:]
+        levels[domainId] = max(levels[domainId] ?? 1, next.energyState(for: domainId).level)
+        next.historicalLevels = levels
+        var floors = next.rewardFloors ?? [:]
+        floors[domainId] = max(floors[domainId] ?? 0, next.energyState(for: domainId).lifetimeEnergy)
+        next.rewardFloors = floors
         self = next
         return saved
+    }
+
+    mutating func updateEvidence(id: String, skillId: String, title: String, text: String,
+                                 date: Date, durationMinutes: Int?, photoCount: Int) throws {
+        guard let index = evidence.firstIndex(where: { $0.id == id }), skill(id: skillId) != nil else { throw WorldError.invalidData }
+        let previous = evidence[index]
+        let energy = previous.durationMinutes == durationMinutes ? previous.energyValue : GrowthEvidence.energy(durationMinutes: durationMinutes)
+        var next = self
+        if let previousDomainID = skill(id: previous.skillId)?.domainId {
+            var levels = next.historicalLevels ?? [:]
+            levels[previousDomainID] = max(levels[previousDomainID] ?? 1, energyState(for: previousDomainID).level)
+            next.historicalLevels = levels
+            var floors = next.rewardFloors ?? [:]
+            floors[previousDomainID] = max(floors[previousDomainID] ?? 0, energyState(for: previousDomainID).lifetimeEnergy)
+            next.rewardFloors = floors
+        }
+        next.evidence[index] = GrowthEvidence(id: id, skillId: skillId, title: title, text: text, date: date,
+                                              createdAt: previous.createdAt, durationMinutes: durationMinutes,
+                                              photoCount: photoCount, energyValue: energy)
+        if let domainID = next.skill(id: skillId)?.domainId {
+            var levels = next.historicalLevels ?? [:]
+            levels[domainID] = max(levels[domainID] ?? 1, next.energyState(for: domainID).level)
+            next.historicalLevels = levels
+            var floors = next.rewardFloors ?? [:]
+            floors[domainID] = max(floors[domainID] ?? 0, next.energyState(for: domainID).lifetimeEnergy)
+            next.rewardFloors = floors
+        }
+        try next.validate()
+        self = next
+    }
+
+    mutating func deleteEvidence(id: String) {
+        if let item = evidence.first(where: { $0.id == id }), let domainID = skill(id: item.skillId)?.domainId {
+            var levels = historicalLevels ?? [:]
+            levels[domainID] = max(levels[domainID] ?? 1, energyState(for: domainID).level)
+            historicalLevels = levels
+            var floors = rewardFloors ?? [:]
+            floors[domainID] = max(floors[domainID] ?? 0, energyState(for: domainID).lifetimeEnergy)
+            rewardFloors = floors
+        }
+        evidence.removeAll { $0.id == id }
     }
 
     func validate() throws {
@@ -1357,17 +1409,74 @@ enum GrowthOrganizeRules {
 
 struct GrowthWorldStore {
     let url: URL
+    var scenario: DemoScenario? = nil
+    var defaults: UserDefaults = .standard
+    var atomicWrite: (Data, URL) throws -> Void = { try $0.write(to: $1, options: .atomic) }
+
+    private struct MigrationBackup: Codable {
+        let originalWorld: Data
+        let rewardHighWater: [String: Int]
+    }
+
     func load(migrateDuplicateSkills: Bool = false) throws -> GrowthWorld {
-        guard FileManager.default.fileExists(atPath: url.path) else { return GrowthWorld() }
-        var world = try JSONDecoder().decode(GrowthWorld.self, from: Data(contentsOf: url))
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            var empty = GrowthWorld()
+            empty.energySchemaVersion = 2
+            return empty
+        }
+        let original = try Data(contentsOf: url)
+        var world = try JSONDecoder().decode(GrowthWorld.self, from: original)
         try world.validate()
+        if (world.energySchemaVersion ?? 0) < 2 {
+            let oldThresholds = [0, 100, 300, 700, 1300, 2100, 3100, 4300, 5700, 7300]
+            let oldRewardThresholds = [100, 300, 700, 1000, 1300, 1567, 1834, 2100, 2434, 2767, 3100]
+            var originalHighWater: [String: Int] = [:]
+            for domain in world.domains {
+                let key = DemoStorage.key("grow.island.rewardHighWater.v1.\(domain.id)", scenario: scenario)
+                let stored = defaults.object(forKey: key)
+                guard stored == nil || stored is NSNumber else { throw WorldError.invalidData }
+                originalHighWater[domain.id] = max(world.energyState(for: domain.id).lifetimeEnergy, defaults.integer(forKey: key))
+            }
+            let backup = MigrationBackup(originalWorld: original, rewardHighWater: originalHighWater)
+            let backupURL = url.appendingPathExtension("pre-energy-v2.backup")
+            if FileManager.default.fileExists(atPath: backupURL.path) {
+                let existing = try JSONDecoder().decode(MigrationBackup.self, from: Data(contentsOf: backupURL))
+                guard existing.originalWorld == original else { throw WorldError.invalidData }
+                originalHighWater = existing.rewardHighWater
+            } else {
+                try atomicWrite(JSONEncoder().encode(backup), backupURL)
+                let verified = try JSONDecoder().decode(MigrationBackup.self, from: Data(contentsOf: backupURL))
+                guard verified.originalWorld == original, verified.rewardHighWater == originalHighWater else { throw WorldError.invalidData }
+            }
+            for index in world.evidence.indices {
+                world.evidence[index].energyValue = GrowthEvidence.energy(durationMinutes: world.evidence[index].durationMinutes)
+            }
+            var floors: [String: Int] = [:]
+            var levels: [String: Int] = [:]
+            for domain in world.domains {
+                let prior = max(0, originalHighWater[domain.id] ?? 0)
+                let mapped = zip(oldRewardThresholds, IslandReward.all).filter { $0.0 <= prior }.map { $0.1.threshold }.max() ?? 0
+                let current = world.energyState(for: domain.id)
+                floors[domain.id] = max(mapped, current.lifetimeEnergy)
+                levels[domain.id] = max(current.level, (oldThresholds.lastIndex(where: { prior >= $0 }) ?? 0) + 1)
+            }
+            world.rewardFloors = floors
+            world.historicalLevels = levels
+            world.suppressCelebrationsBefore = .now
+            world.energySchemaVersion = 2
+            try save(world)
+        } else if world.energySchemaVersion != 2 {
+            throw WorldError.invalidData
+        }
         if migrateDuplicateSkills && world.mergeDuplicateSkills() { try save(world) }
         return world
     }
     func save(_ world: GrowthWorld) throws {
         try world.validate()
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(world).write(to: url, options: .atomic)
+        var versioned = world
+        versioned.energySchemaVersion = 2
+        try atomicWrite(JSONEncoder().encode(versioned), url)
     }
 }
 
@@ -1494,7 +1603,7 @@ enum DemoDataSeeder {
         case "ストレッチ": return 10
         case "ファシリテーション": return 45
         case "英語", "読書": return 30
-        case "自己理解", "セルフケア": return 15
+        case "自己理解", "セルフケア": return 12
         default: return nil
         }
     }
@@ -1525,7 +1634,7 @@ enum DemoDataSeeder {
             let end = IslandEnergyState.levelThresholds[level]
             let target: Int
             if scenario == .levelUp && seed.id == "health" {
-                target = end - GrowthEvidence.defaultEnergy(photoCount: 0, isNewSkill: false)
+                target = end - GrowthEvidence.energy(durationMinutes: 30) + 1
             } else if scenario == .longTerm {
                 target = start
             } else {
@@ -1542,19 +1651,21 @@ enum DemoDataSeeder {
                 let round = count / usedStories.count
                 let noteIndex = round / story.entries.count
                 var detail = noteIndex == 0 ? choice.1 : choice.1 + practiceNotes[(noteIndex - 1) % practiceNotes.count]
-                let durationMinutes = duration(for: seed.id, skill: story.skill, title: choice.0, detail: choice.1, round: round, skillIndex: skillIndex)
+                let durationMinutes = seed.id == "creative" && count == 0 && scenario != .longTerm ? nil : duration(for: seed.id, skill: story.skill, title: choice.0, detail: choice.1, round: round, skillIndex: skillIndex)
                 if let durationMinutes, !choice.1.contains("30分"), let time = GrowthDurationText.total([durationMinutes]) {
                     detail += "この取り組みには\(time)かけた。"
                 }
                 // The creative starter skills already exist before its first
                 // demo record, so saving that record uses the ordinary bonus.
-                let isNew = count < usedStories.count && !(seed.id == "creative" && scenario != .longTerm)
-                let energy = GrowthEvidence.defaultEnergy(photoCount: 0, isNewSkill: isNew)
+                let energy = GrowthEvidence.energy(durationMinutes: durationMinutes)
                 // Pick the nearest achievable value without adding a record
                 // that needlessly overshoots the desired point in the level.
                 if scenario != .longTerm, !(scenario == .levelUp && seed.id == "health"), count >= minimum, total < target,
                    target - total < energy - (target - total) { break }
                 total += energy
+                if noteIndex >= practiceNotes.count {
+                    detail += "これまでの\(round + 1)回目の取り組みとして振り返った。"
+                }
                 let offset = count == 0 ? days - 1 : (count == 1 ? 1 : (count == 2 ? 0 : (count * 17 + seed.id.count * 13) % days))
                 let date = calendar.date(byAdding: .day, value: -offset, to: anchor) ?? anchor
                 world.evidence.append(GrowthEvidence(id: "demo.\(scenario.rawValue).\(seed.id).\(count)", skillId: "demo.\(seed.id).skill.\(skillIndex)", title: choice.0, text: detail, date: date, createdAt: date, durationMinutes: durationMinutes, energyValue: energy))

@@ -114,7 +114,7 @@ struct Phase1WorldTests {
             else { precondition(first.energyState(for: "demo.learning").level == 7) }
             if scenario == .levelUp {
                 let state = first.energyState(for: "demo.health")
-                precondition(state.level == 4 && IslandEnergyState(lifetimeEnergy: state.lifetimeEnergy + GrowthEvidence.defaultEnergy(photoCount: 0, isNewSkill: false)).level == 5)
+                precondition(state.level == 4 && IslandEnergyState(lifetimeEnergy: state.lifetimeEnergy + GrowthEvidence.energy(durationMinutes: 30)).level == 5)
             }
             if [.growingWorld, .levelUp, .newSkill, .mimoReflection].contains(scenario) {
                 let expectations: [(String, Int, Double)] = [("learning", 7, 0.65), ("work", 5, 0.45), ("health", 4, scenario == .levelUp ? 1 : 0.80), ("mind", 2, 0.35), ("hobby", 6, 0.60), ("creative", 1, 0.20)]
@@ -234,11 +234,11 @@ struct Phase1WorldTests {
         precondition(energy.currentEnergy < IslandEnergyState.cycleCapacity, "Visible Energy must stay inside one cycle")
         precondition(energy.unlockedDecorations == [.flower], "The first completed cycle unlocks a flower")
         precondition(energyWorld.growthSpots(for: learning).first?.stage == .blooming, "Evidence enriches an existing Growth Spot")
-        precondition(IslandReward.all.map(\.threshold) == [100, 300, 700, 1000, 1300, 1567, 1834, 2100, 2434, 2767, 3100])
-        precondition(IslandReward.unlocked(between: 999, and: 1000).map(\.id) == ["lounge"])
-        precondition(IslandReward.unlocked(between: 1000, and: 1000).isEmpty)
-        precondition(IslandReward.unlocked(between: 699, and: 1300).map(\.id) == ["hut", "lounge", "stone-house"])
-        precondition(IslandReward.unlocked(between: 3100, and: 8000).isEmpty, "Lv8–10 must not invent rewards")
+        precondition(IslandReward.all.map(\.threshold) == [100, 300, 800, 1400, 2000, 3000, 4000, 5000, 7334, 9667, 12000])
+        precondition(IslandReward.unlocked(between: 1399, and: 1400).map(\.id) == ["lounge"])
+        precondition(IslandReward.unlocked(between: 1400, and: 1400).isEmpty)
+        precondition(IslandReward.unlocked(between: 799, and: 2000).map(\.id) == ["hut", "lounge", "stone-house"])
+        precondition(IslandReward.unlocked(between: 12000, and: 100000).isEmpty, "Lv8–10 must not invent rewards")
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 9 * 3600)!
         let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 3, hour: 10))!

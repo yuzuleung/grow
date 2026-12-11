@@ -21,7 +21,7 @@ erDiagram
 | `GrowthSkill` | `id`, `domainId`, `name: String`、`parentSkillId: String?`。Subskill は別テーブルではなく同型の親参照。 |
 | `GrowthEvidence` | `id`, `skillId`, `title`, `text: String`、`date: Date`（`occurredAt` 別名）、`createdAt: Date`、`durationMinutes: Int?`、`photoCount: Int`、`energyValue: Int`。旧データの欠落 title は空、createdAt は date、photoCount は 0、energyValue は既存 Skill として計算。 |
 | `GrowthDraft` | `id`、任意 `domainId`、`domainName`、`islandStyle`、`experienceTitle`、`skillName`、任意 `skillId`、`evidenceText`、`photoCount`、任意 `occurredAt`・`durationMinutes`。確認前の編集可能な提案。 |
-| Milestone／reward | 独立した永続エンティティではない。Energy の閾値横断や履歴から導出。通知済み高水位は別設定値。 |
+| Milestone／reward | Energy の閾値横断から導出。World に `energySchemaVersion`、島別 `historicalLevels`／`rewardFloors` を保持。旧通知高水位の UserDefaults キーは移行後も保持し、表示側は v2 キーを使う。 |
 
 **正常系**：`confirm` は draft ID を Evidence ID として使い、既存IDは再作成しない。同名照合後に必要な島・Skill・Evidence を作成、検証し保存。島削除は紐づく Skill／Evidence を削除。島の上限は8。既存データの自動 Skill 統合は通常の `load()` の既定 `false` では動かない。**境界**：整合性エラーや保存失敗はエラー処理へ。画像本体・URL・添付 ID は保持されず `photoCount` のみ。写真ピッカー入力があっても後から画像の再表示はできない。**Implemented、写真は Known Issue／静的確認、基本整合性は自動テスト Verified**。[モデル](../../Grow/Models/GrowthWorld.swift#L46)、[Evidence](../../Grow/Models/GrowthWorld.swift#L242)、[confirm](../../Grow/Models/GrowthWorld.swift#L445)、[store](../../Grow/Models/GrowthWorld.swift#L1337)。
 

@@ -289,7 +289,7 @@ private struct DemoControlsView: View {
 
     private var demoMilestoneCount: Int {
         appState.world.domains.reduce(0) { total, domain in
-            let energy = appState.world.energyState(for: domain.id).lifetimeEnergy
+            let energy = max(appState.world.energyState(for: domain.id).lifetimeEnergy, appState.world.rewardFloors?[domain.id] ?? 0)
             return total + IslandReward.all.filter { $0.threshold <= energy }.count
         }
     }
