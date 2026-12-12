@@ -19,17 +19,17 @@ erDiagram
 | `GrowthWorld` | `domains`, `skills`, `evidence` の配列。整合性検証後 JSON 保存。 |
 | `GrowthDomain` | `id: String`、`name: String`、`islandStyle: IslandStyle`、`createdAt: Date`、`order: Int`。 |
 | `GrowthSkill` | `id`, `domainId`, `name: String`、`parentSkillId: String?`。Subskill は別テーブルではなく同型の親参照。 |
-| `GrowthEvidence` | `id`, `skillId`, `title`, `text: String`、`date: Date`（`occurredAt` 別名）、`createdAt: Date`、`durationMinutes: Int?`、`photoCount: Int`、`energyValue: Int`。旧データの欠落 title は空、createdAt は date、photoCount は 0、energyValue は既存 Skill として計算。 |
-| `GrowthDraft` | `id`、任意 `domainId`、`domainName`、`islandStyle`、`experienceTitle`、`skillName`、任意 `skillId`、`evidenceText`、`photoCount`、任意 `occurredAt`・`durationMinutes`。確認前の編集可能な提案。 |
+| `GrowthEvidence` | `id`, `skillId`, `title`, `text: String`、`date: Date`（`occurredAt` 別名）、`createdAt: Date`、`durationMinutes: Int?`、`photoCount: Int`、任意 `attachmentIDs: [String]`・`legacyPhotoCount: Int`・`updatedAt: Date`、`energyValue: Int`。旧データの欠落 title は空、createdAt は date、photoCount は 0、energyValue は既存 Skill として計算。 |
+| `GrowthDraft` | `id`、任意 `domainId`、`domainName`、`islandStyle`、`experienceTitle`、`skillName`、任意 `skillId`、`evidenceText`、`photoCount`、任意 `occurredAt`・`durationMinutes`・`pendingPhotos`・`pendingPhotoIndices`・`attachmentIDs`。確認前の編集可能な提案。 |
 | Milestone／reward | Energy の閾値横断から導出。World に `energySchemaVersion`、島別 `historicalLevels`／`rewardFloors` を保持。旧通知高水位の UserDefaults キーは移行後も保持し、表示側は v2 キーを使う。 |
 
-**正常系**：`confirm` は draft ID を Evidence ID として使い、既存IDは再作成しない。同名照合後に必要な島・Skill・Evidence を作成、検証し保存。島削除は紐づく Skill／Evidence を削除。島の上限は8。既存データの自動 Skill 統合は通常の `load()` の既定 `false` では動かない。**境界**：整合性エラーや保存失敗はエラー処理へ。画像本体・URL・添付 ID は保持されず `photoCount` のみ。写真ピッカー入力があっても後から画像の再表示はできない。**Implemented、写真は Known Issue／静的確認、基本整合性は自動テスト Verified**。[モデル](../../Grow/Models/GrowthWorld.swift#L46)、[Evidence](../../Grow/Models/GrowthWorld.swift#L242)、[confirm](../../Grow/Models/GrowthWorld.swift#L445)、[store](../../Grow/Models/GrowthWorld.swift#L1337)。
+**正常系**：draft ID を Evidence ID として使い、既存 ID は再作成しない。確認画面では現在の一候補を検証し World を atomic 保存する。島削除は紐づく Skill／Evidence を削除する。島の上限は8。通常の `load()` は既定で Skill を自動統合しない。**境界**：写真はモード別 World に隣接するローカル JPEG と UUID 参照で保存し、旧 `photoCount` だけから写真を復元しない。Mimo、編集・削除も共通の添付管理を使用する。未確定ファイルには marker を付け、削除は World 内 journal で再開可能にする。**Implemented／隔離自動テスト PASS、実機未検証**。[モデル](../../Grow/Models/GrowthWorld.swift)、[保存と復旧](../../Grow/App/GrowAppState.swift)。
 
 ## DATA-002 プロフィール・会話・手紙
 
 `GrowProfile` は `name`（既定 Yuzu）、任意 nickname、purposes 配列、任意 createdAt／avatarData、bio、任意 age／gender／interests／occupation、defaultIslandStyle（generic）、dailyPromptEnabled（true）、任意 todayOneGoal、aiOutputLanguage（automatic）。アバターは端末内の Data。`SavedAILetter` は id・scopeRawValue・任意 domainID／outputLanguageRawValue・期間開始終了・createdAt・opening／changes／remember／nextStep・usedAI・任意 readAt。
 
-`ReflectionChatMessage` は id、role（person／mimo／savedRecord）、text、photoCount、createdAt、任意 evidenceID。`ReflectionChatDay` は日付キー、messages、任意 summary、updatedAt、任意 pendingDrafts／pendingUsedAI／pendingReplyID。summary の各フィールドは [ReflectionSummary](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L214) を参照。チャット自体と Evidence は別保存で、savedRecord の evidenceID が結びつける。
+`ReflectionChatMessage` は id、role（person／mimo／savedRecord）、text、photoCount、createdAt、任意 evidenceID／attachmentIDs。`ReflectionChatDay` は日付キー、messages、任意 summary、updatedAt、任意 pendingDrafts／pendingUsedAI／pendingReplyID。summary の各フィールドは [ReflectionSummary](../../Grow/Features/AddGrowth/GrowthOrganizer.swift#L214) を参照。チャット自体と Evidence は別保存で、savedRecord の evidenceID が結びつける。
 
 本番 World は Application Support の `Grow/world-v1.json` に atomic JSON 書込み。プロフィール・会話・手紙・外観設定等は `UserDefaults`。Demo はシナリオ別パスとキー。**Implemented／静的確認**。[Profile と Letter](../../Grow/App/GrowAppState.swift#L31)、[会話](../../Grow/Features/Map/ReflectionChatStore.swift#L6)、[namespace](../../Grow/Models/GrowthWorld.swift#L1559)。
 

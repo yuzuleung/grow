@@ -181,11 +181,12 @@ struct ConstellationWorldView: View {
                     for id in star.evidenceIDs.dropFirst() {
                         let pos = satellitePosition(id: id, star: star, sector: group.sector)
                         let p = CGPoint(x: pos.x * size.width, y: pos.y * size.height)
-                        let diameter: CGFloat = 1.8
-                        context.fill(Path(ellipseIn: CGRect(x: p.x-diameter/2, y: p.y-diameter/2, width: diameter, height: diameter)), with: .color(color.opacity(0.60)))
+                        let diameter: CGFloat = 1.35
+                        let opacity = 0.22 + Double(ConstellationLayout.stableHash(id) % 20) / 100
+                        context.fill(Path(ellipseIn: CGRect(x: p.x-diameter/2, y: p.y-diameter/2, width: diameter, height: diameter)), with: .color(color.opacity(opacity)))
                     }
-                    let starSize: CGFloat = star.isMilestone ? 5 : (star.isStructural ? 3.6 : 2.1)
-                    context.fill(Path(ellipseIn: CGRect(x: point.x-starSize/2, y: point.y-starSize/2, width: starSize, height: starSize)), with: .color(color.opacity(brightness * (star.isStructural || star.isMilestone ? 1 : 0.7))))
+                    let starSize: CGFloat = star.isMilestone ? 6 : (star.isStructural ? 3.8 : 1.7)
+                    context.fill(Path(ellipseIn: CGRect(x: point.x-starSize/2, y: point.y-starSize/2, width: starSize, height: starSize)), with: .color(color.opacity(brightness * (star.isStructural || star.isMilestone ? 1 : 0.45))))
                     if star.isMilestone {
                         var rays = Path(); rays.move(to: CGPoint(x: point.x-5, y: point.y)); rays.addLine(to: CGPoint(x: point.x+5, y: point.y)); rays.move(to: CGPoint(x: point.x, y: point.y-5)); rays.addLine(to: CGPoint(x: point.x, y: point.y+5))
                         context.stroke(rays, with: .color(color.opacity(0.8)), lineWidth: 0.65)

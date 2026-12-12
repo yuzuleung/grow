@@ -4,7 +4,7 @@
 
 - **目的／入口**：Home から実際に保存された足跡と Mimo 会話を時系列で見る。
 - **入力／出力**：記録種別「すべて／成長の足跡／Mimoとの会話」、日付、島フィルタ。Evidence は発生日、会話は日別履歴を基にまとめる。行には経験・島・Skill・任意時間を表示し、本文や会話は選択して確認する。
-- **データ／境界**：会話は Evidence と異なる。会話が存在するだけで足跡は作られない。画像は枚数のみで、再表示可能な添付データは現行モデルにない。Evidence 編集／単独削除の UI は本調査で到達経路を確認できず、実装済みと断定しない。
+- **データ／境界**：会話は Evidence と異なる。会話が存在するだけで足跡は作られない。Phase 1B 以降の写真はローカル参照から表示できるが、旧データの枚数だけから画像は復元しない。履歴で Evidence を展開すると共通の編集／削除操作を利用できる。[REC-007](05_Record_Function.md)。
 - **テーマ／状態**：共通色等による適応あり、全画面外観は実機未確認。Implemented／静的確認。
 - **根拠**：[RecordHistoryView](../../Grow/Features/GrowthHistory/RecordHistoryView.swift#L5)、[会話保存](../../Grow/Features/Map/ReflectionChatStore.swift#L6)。
 

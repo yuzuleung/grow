@@ -392,7 +392,7 @@ struct WorldScene: View {
     }
 
     private var canOrganize: Bool {
-        (!composerText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !photoData.isEmpty) &&
+        !composerText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         !speechController.isRecording && !speechController.isPreparing && !speechController.isTranscribing && !isLoadingPhotos
     }
 

@@ -484,13 +484,362 @@ final class GrowMockE2ETests: XCTestCase {
         XCTAssertTrue(app.staticTexts["テスト経験1"].waitForExistence(timeout: 10))
         let save = app.buttons["この足跡を残す"]
         tap(save)
-        finishMoments(2)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'edited'")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(Int(app.staticTexts["candidate.world.count"].label), evidenceCount(baseline) + 1, "The first confirmation must save exactly one record")
+        tap(save)
+        finishMoments(1)
         let state = snapshot()
         XCTAssertTrue(state.contains("mock=2"))
         XCTAssertEqual(evidenceCount(state), evidenceCount(baseline) + 2)
         XCTAssertTrue(state.contains("uitest.mock.quickRecord.1:サービスデザイン"))
         XCTAssertTrue(state.contains("uitest.mock.quickRecord.2:サービスデザイン"))
         XCTAssertTrue(state.contains("edited"), "The edited candidate title must be persisted")
+    }
+
+    func testQuickMultiSelectionSavesOnlyChosenCandidate() {
+        launch("multi")
+        let baseline = snapshot()
+        quickInput()
+        XCTAssertTrue(app.staticTexts["1 / 2"].waitForExistence(timeout: 15))
+        tap(app.buttons["この候補をスキップ"])
+        tap(app.buttons["この足跡を残す"])
+        finishMoments(1)
+        let state = snapshot()
+        XCTAssertEqual(evidenceCount(state), evidenceCount(baseline) + 1)
+        XCTAssertFalse(state.contains("uitest.mock.quickRecord.1:"))
+        XCTAssertTrue(state.contains("uitest.mock.quickRecord.2:"))
+    }
+
+    func testCandidateCoreFieldsAreVisibleAndPhotoCanBeRemoved() {
+        app.launchEnvironment["GROW_UI_RECORD_PHOTO"] = "1"
+        launch("single")
+        quickInput()
+        XCTAssertTrue(app.staticTexts["テスト経験1"].waitForExistence(timeout: 15))
+        for label in ["経験を編集", "詳細を編集", "島を編集", "Skillを編集", "この足跡を残す", "候補を追加", "元の入力に戻る"] {
+            XCTAssertTrue(app.buttons[label].isHittable, "Core field must be visible without internal scrolling: \(label)")
+        }
+        XCTAssertTrue(app.staticTexts["実施日"].isHittable)
+        XCTAssertTrue(app.staticTexts["行動時間"].isHittable)
+        let photo = app.buttons["photo.remove.0"]
+        XCTAssertTrue(photo.isHittable)
+        tap(photo)
+        XCTAssertFalse(photo.exists)
+        tap(app.buttons["この足跡を残す"])
+        finishMoments(1)
+        XCTAssertTrue(snapshot().contains("photoRefs=0"))
+    }
+
+    func testManualCandidateCanBeSkipped() {
+        launch("single")
+        let baseline = snapshot()
+        quickInput()
+        XCTAssertTrue(app.staticTexts["テスト経験1"].waitForExistence(timeout: 15))
+        tap(app.buttons["候補を追加"])
+        XCTAssertTrue(app.staticTexts["2 / 2"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["この足跡を残す"].exists)
+        tap(app.buttons["この候補をスキップ"])
+        tap(app.buttons["この足跡を残す"])
+        finishMoments(1)
+        XCTAssertEqual(evidenceCount(snapshot()), evidenceCount(baseline) + 1)
+    }
+
+    func testManualCandidateCanBeCompletedAndSaved() {
+        launch("single")
+        let baseline = snapshot()
+        quickInput()
+        tap(app.buttons["候補を追加"])
+        let title = app.textFields["candidate.experience.editor"]
+        tap(title); title.typeText("manual title")
+        tap(app.buttons["経験を編集"])
+        tap(app.buttons["詳細を編集"])
+        let detail = app.textViews["candidate.detail.editor"]
+        tap(detail); detail.typeText("manual detail")
+        tap(app.buttons["詳細を編集"])
+        tap(app.buttons["島を編集"])
+        tap(app.buttons["candidate.island.picker"])
+        tap(app.collectionViews.buttons["学び"])
+        tap(app.buttons["島を編集"])
+        tap(app.buttons["Skillを編集"])
+        let skill = app.textFields["Skill"]
+        tap(skill); skill.typeText("manual skill")
+        tap(app.buttons["Skillを編集"])
+        tap(app.buttons["前の候補"])
+        tap(app.buttons["この候補をスキップ"])
+        tap(app.buttons["この足跡を残す"])
+        finishMoments(1)
+        XCTAssertEqual(evidenceCount(snapshot()), evidenceCount(baseline) + 1)
+        tap(app.buttons["Home"])
+        tap(app.buttons["記録の履歴"])
+        XCTAssertTrue(app.staticTexts["manual title"].waitForExistence(timeout: 15))
+    }
+
+    func testCurrentCandidateSaveFailurePreservesEditsAndPhotoForRetry() {
+        app.launchEnvironment["GROW_UI_RECORD_PHOTO"] = "1"
+        app.launchEnvironment["GROW_UI_FAIL_WORLD_ONCE"] = "1"
+        launch("multi")
+        let baseline = snapshot()
+        quickInput()
+        tap(app.buttons["経験を編集"])
+        let title = app.textFields["candidate.experience.editor"]
+        tap(title); title.typeText("edited")
+        tap(app.buttons["経験を編集"])
+        XCTAssertTrue(app.buttons["photo.remove.0"].exists)
+        tap(app.buttons["この足跡を残す"])
+        XCTAssertTrue(app.buttons["この足跡を残す"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'edited'")).firstMatch.exists)
+        XCTAssertTrue(app.buttons["photo.remove.0"].exists)
+        tap(app.buttons["この足跡を残す"])
+        XCTAssertEqual(evidenceCount(snapshot()), evidenceCount(baseline) + 1)
+        tap(app.buttons["この足跡を残す"])
+        finishMoments(1)
+        let state = snapshot()
+        XCTAssertEqual(evidenceCount(state), evidenceCount(baseline) + 2)
+        XCTAssertTrue(state.contains("photoRefs=1"))
+        XCTAssertTrue(state.contains("edited"))
+    }
+
+    func testMimoChatSaveFailureAfterEvidenceIsRetryableWithoutDuplicates() {
+        app.launchEnvironment["GROW_UI_FAIL_CHAT_RECORD_ONCE"] = "1"
+        launch("single")
+        let baseline = snapshot()
+        openMimoAndSend()
+        tap(app.buttons["振り返りをまとめる"])
+        XCTAssertTrue(app.navigationBars["振り返りの下書き"].waitForExistence(timeout: 15))
+        let save = app.buttons["この足跡を残す"]
+        for _ in 0..<5 where !save.isHittable { app.swipeUp() }
+        tap(save)
+        XCTAssertTrue(app.staticTexts["足跡は保存されましたが、会話を保存できませんでした。もう一度お試しください。"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["経験を編集"].isEnabled, "Committed records must not be edited while the conversation link is pending")
+        tap(save)
+        tap(app.buttons["よく頑張ったね！"])
+        tap(app.buttons["閉じる"])
+        let state = snapshot()
+        XCTAssertEqual(evidenceCount(state), evidenceCount(baseline) + 1)
+        XCTAssertTrue(state.contains("uitest.mock.mimoOrganize.1:"))
+        app.terminate(); app.launchArguments = []; app.launch()
+        tap(app.buttons["Mimoと話す"])
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'テスト経験1'")).firstMatch.waitForExistence(timeout: 15))
+    }
+
+    func testMimoPendingSavedCandidateReopensAtCommittedSelection() {
+        app.launchEnvironment["GROW_UI_FAIL_CHAT_RECORD_ONCE"] = "1"
+        launch("multi")
+        let baseline = snapshot()
+        openMimoAndSend()
+        tap(app.buttons["振り返りをまとめる"])
+        XCTAssertTrue(app.staticTexts["1 / 2"].waitForExistence(timeout: 15))
+        tap(app.buttons["次の候補"])
+        let save = app.buttons["この足跡を残す"]
+        for _ in 0..<5 where !save.isHittable { app.swipeUp() }
+        tap(save)
+        XCTAssertTrue(app.staticTexts["足跡は保存されましたが、会話を保存できませんでした。もう一度お試しください。"].waitForExistence(timeout: 10))
+        tap(app.navigationBars["振り返りの下書き"].buttons["閉じる"])
+        tap(app.navigationBars["Mimoと話す"].buttons["閉じる"])
+        tap(app.buttons["Mimoと話す"])
+        XCTAssertTrue(app.staticTexts["2 / 2"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["テスト経験2"].exists)
+        XCTAssertFalse(app.buttons["経験を編集"].isEnabled)
+        let retry = app.buttons["この足跡を残す"]
+        for _ in 0..<5 where !retry.isHittable { app.swipeUp() }
+        tap(retry)
+        tap(app.buttons["この候補をスキップ"])
+        tap(app.navigationBars["Mimoと話す"].buttons["閉じる"])
+        let state = snapshot()
+        XCTAssertEqual(evidenceCount(state), evidenceCount(baseline) + 1)
+        XCTAssertFalse(state.contains("uitest.mock.mimoOrganize.1:"))
+        XCTAssertTrue(state.contains("uitest.mock.mimoOrganize.2:"))
+    }
+
+    func testHistoryEvidenceCanBeEditedAndDeleted() {
+        launch("single")
+        let baseline = snapshot()
+        quickInput(); tap(app.buttons["この足跡を残す"]); finishMoments(1)
+        tap(app.buttons["Home"]); tap(app.buttons["記録の履歴"])
+        let row = app.buttons["history.evidence.uitest.mock.quickRecord.1"]
+        tap(row); tap(app.buttons["記録の操作"]); tap(app.buttons["編集する"])
+        let title = app.textFields["経験"]
+        tap(title); title.typeText("historyedit")
+        tap(app.buttons["保存"])
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'historyedit'")).firstMatch.waitForExistence(timeout: 10))
+        tap(app.buttons["記録の操作"]); tap(app.buttons["削除する"]); tap(app.sheets.buttons["削除する"])
+        XCTAssertFalse(row.waitForExistence(timeout: 2) && row.exists)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertEqual(evidenceCount(snapshot()), evidenceCount(baseline))
+    }
+
+    func testMimoCanSkipCurrentCandidateAndSaveNext() {
+        launch("multi", style: "constellation")
+        let baseline = snapshot()
+        openMimoAndSend()
+        XCTAssertTrue(app.staticTexts["テスト用の返事です。どんなことを学びましたか？"].waitForExistence(timeout: 15))
+        tap(app.buttons["振り返りをまとめる"])
+        XCTAssertTrue(app.navigationBars["振り返りの下書き"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["1 / 2"].waitForExistence(timeout: 10))
+        tap(app.buttons["この候補をスキップ"])
+        let save = app.buttons["この足跡を残す"]
+        for _ in 0..<5 where !save.isHittable { app.swipeUp() }
+        tap(save)
+        tap(app.buttons["よく頑張ったね！"])
+        tap(app.buttons["閉じる"])
+        let state = snapshot()
+        XCTAssertEqual(evidenceCount(state), evidenceCount(baseline) + 1)
+        XCTAssertFalse(state.contains("uitest.mock.mimoOrganize.1:"))
+        XCTAssertTrue(state.contains("uitest.mock.mimoOrganize.2:"))
+    }
+
+    func testMimoSavesCandidatesOneAtATime() {
+        launch("multi")
+        let baseline = snapshot()
+        openMimoAndSend()
+        tap(app.buttons["振り返りをまとめる"])
+        XCTAssertTrue(app.staticTexts["1 / 2"].waitForExistence(timeout: 15))
+        let save = app.buttons["この足跡を残す"]
+        for _ in 0..<5 where !save.isHittable { app.swipeUp() }
+        tap(save)
+        XCTAssertTrue(app.staticTexts["テスト経験2"].waitForExistence(timeout: 10))
+        XCTAssertEqual(Int(app.staticTexts["candidate.world.count"].label), evidenceCount(baseline) + 1)
+        tap(save)
+        tap(app.buttons["よく頑張ったね！"])
+        tap(app.buttons["閉じる"])
+        XCTAssertEqual(evidenceCount(snapshot()), evidenceCount(baseline) + 2)
+    }
+
+    func testMimoCandidateCoreFieldsAreVisible() {
+        app.launchEnvironment["GROW_UI_CHAT_PHOTO"] = "1"
+        launch("single")
+        openMimoAndSend()
+        tap(app.buttons["振り返りをまとめる"])
+        XCTAssertTrue(app.navigationBars["振り返りの下書き"].waitForExistence(timeout: 15))
+        for label in ["経験を編集", "詳細を編集", "島を編集", "Skillを編集", "この足跡を残す", "候補を追加", "元の入力に戻る"] {
+            XCTAssertTrue(app.buttons[label].isHittable, "Mimo core field must be visible: \(label)")
+        }
+        XCTAssertTrue(app.staticTexts["実施日"].isHittable)
+        XCTAssertTrue(app.staticTexts["行動時間"].isHittable)
+        XCTAssertTrue(app.buttons["写真を削除"].isHittable)
+    }
+
+    func testEvidenceAttachmentEditAndDelete() {
+        app.launchEnvironment["GROW_UI_PHOTO"] = "1"
+        launch("single")
+        let baseline = snapshot()
+        let fixture = app.staticTexts["uitest.photo.identity"]
+        XCTAssertTrue(fixture.waitForExistence(timeout: 10))
+        let parts = fixture.label.split(separator: "|", maxSplits: 1).map(String.init)
+        XCTAssertEqual(parts.count, 2)
+        guard parts.count == 2 else { return }
+        tap(app.buttons["学び"])
+        let skill = app.buttons["skill.\(parts[1])"]
+        for _ in 0..<6 where !skill.isHittable { app.swipeUp() }
+        if !skill.exists {
+            let allSkills = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'すべてのSkillを見る'")).firstMatch
+            tap(allSkills)
+            for _ in 0..<6 where !skill.isHittable { app.swipeUp() }
+        }
+        tap(skill)
+        let record = app.buttons["evidence.toggle.\(parts[0])"]
+        for _ in 0..<6 where !record.isHittable { app.swipeUp() }
+        tap(record)
+        let photo = app.buttons["写真 1"]
+        XCTAssertTrue(photo.waitForExistence(timeout: 10))
+        tap(photo)
+        XCTAssertTrue(app.images.matching(NSPredicate(format: "identifier BEGINSWITH 'evidence.gallery.image.'")).firstMatch.waitForExistence(timeout: 10))
+        tap(app.buttons["evidence.gallery.close"])
+        let menu = app.buttons["記録の操作"]
+        tap(menu)
+        tap(app.buttons["編集する"])
+        XCTAssertTrue(app.navigationBars["足跡を編集"].waitForExistence(timeout: 10))
+        let title = app.textFields["経験"]
+        tap(title)
+        title.typeText("追加")
+        let removePhoto = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'photo.remove.'")).firstMatch
+        tap(removePhoto)
+        let save = app.buttons["保存"]
+        for _ in 0..<4 where !save.isHittable { app.swipeUp() }
+        tap(save)
+        XCTAssertTrue(record.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["写真 1"].exists, "The removed attachment must no longer appear in the expanded record")
+        tap(menu)
+        tap(app.buttons["削除する"])
+        tap(app.sheets.buttons["削除する"])
+        let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: record)
+        XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 10), .completed)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertEqual(evidenceCount(snapshot()), evidenceCount(baseline) - 1)
+    }
+
+    func testMimoPhotoPersistsAndAttachesToEvidence() {
+        app.launchEnvironment["GROW_UI_CHAT_PHOTO"] = "1"
+        launch("single")
+        openMimoAndSend()
+        XCTAssertTrue(app.staticTexts["テスト用の返事です。どんなことを学びましたか？"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["写真 1"].waitForExistence(timeout: 10))
+        tap(app.buttons["振り返りをまとめる"])
+        XCTAssertTrue(app.navigationBars["振り返りの下書き"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["写真を削除"].waitForExistence(timeout: 10))
+        let save = app.buttons["この足跡を残す"]
+        for _ in 0..<5 where !save.isHittable { app.swipeUp() }
+        tap(save)
+        tap(app.buttons["よく頑張ったね！"])
+        tap(app.buttons["閉じる"])
+        XCTAssertTrue(snapshot().contains("photoRefs=1"))
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        tap(app.buttons["Mimoと話す"])
+        XCTAssertTrue(app.buttons["写真 1"].waitForExistence(timeout: 15), "Chat attachment must survive restart")
+    }
+
+    func testConstellationEvidenceEdit() {
+        app.launchEnvironment["GROW_UI_PHOTO"] = "1"
+        launch("single", style: "constellation")
+        let baseline = snapshot()
+        let fixture = app.staticTexts["uitest.photo.identity"]
+        XCTAssertTrue(fixture.waitForExistence(timeout: 10))
+        let parts = fixture.label.split(separator: "|", maxSplits: 1).map(String.init)
+        XCTAssertEqual(parts.count, 2)
+        guard parts.count == 2 else { return }
+        tap(app.buttons["学び、レベル7"])
+        let skill = app.buttons["skill.\(parts[1])"]
+        for _ in 0..<6 where !skill.isHittable { app.swipeUp() }
+        if !skill.exists {
+            let allSkills = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'すべてのSkillを見る'")).firstMatch
+            tap(allSkills)
+            for _ in 0..<6 where !skill.isHittable { app.swipeUp() }
+        }
+        tap(skill)
+        let record = app.buttons["evidence.toggle.\(parts[0])"]
+        for _ in 0..<6 where !record.isHittable { app.swipeUp() }
+        tap(record)
+        tap(app.buttons["記録の操作"])
+        tap(app.buttons["編集する"])
+        XCTAssertTrue(app.navigationBars["足跡を編集"].waitForExistence(timeout: 10))
+        let title = app.textFields["経験"]
+        tap(title); title.typeText("星")
+        tap(app.buttons["保存"])
+        XCTAssertTrue(record.waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertEqual(evidenceCount(snapshot()), evidenceCount(baseline))
+    }
+
+    func testQuickPhotosCanBeAssignedPerCandidate() {
+        app.launchEnvironment["GROW_UI_RECORD_PHOTO"] = "1"
+        launch("multi")
+        quickInput()
+        XCTAssertTrue(app.staticTexts["1 / 2"].waitForExistence(timeout: 15))
+        tap(app.buttons["photo.remove.0"])
+        tap(app.buttons["次の候補"])
+        tap(app.buttons["candidate.photo.add"])
+        tap(app.buttons["写真 1"])
+        let save = app.buttons["この足跡を残す"]
+        for _ in 0..<5 where !save.isHittable { app.swipeUp() }
+        tap(save)
+        tap(save)
+        finishMoments(1)
+        let state = snapshot()
+        XCTAssertTrue(state.contains("uitest.mock.quickRecord.1:サービスデザイン:テスト経験1:photos=0"))
+        XCTAssertTrue(state.contains("uitest.mock.quickRecord.2:サービスデザイン:テスト経験2:photos=1"))
+        XCTAssertTrue(state.contains("photoRefs=1"))
     }
 
     func testQuickUnavailableAndInvalid() {

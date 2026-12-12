@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 import UIKit
 
 struct IslandOverviewView: View {
@@ -374,8 +375,10 @@ private struct DetailStarField: View {
     private func position(for item: GrowthEvidence, skillIndex: Int) -> CGPoint {
         let hash = ConstellationLayout.stableHash(item.id + ".detail-star")
         let center = anchor(index: skillIndex)
-        let x = (CGFloat(hash % 10000) / 10000 - 0.5) * 0.32
-        let y = (CGFloat((hash >> 18) % 10000) / 10000 - 0.5) * 0.48 / CGFloat(rows)
+        let angle = Double(hash % 10000) / 10000 * 2 * Double.pi
+        let radius = sqrt(Double((hash >> 18) % 10000) / 10000)
+        let x = CGFloat(cos(angle) * radius) * 0.16
+        let y = CGFloat(sin(angle) * radius) * 0.24 / CGFloat(rows)
         return CGPoint(x: center.x + x, y: center.y + y)
     }
 
@@ -412,8 +415,8 @@ private struct DetailStarField: View {
                         for item in records {
                             let p = absolute(item)
                             let isMilestone = milestones.contains(item.id), isOutline = outlineIDs.contains(item.id)
-                            let radius: CGFloat = interactive ? (isMilestone ? 2.7 : isOutline ? 2 : 1.1) : (isMilestone ? 1.6 : 0.75)
-                            context.fill(Path(ellipseIn: CGRect(x: p.x-radius, y: p.y-radius, width: radius*2, height: radius*2)), with: .color(color.opacity(isOutline || isMilestone ? 0.92 : 0.62)))
+                            let radius: CGFloat = interactive ? (isMilestone ? 3 : isOutline ? 2 : 0.8) : (isMilestone ? 1.6 : 0.6)
+                            context.fill(Path(ellipseIn: CGRect(x: p.x-radius, y: p.y-radius, width: radius*2, height: radius*2)), with: .color(color.opacity(isOutline || isMilestone ? 0.95 : 0.3)))
                             if isMilestone && interactive {
                                 var rays = Path(); rays.move(to: CGPoint(x: p.x-5, y: p.y)); rays.addLine(to: CGPoint(x: p.x+5, y: p.y)); rays.move(to: CGPoint(x: p.x, y: p.y-5)); rays.addLine(to: CGPoint(x: p.x, y: p.y+5))
                                 context.stroke(rays, with: .color(color.opacity(0.7)), lineWidth: 0.6)
@@ -1036,8 +1039,10 @@ private struct SkillConstellationThumbnail: View {
         Canvas { context, size in
             func point(_ item: GrowthEvidence) -> CGPoint {
                 let hash = ConstellationLayout.stableHash(item.id + ".detail-star")
-                return CGPoint(x: size.width * (0.14 + CGFloat(hash % 10000) / 10000 * 0.72),
-                               y: size.height * (0.14 + CGFloat((hash >> 18) % 10000) / 10000 * 0.72))
+                let angle = Double(hash % 10000) / 10000 * 2 * Double.pi
+                let radius = sqrt(Double((hash >> 18) % 10000) / 10000)
+                return CGPoint(x: size.width * (0.5 + CGFloat(cos(angle) * radius) * 0.42),
+                               y: size.height * (0.5 + CGFloat(sin(angle) * radius) * 0.38))
             }
             let chosen = Array(evidence.sorted { ConstellationLayout.stableHash($0.id + ".outline") < ConstellationLayout.stableHash($1.id + ".outline") }.prefix(3))
             let outline = chosen.map(point).sorted { $0.x < $1.x }
@@ -1048,8 +1053,9 @@ private struct SkillConstellationThumbnail: View {
             let outlineIDs = Set(chosen.map(\.id))
             for item in evidence {
                 let p = point(item)
-                let radius: CGFloat = milestones.contains(item.id) ? 1.6 : outlineIDs.contains(item.id) ? 1.25 : 0.5
-                context.fill(Path(ellipseIn: CGRect(x: p.x-radius, y: p.y-radius, width: radius*2, height: radius*2)), with: .color(color.opacity(0.85)))
+                let prominent = milestones.contains(item.id) || outlineIDs.contains(item.id)
+                let radius: CGFloat = milestones.contains(item.id) ? 1.8 : outlineIDs.contains(item.id) ? 1.25 : 0.4
+                context.fill(Path(ellipseIn: CGRect(x: p.x-radius, y: p.y-radius, width: radius*2, height: radius*2)), with: .color(color.opacity(prominent ? 0.95 : 0.3)))
             }
         }
     }
@@ -1140,6 +1146,205 @@ private struct TrailNodeAnchors: PreferenceKey {
     static func reduce(value: inout [String: Anchor<CGPoint>], nextValue: () -> [String: Anchor<CGPoint>]) { value.merge(nextValue(), uniquingKeysWith: { _, new in new }) }
 }
 
+struct EditablePhoto: Identifiable {
+    let id: String
+    let image: UIImage?
+}
+
+struct PhotoRemovalStrip: View {
+    let photos: [EditablePhoto]
+    let remove: (String) -> Void
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(photos) { photo in
+                    ZStack(alignment: .topTrailing) {
+                        Group {
+                            if let image = photo.image { Image(uiImage: image).resizable().scaledToFill() }
+                            else { Image(systemName: "photo.badge.exclamationmark").foregroundStyle(.secondary) }
+                        }.frame(width: 54, height: 54).clipped().clipShape(RoundedRectangle(cornerRadius: 8))
+                        Button { remove(photo.id) } label: {
+                            Image(systemName: "xmark.circle.fill").foregroundStyle(.white, .black.opacity(0.65))
+                        }.buttonStyle(.plain).accessibilityLabel("写真を削除").accessibilityIdentifier("photo.remove.\(photo.id)")
+                    }
+                }
+            }
+        }.frame(height: 54)
+    }
+}
+
+struct EvidenceAttachments: View {
+    @EnvironmentObject private var appState: GrowAppState
+    let ids: [String]
+    @State private var selected = 0
+    @State private var showingGallery = false
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Array(ids.enumerated()), id: \.element) { index, id in
+                    Button {
+                        selected = index
+                        showingGallery = true
+                    } label: {
+                        thumbnail(id).frame(width: 64, height: 64).clipped()
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                    }.buttonStyle(.plain).accessibilityLabel("写真 \(index + 1)")
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $showingGallery) {
+            ZStack(alignment: .topTrailing) {
+                Color.black.ignoresSafeArea()
+                TabView(selection: $selected) {
+                    ForEach(Array(ids.enumerated()), id: \.element) { index, id in
+                        fullImage(id).tag(index)
+                    }
+                }.tabViewStyle(.page)
+                Button("閉じる") { showingGallery = false }
+                    .accessibilityIdentifier("evidence.gallery.close")
+                    .foregroundStyle(.white).padding(20)
+            }
+        }
+    }
+
+    @ViewBuilder private func thumbnail(_ id: String) -> some View {
+        if let url = appState.attachmentURL(id), let image = UIImage(contentsOfFile: url.path) {
+            Image(uiImage: image).resizable().scaledToFill()
+        } else {
+            Image(systemName: "photo.badge.exclamationmark").foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private func fullImage(_ id: String) -> some View {
+        if let url = appState.attachmentURL(id), let image = UIImage(contentsOfFile: url.path) {
+            Image(uiImage: image).resizable().scaledToFit().padding()
+                .accessibilityIdentifier("evidence.gallery.image.\(id)")
+        } else {
+            Text("写真を読み込めませんでした").foregroundStyle(.white)
+        }
+    }
+}
+
+struct EvidenceManagementMenu: View {
+    @EnvironmentObject private var appState: GrowAppState
+    let item: GrowthEvidence
+    @State private var editing = false
+    @State private var confirmsDeletion = false
+    @State private var errorMessage: String?
+
+    var body: some View {
+        Menu {
+            Button("編集する") { editing = true }
+            Button("削除する", role: .destructive) { confirmsDeletion = true }
+        } label: { Image(systemName: "ellipsis").padding(8).contentShape(Rectangle()) }
+        .accessibilityLabel("記録の操作")
+        .confirmationDialog("この足跡を削除しますか？", isPresented: $confirmsDeletion, titleVisibility: .visible) {
+            Button("削除する", role: .destructive) {
+                do { try appState.removeEvidence(id: item.id) }
+                catch { errorMessage = "記録を削除できませんでした。データを確認してもう一度お試しください。" }
+            }
+            Button("キャンセル", role: .cancel) {}
+        }
+        .alert("記録の操作", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("閉じる") { errorMessage = nil }
+        } message: { Text(errorMessage ?? "") }
+        .sheet(isPresented: $editing) { EvidenceEditor(item: item) }
+    }
+}
+
+private struct EvidenceEditor: View {
+    @EnvironmentObject private var appState: GrowAppState
+    @Environment(\.growTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    let item: GrowthEvidence
+    @State private var title: String
+    @State private var detail: String
+    @State private var date: Date
+    @State private var duration: Int?
+    @State private var domainID = ""
+    @State private var skillID: String
+    @State private var retainedIDs: [String]
+    @State private var picked: [PhotosPickerItem] = []
+    @State private var photos: [Data] = []
+    @State private var errorMessage: String?
+    @State private var loading = false
+    @State private var photoLoadingFailed = false
+
+    init(item: GrowthEvidence) {
+        self.item = item
+        _title = State(initialValue: item.title)
+        _detail = State(initialValue: item.text)
+        _date = State(initialValue: item.occurredAt)
+        _duration = State(initialValue: item.durationMinutes)
+        _skillID = State(initialValue: item.skillId)
+        _retainedIDs = State(initialValue: item.attachmentIDs ?? [])
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("経験", text: $title)
+                TextField("詳細", text: $detail, axis: .vertical).lineLimit(2...8)
+                Picker("島", selection: $domainID) {
+                    ForEach(appState.world.orderedDomains) { domain in Text(domain.name).tag(domain.id) }
+                }.onChange(of: domainID) { _, id in
+                    if appState.world.skill(id: skillID)?.domainId != id {
+                        skillID = appState.world.skills.first(where: { $0.domainId == id })?.id ?? ""
+                    }
+                }
+                Picker("Skill", selection: $skillID) {
+                    ForEach(appState.world.skills.filter { $0.domainId == domainID }) { skill in
+                        Text(skill.name).tag(skill.id)
+                    }
+                }
+                DatePicker("実施日", selection: $date, displayedComponents: .date)
+                HStack { Text("行動時間"); Spacer(); TextField("未設定", text: GrowthRecordFields.durationText($duration)).keyboardType(.numberPad).multilineTextAlignment(.trailing); Text("分") }
+                PhotoRemovalStrip(photos: retainedIDs.map { id in
+                    EditablePhoto(id: id, image: appState.attachmentURL(id).flatMap { UIImage(contentsOfFile: $0.path) })
+                } + photos.enumerated().map { EditablePhoto(id: "new.\($0.offset)", image: UIImage(data: $0.element)) }) { id in
+                    if id.hasPrefix("new."), let index = Int(id.dropFirst(4)), photos.indices.contains(index) { photos.remove(at: index) }
+                    else { retainedIDs.removeAll { $0 == id } }
+                }
+                PhotosPicker(selection: $picked, maxSelectionCount: max(1, 8 - retainedIDs.count), matching: .images) {
+                    Label("写真を追加・置換", systemImage: "photo")
+                }.disabled(retainedIDs.count >= 8 || loading)
+                if !photos.isEmpty { Text("新しい写真 \(photos.count)枚") }
+                if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+            }
+            .scrollContentBackground(.hidden)
+            .background { GrowSeaBackground() }
+            .navigationTitle("足跡を編集")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("キャンセル") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") { save() }.disabled(loading || photoLoadingFailed || skillID.isEmpty || detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || retainedIDs.count + photos.count > 8)
+                }
+            }
+            .onAppear { domainID = appState.world.skill(id: item.skillId)?.domainId ?? "" }
+            .onChange(of: picked) { _, items in
+                loading = true
+                Task {
+                    var loaded: [Data] = []
+                    for photo in items { if let data = try? await photo.loadTransferable(type: Data.self) { loaded.append(data) } }
+                    photos = loaded
+                    loading = false
+                    photoLoadingFailed = loaded.count != items.count
+                    if photoLoadingFailed { errorMessage = "写真を読み込めませんでした。もう一度選択してください。" }
+                }
+            }
+        }
+    }
+
+    private func save() {
+        do {
+            try appState.editEvidence(id: item.id, skillID: skillID, title: title, text: detail, date: date,
+                                     durationMinutes: duration, retainedIDs: retainedIDs, newPhotos: photos)
+            dismiss()
+        } catch { errorMessage = "処理を完了できませんでした。アプリを再起動して状態を確認してください。" }
+    }
+}
+
 private struct EvidenceDisclosure: View {
     @Environment(\.growTheme) private var theme
     let item: GrowthEvidence
@@ -1172,10 +1377,18 @@ private struct EvidenceDisclosure: View {
                 .accessibilityValue(expanded ? "expanded" : "collapsed")
                 .accessibilityHint(expanded ? "触れると記録を閉じます" : "触れると記録を開きます")
             if expanded {
+                HStack { Spacer(); EvidenceManagementMenu(item: item) }
                 Text(verbatim: item.text).accessibilityIdentifier("evidence.detail.\(item.id)").font(.system(size: 13, weight: .medium, design: .rounded))
                     .foregroundStyle(dark ? Color.white.opacity(0.86) : theme.text.opacity(0.86))
                     .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
-                if item.photoCount > 0 {
+                if let ids = item.attachmentIDs, !ids.isEmpty {
+                    EvidenceAttachments(ids: ids)
+                    if let legacy = item.legacyPhotoCount, legacy > 0 {
+                        Text("以前の写真 \(legacy)枚（画像データなし）").font(.caption2).foregroundStyle(.secondary)
+                    }
+                } else if let legacy = item.legacyPhotoCount, legacy > 0 {
+                    Text("以前の写真 \(legacy)枚（画像データなし）").font(.caption2).foregroundStyle(.secondary)
+                } else if item.photoCount > 0 {
                     Label("写真 \(item.photoCount)枚", systemImage: "photo")
                         .font(.system(size: 11)).foregroundStyle(dark ? Color.white.opacity(0.65) : theme.secondaryText)
                 }

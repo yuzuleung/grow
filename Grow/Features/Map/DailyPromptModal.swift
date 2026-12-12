@@ -57,7 +57,7 @@ struct FirstPromptModal: View {
 
 struct DailyPromptModal: View {
     @Environment(\.growTheme) private var theme
-    enum EntryMode { case standard, text, voice, prepared }
+    enum EntryMode { case standard, text, voice, prepared, review }
     private enum Stage {
         case capture
         case organizing
@@ -82,6 +82,9 @@ struct DailyPromptModal: View {
     let entryMode: EntryMode
     let initialText: String
     let initialPhotoData: [Data]
+    let initialDrafts: [GrowthDraft]
+    let onBatchSaved: (([GrowthDraft]) throws -> Void)?
+    let onCandidateSkipped: ((String) throws -> Void)?
     private enum InputFocus: Hashable { case experience, skill, detail, island, duration, followUp }
     @FocusState private var isTextFocused: Bool
     @FocusState private var inputFocus: InputFocus?
@@ -108,6 +111,8 @@ struct DailyPromptModal: View {
     @State private var errorMessage: String?
     @State private var savedEnergyStartProgress: Double?
     @State private var savedMoments: [GrowthMoment] = []
+    @State private var savedPendingChatDrafts: [GrowthDraft]?
+    @State private var reviewPhotoIDs: [String] = []
     @State private var showsReflectionChat = false
     @State private var hasDisappeared = false
     @State private var hasStartedPreparedInput = false
@@ -119,6 +124,9 @@ struct DailyPromptModal: View {
         entryMode: EntryMode = .standard,
         initialText: String = "",
         initialPhotoData: [Data] = [],
+        initialDrafts: [GrowthDraft] = [],
+        onBatchSaved: (([GrowthDraft]) throws -> Void)? = nil,
+        onCandidateSkipped: ((String) throws -> Void)? = nil,
         onInputUpdated: ((String) -> Void)? = nil,
         onRecordSaved: ((String, Double) -> Void)? = nil
     ) {
@@ -128,9 +136,12 @@ struct DailyPromptModal: View {
         self.entryMode = entryMode
         self.initialText = initialText
         self.initialPhotoData = initialPhotoData
+        self.initialDrafts = initialDrafts
+        self.onBatchSaved = onBatchSaved
+        self.onCandidateSkipped = onCandidateSkipped
         self.onRecordSaved = onRecordSaved
         self.onInputUpdated = onInputUpdated
-        _stage = State(initialValue: entryMode == .prepared ? .organizing : .capture)
+        _stage = State(initialValue: entryMode == .prepared ? .organizing : (entryMode == .review ? .candidate : .capture))
     }
 
     private var islandGuidance: (title: String, placeholder: String) {
@@ -281,7 +292,7 @@ struct DailyPromptModal: View {
                         .background(theme.primary, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .disabled((text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && photoData.isEmpty) || speechController.isRecording || speechController.isPreparing || speechController.isTranscribing)
+                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || speechController.isRecording || speechController.isPreparing || speechController.isTranscribing)
                 .opacity(speechController.isRecording || speechController.isPreparing || speechController.isTranscribing ? 0 : 1)
 
                 Button {
@@ -320,11 +331,11 @@ struct DailyPromptModal: View {
                 if let moment = savedMoments.first {
                     GrowthMomentView(moment: moment) {
                         savedMoments.removeFirst()
-                        if savedMoments.isEmpty { dismissLater() }
+                        if savedMoments.isEmpty { advanceAfterSave() }
                     }
                     .id(moment.id)
                 } else {
-                    Button("閉じる", action: dismissLater)
+                    Button("閉じる", action: advanceAfterSave)
                 }
             }
         }
@@ -345,11 +356,42 @@ struct DailyPromptModal: View {
             hasDisappeared = false
             switch entryMode {
             case .standard: text = initialText
+            case .review:
+                if !hasStartedPreparedInput {
+                    hasStartedPreparedInput = true
+                    reviewPhotoIDs = Array(Set(initialDrafts.flatMap { $0.attachmentIDs ?? [] })).sorted()
+                    candidates = initialDrafts.map { source in
+                        var draft = source
+                        if let ids = draft.attachmentIDs, ids.count > 8 { draft.attachmentIDs = Array(ids.prefix(8)); draft.photoCount = 8 }
+                        return OrganizedGrowthCandidate(draft: draft, isGrowthCandidate: true, growthTypes: [], suggestedIsland: draft.domainName, suggestedSkill: draft.skillName, isNewIsland: false, newIslandName: "", isNewSkill: false, newSkillName: "", durationMinutes: draft.durationMinutes, confidence: 1, followUpQuestion: "", reflection: "", nextStep: "")
+                    }
+                    selectedCandidateIDs = Set(candidates.map(\.id))
+                    let committed = candidates.map(\.draft).filter { draft in
+                        appState.world.evidence.contains { $0.id == draft.id }
+                    }
+                    if !committed.isEmpty {
+                        savedPendingChatDrafts = committed
+                        selectedCandidateIDs = Set(committed.map(\.id))
+                        if let first = committed.first, let index = candidates.firstIndex(where: { $0.id == first.id }) {
+                            candidateIndex = index
+                        }
+                    }
+                    if candidates.indices.contains(candidateIndex) { draft = candidates[candidateIndex].draft }
+                }
             case .prepared:
                 if !hasStartedPreparedInput {
                     hasStartedPreparedInput = true
                     text = initialText
                     photoData = initialPhotoData
+                    #if DEBUG
+                    if Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest", ProcessInfo.processInfo.environment["GROW_UI_RECORD_PHOTO"] == "1", photoData.isEmpty {
+                        let image = UIGraphicsImageRenderer(size: CGSize(width: 12, height: 12)).image { context in
+                            UIColor.systemBlue.setFill()
+                            context.fill(CGRect(x: 0, y: 0, width: 12, height: 12))
+                        }
+                        if let data = image.pngData() { photoData = [data] }
+                    }
+                    #endif
                     organize()
                 }
             case .text:
@@ -435,18 +477,72 @@ struct DailyPromptModal: View {
     }
 
     private var candidateCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
+            #if DEBUG
+            if Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest" {
+                Text(verbatim: "\(appState.world.evidence.count)").font(.system(size: 1)).opacity(0.01)
+                    .accessibilityIdentifier("candidate.world.count")
+            }
+            #endif
             if manualEntry { Text("手動で記録").font(.headline) }
-            candidateNavigation
-            ScrollView(showsIndicators: true) {
-                VStack(alignment: .leading, spacing: 12) {
+            candidateNavigation.disabled(savedPendingChatDrafts != nil)
+            if savedPendingChatDrafts != nil {
+                Text("足跡は保存済みです。会話への保存を完了してください。")
+                    .font(.caption).foregroundStyle(theme.secondaryText)
+            }
+            VStack(alignment: .leading, spacing: 8) {
                     candidateRow(.experience, label: "経験", value: draft.experienceTitle)
                     candidateRow(.detail, label: "詳細", value: draft.evidenceText)
+                    if entryMode == .review {
+                        let available = reviewPhotoIDs
+                        if !available.isEmpty {
+                            Text("添付する写真（最大8枚）").font(.caption.weight(.semibold))
+                            PhotoRemovalStrip(photos: (draft.attachmentIDs ?? []).map { id in
+                                EditablePhoto(id: id, image: appState.attachmentURL(id).flatMap { UIImage(contentsOfFile: $0.path) })
+                            }) { id in
+                                var ids = draft.attachmentIDs ?? []
+                                ids.removeAll { $0 == id }
+                                draft.attachmentIDs = ids.isEmpty ? nil : ids
+                                draft.photoCount = ids.count
+                            }
+                            Menu("写真を追加") {
+                                ForEach(Array(available.enumerated()), id: \.element) { index, id in
+                                    if !(draft.attachmentIDs ?? []).contains(id) {
+                                        Button("写真 \(index + 1)") {
+                                            var ids = draft.attachmentIDs ?? []
+                                            guard ids.count < 8 else { return }
+                                            ids.append(id); draft.attachmentIDs = ids; draft.photoCount = ids.count
+                                        }
+                                    }
+                                }
+                            }
+                            .accessibilityIdentifier("candidate.photo.add")
+                        }
+                    }
+                    if !photoData.isEmpty {
+                        Text("添付する写真（最大8枚）").font(.caption.weight(.semibold))
+                        PhotoRemovalStrip(photos: (draft.pendingPhotoIndices ?? []).compactMap { index in
+                            guard photoData.indices.contains(index) else { return nil }
+                            return EditablePhoto(id: String(index), image: UIImage(data: photoData[index]))
+                        }) { id in
+                            guard let index = Int(id) else { return }
+                            setPhotoSelection(index, selected: false)
+                        }
+                        Menu("写真を追加") {
+                            ForEach(Array(photoData.indices), id: \.self) { index in
+                                if !(draft.pendingPhotoIndices ?? []).contains(index) {
+                                    Button("写真 \(index + 1)") { setPhotoSelection(index, selected: true) }
+                                }
+                            }
+                        }
+                        .accessibilityIdentifier("candidate.photo.add")
+                    }
+                    if photoData.isEmpty && (draft.attachmentIDs ?? []).isEmpty { Text("写真：なし").font(.caption).foregroundStyle(theme.secondaryText) }
                     HStack(alignment: .top, spacing: 8) {
                         candidateRow(.island, label: "島", value: draft.domainName)
                         candidateRow(.skill, label: "Skill", value: draft.skillName)
                     }
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text("実施日").font(.caption.weight(.semibold))
                             Spacer()
@@ -461,7 +557,7 @@ struct DailyPromptModal: View {
                             Text("分").font(.caption)
                         }
                     }
-                    .padding(12)
+                    .padding(8)
                     .background(theme.adaptiveWhite.opacity(0.72), in: RoundedRectangle(cornerRadius: 16))
                     if let notice = currentCandidate?.newIslandNotice { proposalNotice(notice, icon: "plus.circle.fill") }
                     if let preferredDomainID, draft.domainId == preferredDomainID,
@@ -482,11 +578,9 @@ struct DailyPromptModal: View {
                     }
                     if isNewSkillProposal(draft, in: appState.world) { proposalNotice("新しいスキルとして追加されます", icon: "sparkles") }
                     if let errorMessage { Text(verbatim: errorMessage).font(.caption).foregroundStyle(.red) }
-                }
-                .foregroundStyle(theme.text)
             }
-            .frame(maxHeight: modalKeyboardVisible ? 130 : 360)
-            .scrollDismissesKeyboard(.interactively)
+            .foregroundStyle(theme.text)
+            .disabled(savedPendingChatDrafts != nil)
             Button(action: saveSelectedDrafts) {
                 Text("この足跡を残す")
                     .font(.system(size: 14, weight: .semibold, design: .rounded))
@@ -495,10 +589,18 @@ struct DailyPromptModal: View {
                     .background(theme.primary, in: Capsule())
             }
             .buttonStyle(.plain)
-            .disabled(selectedCandidateIDs.isEmpty)
+            .disabled(candidates.isEmpty)
+            if !candidates.isEmpty {
+                Button("この候補をスキップ") { skipCurrentCandidate() }
+                    .foregroundStyle(theme.secondaryText)
+                    .disabled(savedPendingChatDrafts != nil)
+            }
+            Button("候補を追加") { addManualCandidate() }
+                .foregroundStyle(theme.seaBlue)
+                .disabled(savedPendingChatDrafts != nil)
             Button {
                 editingField = nil
-                if entryMode == .prepared { dismissLater() } else { stage = .capture }
+                if entryMode == .prepared || entryMode == .review { dismissLater() } else { stage = .capture }
             } label: {
                 Label("元の入力に戻る", systemImage: "arrow.left")
                     .font(.system(size: 13, weight: .medium, design: .rounded))
@@ -510,7 +612,7 @@ struct DailyPromptModal: View {
 
     @ViewBuilder
     private func candidateRow(_ field: EditableField, label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(verbatim: label)
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
@@ -548,6 +650,7 @@ struct DailyPromptModal: View {
                     }.foregroundStyle(theme.seaBlue)
                 case .detail:
                     TextEditor(text: $draft.evidenceText)
+                        .accessibilityIdentifier("candidate.detail.editor")
                         .focused($inputFocus, equals: .detail)
                         .frame(minHeight: 78)
                         .scrollContentBackground(.hidden)
@@ -559,7 +662,7 @@ struct DailyPromptModal: View {
             }
         }
         .foregroundStyle(theme.text)
-        .padding(12)
+        .padding(8)
         .background(theme.adaptiveWhite.opacity(0.72), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(theme.line))
     }
@@ -594,6 +697,7 @@ struct DailyPromptModal: View {
                 .padding(12)
                 .background(theme.adaptiveWhite.opacity(0.74), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
+            .accessibilityIdentifier("candidate.island.picker")
 
             if isCreatingNewIsland {
                 TextField("新しい島の名前", text: $draft.domainName)
@@ -694,6 +798,17 @@ struct DailyPromptModal: View {
         inputFocus = nil
     }
 
+    private func setPhotoSelection(_ index: Int, selected: Bool) {
+        var indices = draft.pendingPhotoIndices ?? []
+        if selected && !indices.contains(index) && indices.count < 8 { indices.append(index) }
+        if !selected { indices.removeAll { $0 == index } }
+        indices.sort()
+        let chosen = indices.compactMap { photoData.indices.contains($0) ? photoData[$0] : nil }
+        draft.pendingPhotoIndices = indices.isEmpty ? nil : indices
+        draft.pendingPhotos = chosen.isEmpty ? nil : chosen
+        draft.photoCount = chosen.count
+    }
+
     private func moveCandidate(by amount: Int) {
         dismissKeyboard()
         syncCurrentCandidate()
@@ -711,22 +826,26 @@ struct DailyPromptModal: View {
 
     private func organize() {
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !input.isEmpty || !photoData.isEmpty else { return }
+        guard !input.isEmpty else { return }
         dismissKeyboard()
         aiFailure = nil
         manualEntry = false
         stage = .organizing
         Task {
             let result = await GrowthOrganizer.organize(
-                text: input.isEmpty ? L10n.string("phase1.photo.note") : input,
+                text: input,
                 domainID: preferredDomainID,
                 world: appState.world,
                 outputLanguagePreference: appState.profile.aiOutputLanguage
             )
             guard !Task.isCancelled else { return }
-            candidates = result.candidates.map { candidate in
+            candidates = result.candidates.enumerated().map { index, candidate in
                 var candidate = candidate.defaultingToIsland(preferredDomainID, world: appState.world)
-                candidate.draft.photoCount = photoData.count
+                if index == 0 && !photoData.isEmpty {
+                    candidate.draft.pendingPhotos = photoData
+                    candidate.draft.pendingPhotoIndices = Array(photoData.indices)
+                    candidate.draft.photoCount = photoData.count
+                }
                 return candidate
             }
             candidateIndex = 0
@@ -751,6 +870,8 @@ struct DailyPromptModal: View {
         AIExecution(.quickRecord).finish(.skipped, fallback: true, reason: .manualSelected)
         let domain = preferredDomainID.flatMap { appState.world.domain(id: $0) }
         draft = GrowthDraft(domainId: domain?.id, domainName: domain?.name ?? "", islandStyle: domain?.islandStyle ?? .generic, evidenceText: text, photoCount: photoData.count, occurredAt: GrowthOrganizeRules.occurrence(in: text), durationMinutes: GrowthOrganizeRules.duration(in: text))
+        draft.pendingPhotos = photoData.isEmpty ? nil : photoData
+        draft.pendingPhotoIndices = photoData.isEmpty ? nil : Array(photoData.indices)
         let candidate = OrganizedGrowthCandidate(draft: draft, isGrowthCandidate: true, growthTypes: [], suggestedIsland: draft.domainName, suggestedSkill: "", isNewIsland: false, newIslandName: "", isNewSkill: false, newSkillName: "", durationMinutes: nil, confidence: 1, followUpQuestion: "", reflection: "", nextStep: "")
         candidates = [candidate]
         candidateIndex = 0
@@ -760,10 +881,23 @@ struct DailyPromptModal: View {
         stage = .candidate
     }
 
+    private func addManualCandidate() {
+        dismissKeyboard()
+        syncCurrentCandidate()
+        let domain = preferredDomainID.flatMap { appState.world.domain(id: $0) }
+        let added = GrowthDraft(domainId: domain?.id, domainName: domain?.name ?? "", islandStyle: domain?.islandStyle ?? .generic, evidenceText: "")
+        let candidate = OrganizedGrowthCandidate(draft: added, isGrowthCandidate: true, growthTypes: [], suggestedIsland: added.domainName, suggestedSkill: "", isNewIsland: false, newIslandName: "", isNewSkill: false, newSkillName: "", durationMinutes: nil, confidence: 1, followUpQuestion: "", reflection: "", nextStep: "")
+        candidates.append(candidate)
+        candidateIndex = candidates.count - 1
+        selectedCandidateIDs.insert(candidate.id)
+        draft = added
+        editingField = .experience
+    }
+
     private func saveSelectedDrafts() {
         dismissKeyboard()
         syncCurrentCandidate()
-        let drafts = candidates.filter { selectedCandidateIDs.contains($0.id) }.map(\.draft)
+        let drafts = savedPendingChatDrafts ?? (candidates.indices.contains(candidateIndex) ? [candidates[candidateIndex].draft] : [])
         guard let displayedDraft = drafts.last else { return }
         do {
             let existingDomainID = displayedDraft.domainId ?? appState.world.orderedDomains.first {
@@ -771,11 +905,11 @@ struct DailyPromptModal: View {
                     .localizedCaseInsensitiveCompare(displayedDraft.domainName.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
             }?.id
             let energyBeforeSave = existingDomainID.map { appState.world.energyState(for: $0) }
-            for candidateDraft in drafts {
-                if let moment = try GrowthRecordCommit.save(candidateDraft, in: appState) {
-                    savedMoments.append(moment)
-                }
-            }
+            let moments = try GrowthRecordCommit.saveBatch(drafts, in: appState)
+            if !moments.isEmpty { savedMoments = moments }
+            if onBatchSaved != nil { savedPendingChatDrafts = drafts }
+            try onBatchSaved?(drafts)
+            savedPendingChatDrafts = nil
             draft = displayedDraft
             if let finalEnergy = savedEnergy {
                 // New islands do not have a previous bar. For them, the
@@ -789,15 +923,43 @@ struct DailyPromptModal: View {
                         GrowthEvidence.energy(durationMinutes: displayedDraft.durationMinutes)
                     )
                 }
-                if let domainID = savedDomain?.id {
+                if candidates.count == 1, let domainID = savedDomain?.id {
                     onRecordSaved?(domainID, savedEnergyStartProgress ?? 0)
                 }
             }
             errorMessage = nil
-            stage = .saved
+            if candidates.count > 1 {
+                savedMoments.removeAll()
+                advanceAfterSave()
+            } else {
+                stage = .saved
+            }
         } catch {
-            errorMessage = growthErrorMessage(error)
+            if let failure = error as? RecordCompletionError, case .chatSave = failure {
+                errorMessage = "足跡は保存されましたが、会話を保存できませんでした。もう一度お試しください。"
+            } else {
+                errorMessage = growthErrorMessage(error)
+            }
         }
+    }
+
+    private func advanceAfterSave() {
+        guard candidates.indices.contains(candidateIndex) else { dismissLater(); return }
+        selectedCandidateIDs.remove(candidates[candidateIndex].id)
+        candidates.remove(at: candidateIndex)
+        guard !candidates.isEmpty else { dismissLater(); return }
+        candidateIndex = min(candidateIndex, candidates.count - 1)
+        draft = candidates[candidateIndex].draft
+        editingField = nil
+        stage = .candidate
+    }
+
+    private func skipCurrentCandidate() {
+        guard candidates.indices.contains(candidateIndex) else { return }
+        do {
+            try onCandidateSkipped?(candidates[candidateIndex].id)
+            advanceAfterSave()
+        } catch { errorMessage = growthErrorMessage(error) }
     }
 
     private func dismissLater() {
@@ -806,3 +968,4 @@ struct DailyPromptModal: View {
     }
 }
 
+enum RecordCompletionError: Error { case chatSave }

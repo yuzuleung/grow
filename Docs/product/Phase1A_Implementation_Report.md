@@ -2,7 +2,7 @@
 
 ## 対象
 
-ver10 `e10ebdd` を起点とする ver11 作業ツリー。Phase 1B の編集／削除 UI、添付画像・複数候補の atomic 保存は実装していない。
+Phase 1A 完了時点の記録：ver10 `e10ebdd` を起点とする ver11 作業ツリー。当時は Phase 1B の編集／削除 UI と添付画像を実装していなかった。現在の記録仕様は [Phase 1B 実装報告](Phase1B_Implementation_Report.md) を参照する。
 
 ## 実装
 

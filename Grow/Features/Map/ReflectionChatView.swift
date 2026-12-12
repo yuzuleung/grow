@@ -199,46 +199,70 @@ struct ReflectionChatView: View {
                 onOrbStateChange(.idle)
             }
             .sheet(isPresented: $showsSummaryReview) {
-                if reflectionSummary != nil {
-                    ReflectionSummaryReview(
-                        summary: Binding(
-                            get: {
-                                self.reflectionSummary ?? ReflectionSummary(
-                                    happened: "",
-                                    insight: "",
-                                    growthEvidence: "",
-                                    relatedIsland: "",
-                                    relatedSkill: "",
-                                    nextStep: "",
-                                    usedAI: false
-                                )
-                            },
-                            set: { self.reflectionSummary = $0 }
-                        ),
-                        currentDirection: currentDirection,
-                        suggestedIsland: reflectionSummary.flatMap { suggestedIslands[$0.id] },
-                        onUpdate: { updated in
-                            reflectionSummary = updated
-                            persist()
-                        },
-                        onSaved: { updated, draft, moment in
-                            reflectionSummary = updated
-                            suggestedIslands.removeValue(forKey: draft.id)
-                            if !pendingDrafts.isEmpty { pendingDrafts.removeFirst() }
-                            pendingReplyID = nil
-                            messages.append(ReflectionChatMessage(
-                                role: .savedRecord,
-                                text: "島：\(draft.domainName)\n経験：\(draft.experienceTitle)\n詳細：\(draft.evidenceText)",
-                                evidenceID: draft.id
-                            ))
-                            persist()
-                            completedDraft = draft
-                            completionMoment = moment
-                            showsRecordCompletion = moment != nil
+                if let summary = reflectionSummary {
+                    let drafts: [GrowthDraft] = pendingDrafts.isEmpty ? [{
+                        var draft = GrowthDraft(
+                            id: summary.id, domainId: summary.proposedDomainID, domainName: summary.relatedIsland,
+                            experienceTitle: summary.relatedSkill, skillName: summary.stableSkill ?? summary.relatedSkill,
+                            skillId: summary.proposedSkillID, evidenceText: summary.growthEvidence,
+                            occurredAt: summary.occurredAt, durationMinutes: summary.durationMinutes
+                        )
+                        let boundary = messages.lastIndex(where: { $0.role == .savedRecord }).map { $0 + 1 } ?? 0
+                        let ids = messages.dropFirst(boundary).filter { $0.role == .person }.flatMap { $0.attachmentIDs ?? [] }
+                        draft.attachmentIDs = ids.isEmpty ? nil : ids
+                        return draft
+                    }()] : pendingDrafts
+                    NavigationStack {
+                        ScrollView {
+                            DailyPromptModal(isPresented: $showsSummaryReview, preferredDomainID: preferredDomainID,
+                                             marksDailyPromptSeen: false, entryMode: .review,
+                                             initialDrafts: drafts, onBatchSaved: { saved in
+                                if chatDataUnreadable { retryChatStorage() }
+                                guard !chatDataUnreadable else { throw RecordCompletionError.chatSave }
+                                let previousMessages = messages
+                                let previousDrafts = pendingDrafts
+                                let previousReplyID = pendingReplyID
+                                for draft in saved {
+                                    if !messages.contains(where: { $0.role == .savedRecord && $0.evidenceID == draft.id }) {
+                                        messages.append(ReflectionChatMessage(
+                                            role: .savedRecord,
+                                            text: "島：\(draft.domainName)\n経験：\(draft.experienceTitle)\n詳細：\(draft.evidenceText)",
+                                            evidenceID: draft.id
+                                        ))
+                                    }
+                                }
+                                let savedIDs = Set(saved.map(\.id))
+                                pendingDrafts.removeAll { savedIDs.contains($0.id) }
+                                pendingReplyID = nil
+                                guard persist(presentError: false) else {
+                                    messages = previousMessages
+                                    pendingDrafts = previousDrafts
+                                    pendingReplyID = previousReplyID
+                                    throw RecordCompletionError.chatSave
+                                }
+                                for draft in saved { suggestedIslands.removeValue(forKey: draft.id) }
+                            }, onCandidateSkipped: { id in
+                                if chatDataUnreadable { retryChatStorage() }
+                                guard !chatDataUnreadable else { throw RecordCompletionError.chatSave }
+                                let previous = pendingDrafts
+                                pendingDrafts.removeAll { $0.id == id }
+                                guard persist(presentError: false) else {
+                                    pendingDrafts = previous
+                                    throw RecordCompletionError.chatSave
+                                }
+                            })
+                            .environmentObject(appState)
+                            .padding()
                         }
-                    )
-                    .environmentObject(appState)
-                    .presentationDetents([.large])
+                        .background { GrowSeaBackground().ignoresSafeArea() }
+                        .navigationTitle("振り返りの下書き")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button("閉じる") { showsSummaryReview = false }
+                            }
+                        }
+                    }.presentationDetents([.large])
                 }
             }
             .fullScreenCover(isPresented: $showsRecordCompletion, onDismiss: addSavedRecordToConversation) {
@@ -428,7 +452,7 @@ struct ReflectionChatView: View {
     }
 
     private var canSend: Bool {
-        !composer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !photoData.isEmpty
+        !composer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func loadCurrentDayIfNeeded() {
@@ -498,17 +522,32 @@ struct ReflectionChatView: View {
 
     private func send() {
         let typedText = composer.trimmingCharacters(in: .whitespacesAndNewlines)
-        let outgoing = typedText.isEmpty && !photoData.isEmpty ? "写真を\(photoData.count)枚追加しました。" : typedText
+        let outgoing = typedText
         guard !outgoing.isEmpty, !isReplying, !isSummarizing, !speechController.isRecording, !speechController.isPreparing, !speechController.isTranscribing else { return }
         guard !chatDataUnreadable else { showsChatStorageError = true; return }
-        let sentPhotoCount = photoData.count
-        let message = ReflectionChatMessage(role: .person, text: outgoing, photoCount: sentPhotoCount)
+        var photosToSend = photoData
+        #if DEBUG
+        if Bundle.main.bundleIdentifier == "com.yuzu.Grow.uitest", ProcessInfo.processInfo.environment["GROW_UI_CHAT_PHOTO"] == "1", photosToSend.isEmpty {
+            let image = UIGraphicsImageRenderer(size: CGSize(width: 12, height: 12)).image { context in
+                UIColor.systemBlue.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 12, height: 12))
+            }
+            if let data = image.pngData() { photosToSend = [data] }
+        }
+        #endif
+        let ids: [String]
+        do { ids = try appState.stageChatPhotos(photosToSend) }
+        catch { showsChatStorageError = true; return }
+        var message = ReflectionChatMessage(role: .person, text: outgoing, photoCount: ids.count)
+        message.attachmentIDs = ids.isEmpty ? nil : ids
         messages.append(message)
         guard persist(presentError: false) else {
             messages.removeAll { $0.id == message.id }
+            appState.discardUncommittedChatPhotos(ids)
             showsChatStorageError = true
             return
         }
+        appState.finishCommittedAttachments(ids)
         photoData = []
         selectedPhotos = []
         composerFocused = false
@@ -673,6 +712,9 @@ struct ReflectionChatView: View {
                 }
                 suggestedIslands = Dictionary(result.candidates.map { ($0.id, $0.suggestedIsland) }, uniquingKeysWith: { first, _ in first })
                 pendingDrafts = result.candidates.map { $0.defaultingToIsland(preferredDomainID, world: world).draft }
+                let boundary = messages.lastIndex(where: { $0.role == .savedRecord }).map { $0 + 1 } ?? 0
+                let ids = messages.dropFirst(boundary).filter { $0.role == .person }.flatMap { $0.attachmentIDs ?? [] }
+                if !pendingDrafts.isEmpty { pendingDrafts[0].attachmentIDs = ids.isEmpty ? nil : ids }
                 pendingUsedAI = result.usedAI
                 preparePendingDraft()
                 persist()
@@ -819,7 +861,9 @@ private struct ReflectionMessageBubble: View {
             }
 
             VStack(alignment: .leading, spacing: message.photoCount > 0 ? 7 : 0) {
-                if message.photoCount > 0 {
+                if let ids = message.attachmentIDs, !ids.isEmpty {
+                    EvidenceAttachments(ids: ids)
+                } else if message.photoCount > 0 {
                     Label("写真 \(message.photoCount)枚", systemImage: "photo")
                         .font(.system(size: 12, weight: .medium, design: .rounded))
                         .foregroundStyle(message.role == .person && !theme.isConstellation ? Color.white.opacity(0.90) : theme.secondaryText)
@@ -860,11 +904,13 @@ private struct ReflectionSummaryReview: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var summary: ReflectionSummary
     let currentDirection: String
+    let attachmentIDs: [String]
     let suggestedIsland: String?
     let onUpdate: (ReflectionSummary) -> Void
     let onSaved: (ReflectionSummary, GrowthDraft, GrowthMoment?) -> Void
     @State private var errorMessage: String?
     @State private var isSaving = false
+    @State private var selectedAttachmentIDs: Set<String> = []
 
     var body: some View {
         NavigationStack {
@@ -919,6 +965,19 @@ private struct ReflectionSummaryReview: View {
                         }.foregroundStyle(theme.seaBlue)
                     }
                     summaryField("詳細", text: $summary.growthEvidence, minHeight: 108)
+                    if !attachmentIDs.isEmpty {
+                        Text("添付する写真（最大8枚）").font(.caption.weight(.semibold))
+                        ForEach(Array(attachmentIDs.enumerated()), id: \.element) { index, id in
+                            Toggle("写真 \(index + 1)", isOn: Binding(
+                                get: { selectedAttachmentIDs.contains(id) },
+                                set: { selected in
+                                    if selected && selectedAttachmentIDs.count < 8 { selectedAttachmentIDs.insert(id) }
+                                    else if !selected { selectedAttachmentIDs.remove(id) }
+                                }
+                            )).tint(theme.primary)
+                        }
+                        EvidenceAttachments(ids: attachmentIDs)
+                    }
 
                     HStack {
                         Text("実施日").font(.system(size: 13, weight: .semibold, design: .rounded)).foregroundStyle(theme.secondaryText)
@@ -956,6 +1015,7 @@ private struct ReflectionSummaryReview: View {
                 .padding(22)
             }
             .background { GrowSeaBackground().ignoresSafeArea() }
+            .onAppear { selectedAttachmentIDs = Set(attachmentIDs.prefix(8)) }
             .navigationTitle("振り返りの下書き")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1003,7 +1063,7 @@ private struct ReflectionSummaryReview: View {
             return
         }
         let skill = (summary.stableSkill ?? summary.relatedSkill).trimmingCharacters(in: .whitespacesAndNewlines)
-        let draft = GrowthDraft(
+        var draft = GrowthDraft(
             id: summary.id,
             domainId: selectedDomain?.id,
             domainName: domainName,
@@ -1015,6 +1075,9 @@ private struct ReflectionSummaryReview: View {
             occurredAt: summary.occurredAt,
             durationMinutes: summary.durationMinutes
         )
+        let chosen = attachmentIDs.filter { selectedAttachmentIDs.contains($0) }
+        draft.attachmentIDs = chosen.isEmpty ? nil : chosen
+        draft.photoCount = chosen.count
         isSaving = true
         do {
             let moment = try GrowthRecordCommit.save(draft, in: appState)

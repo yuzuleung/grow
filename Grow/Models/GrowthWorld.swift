@@ -295,6 +295,10 @@ struct GrowthEvidence: Identifiable, Codable, Equatable {
     /// world only needs to know that a memory was enriched; the original image
     /// stays in Photos and never gets written into the world JSON.
     var photoCount: Int
+    /// Stable local file identifiers; absent for legacy count-only records.
+    var attachmentIDs: [String]? = nil
+    var legacyPhotoCount: Int? = nil
+    var updatedAt: Date? = nil
     /// Energy is persisted and recalculated when the action duration changes.
     var energyValue: Int
 
@@ -311,7 +315,7 @@ struct GrowthEvidence: Identifiable, Codable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, skillId, title, text, date, occurredAt, createdAt, durationMinutes, photoCount, energyValue
+        case id, skillId, title, text, date, occurredAt, createdAt, durationMinutes, photoCount, energyValue, attachmentIDs, legacyPhotoCount, updatedAt
     }
 
     init(from decoder: Decoder) throws {
@@ -327,6 +331,9 @@ struct GrowthEvidence: Identifiable, Codable, Equatable {
         durationMinutes = try container.decodeIfPresent(Int.self, forKey: .durationMinutes)
         // Existing v1 worlds predate photoCount, so keep them readable.
         photoCount = try container.decodeIfPresent(Int.self, forKey: .photoCount) ?? 0
+        attachmentIDs = try container.decodeIfPresent([String].self, forKey: .attachmentIDs)
+        legacyPhotoCount = try container.decodeIfPresent(Int.self, forKey: .legacyPhotoCount)
+        updatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt)
         // Existing records become part of the first cycle instead of losing
         // their history when the Energy system is introduced.
         energyValue = try container.decodeIfPresent(Int.self, forKey: .energyValue)
@@ -344,6 +351,9 @@ struct GrowthEvidence: Identifiable, Codable, Equatable {
         try container.encode(createdAt, forKey: .createdAt)
         try container.encodeIfPresent(durationMinutes, forKey: .durationMinutes)
         try container.encode(photoCount, forKey: .photoCount)
+        try container.encodeIfPresent(attachmentIDs, forKey: .attachmentIDs)
+        try container.encodeIfPresent(legacyPhotoCount, forKey: .legacyPhotoCount)
+        try container.encodeIfPresent(updatedAt, forKey: .updatedAt)
         try container.encode(energyValue, forKey: .energyValue)
     }
 
@@ -379,6 +389,9 @@ struct GrowthDraft: Identifiable, Codable {
     var skillId: String?
     var evidenceText: String
     var photoCount: Int
+    var pendingPhotos: [Data]? = nil
+    var pendingPhotoIndices: [Int]? = nil
+    var attachmentIDs: [String]? = nil
     var occurredAt: Date?
     var durationMinutes: Int?
 
@@ -402,6 +415,12 @@ enum WorldError: String, Error {
     var messageKey: String { "phase1.error.\(rawValue)" }
 }
 
+struct EvidenceDeletionJournal: Codable, Equatable {
+    var evidenceIDs: [String]
+    var attachmentIDs: [String]
+    var domainID: String? = nil
+}
+
 struct GrowthWorld: Codable, Equatable {
     static let islandLimit = 8
     // Optional fields retain compatibility with all prior JSON schemas.
@@ -409,6 +428,7 @@ struct GrowthWorld: Codable, Equatable {
     var suppressCelebrationsBefore: Date? = nil
     var historicalLevels: [String: Int]? = nil
     var rewardFloors: [String: Int]? = nil
+    var pendingEvidenceDeletion: EvidenceDeletionJournal? = nil
     var domains: [GrowthDomain] = []
     var skills: [GrowthSkill] = []
     var evidence: [GrowthEvidence] = []
@@ -516,7 +536,7 @@ struct GrowthWorld: Codable, Equatable {
             next.skills.append(GrowthSkill(id: skillId, domainId: domainId, name: skillName))
         }
         let photoCount = max(0, draft.photoCount)
-        let saved = GrowthEvidence(
+        var saved = GrowthEvidence(
             id: draft.id,
             skillId: skillId,
             title: draft.experienceTitle.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -527,6 +547,7 @@ struct GrowthWorld: Codable, Equatable {
             photoCount: photoCount,
             energyValue: GrowthEvidence.energy(durationMinutes: draft.durationMinutes)
         )
+        saved.attachmentIDs = draft.attachmentIDs
         next.evidence.append(saved)
         var levels = next.historicalLevels ?? [:]
         levels[domainId] = max(levels[domainId] ?? 1, next.energyState(for: domainId).level)
@@ -536,6 +557,22 @@ struct GrowthWorld: Codable, Equatable {
         next.rewardFloors = floors
         self = next
         return saved
+    }
+
+    /// Apply a batch to a copy so validation failure cannot leak partial changes.
+    @discardableResult
+    mutating func confirmBatch(_ drafts: [GrowthDraft], date: Date = .now) throws -> [GrowthMoment] {
+        guard Set(drafts.map(\.id)).count == drafts.count else { throw WorldError.invalidData }
+        var next = self
+        var moments: [GrowthMoment] = []
+        for draft in drafts {
+            let before = next
+            _ = try next.confirm(draft, date: date)
+            if let moment = GrowthMoment.make(before: before, after: next, evidenceID: draft.id) { moments.append(moment) }
+        }
+        try next.validate()
+        self = next
+        return moments
     }
 
     mutating func updateEvidence(id: String, skillId: String, title: String, text: String,
@@ -563,6 +600,9 @@ struct GrowthWorld: Codable, Equatable {
             floors[domainID] = max(floors[domainID] ?? 0, next.energyState(for: domainID).lifetimeEnergy)
             next.rewardFloors = floors
         }
+        next.evidence[index].attachmentIDs = previous.attachmentIDs
+        next.evidence[index].legacyPhotoCount = previous.legacyPhotoCount
+        next.evidence[index].updatedAt = .now
         try next.validate()
         self = next
     }
@@ -589,7 +629,7 @@ struct GrowthWorld: Codable, Equatable {
                   domain(id: item.domainId) != nil && !item.name.isEmpty &&
                   (item.parentSkillId == nil || skills.contains { $0.id == item.parentSkillId && $0.domainId == item.domainId && $0.id != item.id })
               }),
-              evidence.allSatisfy({ skill(id: $0.skillId) != nil && !$0.text.isEmpty && $0.photoCount >= 0 && $0.energyValue >= 0 })
+              evidence.allSatisfy({ skill(id: $0.skillId) != nil && !$0.text.isEmpty && $0.photoCount >= 0 && $0.energyValue >= 0 && ($0.attachmentIDs?.count ?? 0) <= 8 && ($0.attachmentIDs ?? []).allSatisfy { UUID(uuidString: $0) != nil } })
         else { throw WorldError.invalidData }
     }
 
@@ -1065,7 +1105,7 @@ enum GrowthOrganizeRules {
     Only the current user's input is evidence. Existing islands and skills are classification context, not events; never copy past conversations or infer an action from them. Split independent actions into separate candidates; repeated mentions of the same action are one candidate. Insufficient information requires one question and no invented record. A growth candidate must be a grounded action involving Learning, Practice, Challenge, Achievement, Improvement, Continuation, or Reflection. Do not count energy or level.
     Skill is a stable reusable skill or activity, without dates, durations, or a specific occurrence (e.g. Adobe Illustrator, not 30分Illustrator学習). Experience is a short specific action title. Detail is one or two concise factual sentences, including concrete learning only when stated. Reuse an accurate existing island and skill; otherwise propose a new skill or island, never force a match. Include an exact verbatim source excerpt for each candidate; do not use historical context as a source. Only include duration or a relative date when explicitly mentioned in that excerpt.
     Completed actions such as 「今日は1時間APIについて学びました」 already contain enough information: produce a candidate without asking for motivation, learning outcomes, or optional detail. Do not ask for information already provided. Future wishes or vague statements with no completed action require one concrete question. Preserve uncertainty, including 約 and 先週, and never invent an exact date. Each independent action needs its own distinct, minimal source excerpt. Do not add unrelated actions from the classification context. If the selected island is unrelated, suggest a more appropriate existing or new island. Use exact existing skill names when they refer to the same reusable activity.
-    Examples: 「昨日Adobe Illustratorを30分勉強しました」 -> Skill Adobe Illustrator, experience Illustratorの学習, detail Adobe Illustratorを30分間学習した, duration 30. 「今日は30分ランニングしました」 -> Skill ランニング, experience 30分ランニング. 「今日は1時間APIについて学びました」 -> Skill API, experience APIの学習, duration 60, no question.
+    Examples: 「昨日Adobe Illustratorを30分勉強しました」 -> Skill Adobe Illustrator, experience Illustratorの学習, detail Adobe Illustratorを30分間学習した, duration 30. 「今日は30分ランニングしました」 -> Skill ランニング, experience ランニング. 「今日は1時間APIについて学びました」 -> Skill API, experience APIの学習, duration 60, no question. Titles never contain duration or multiple independent activities.
     """
 
     /// Split only at sentence boundaries, preserving every character. An
@@ -1214,6 +1254,7 @@ enum GrowthOrganizeRules {
             .replacingOccurrences(of: "、夜", with: "。夜")
             .replacingOccurrences(of: "、午後", with: "。午後")
             .replacingOccurrences(of: "、朝", with: "。朝")
+            .replacingOccurrences(of: #"(?<=して)、|(?<=走って)、|(?<=した)、|(?<=をし)、|(?<=走り)、|(?<=学び)、|(?<=学習し)、"#, with: "。", options: .regularExpression)
         let markers = ["勉強", "学習", "学ん", "練習", "試し", "走", "ランニング", "作っ", "撮影", "現像", "発表", "プレゼン", "挑戦", "続", "study", "learn", "practice", "run", "tried"]
         var segments: [String] = []
         for item in normalized.split(whereSeparator: { "。！？!?\n".contains($0) }) {
@@ -1341,7 +1382,10 @@ enum GrowthOrganizeRules {
         var result = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if result.hasPrefix("今日は") { result.removeFirst(3) }
         result = result.replacingOccurrences(of: #"(?:を|について)?(?:[0-9０-９]+分)?勉強しました[。]?$"#, with: "の学習", options: .regularExpression)
+        result = result.replacingOccurrences(of: #"(?:を|について)?(?:学びました|学んだ|学習しました)[。]?$"#, with: "の学習", options: .regularExpression)
         result = result.replacingOccurrences(of: #"(?:を|について)?調査しました[。]?$"#, with: "の調査", options: .regularExpression)
+        result = result.replacingOccurrences(of: #"(?:約|およそ)?\s*[0-9０-９一二三四五六七八九十]+\s*(?:時間半|時間|分間|分)\s*(?:ほど|くらい|ぐらい)?"#, with: "", options: .regularExpression)
+        result = result.replacingOccurrences(of: #"(?:を)?(?:やりました|しました|行いました|行った)[。]?$"#, with: "", options: .regularExpression)
         return result.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
     }
 
@@ -1366,6 +1410,7 @@ enum GrowthOrganizeRules {
         let skill = skill.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, title.count <= 45, !detail.isEmpty, detail.count <= 240,
               !skill.isEmpty, skill.count <= 40, modelMinutes >= 0 else { return false }
+        if title.contains("／") || title.range(of: #"(?<!\+)[+＋](?!\+)"#, options: .regularExpression) != nil { return false }
         if ["調査", "学習", "勉強", "成長", "経験", "記録", "行動"].contains(where: { GrowthWorld.matches($0, title) }) { return false }
         if ["しました", "しました。", "だった", "です。", "ます。"].contains(where: title.contains) { return false }
         guard detail.split(whereSeparator: { "。！？!?".contains($0) }).count <= 2 else { return false }
@@ -1473,6 +1518,13 @@ struct GrowthWorldStore {
     }
     func save(_ world: GrowthWorld) throws {
         try world.validate()
+        let directory = url.deletingLastPathComponent().appendingPathComponent("attachments", isDirectory: true)
+        for id in world.evidence.flatMap({ $0.attachmentIDs ?? [] }) {
+            guard UUID(uuidString: id) != nil else { throw WorldError.invalidData }
+            var isDirectory: ObjCBool = false
+            let file = directory.appendingPathComponent(id + ".jpg")
+            guard FileManager.default.fileExists(atPath: file.path, isDirectory: &isDirectory), !isDirectory.boolValue else { throw WorldError.invalidData }
+        }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         var versioned = world
         versioned.energySchemaVersion = 2

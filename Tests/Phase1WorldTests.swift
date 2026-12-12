@@ -316,6 +316,14 @@ struct Phase1WorldTests {
         let quickChunks = GrowthOrganizeRules.quickChunks(longInput, limit: 200)!
         precondition(quickChunks.count > 1 && quickChunks.joined() == longInput && quickChunks.allSatisfy { $0.count <= 200 }, "Long input must be split at sentence boundaries without losing content")
         precondition(GrowthOrganizeRules.quickChunks(String(repeating: "あ", count: 901)) == nil, "An indivisible long sentence must not be silently truncated")
+        precondition(GrowthOrganizeRules.cleanedTitle("イラスト制作2時間") == "イラスト制作")
+        precondition(GrowthOrganizeRules.cleanedTitle("イラスト制作を2時間やりました") == "イラスト制作")
+        precondition(GrowthOrganizeRules.cleanedTitle("サービスデザインを学びました") == "サービスデザインの学習")
+        let separateActions = GrowthOrganizeRules.quickChunks("今日はランニングをして、サービスデザインを勉強しました。")!
+        precondition(separateActions.count == 2 && separateActions[0].contains("ランニング") && separateActions[1].contains("サービスデザイン"))
+        let durationActions = GrowthOrganizeRules.quickChunks("今日は30分ランニングをし、サービスデザインを1時間勉強しました。")!
+        precondition(durationActions.count == 2 && GrowthOrganizeRules.duration(in: durationActions[0]) == 30 && GrowthOrganizeRules.duration(in: durationActions[1]) == 60)
+        precondition(!GrowthOrganizeRules.candidateIsPlausible(title: "ランニング + サービスデザイン", detail: "ランニングをして、サービスデザインを勉強した。", skill: "ランニング", source: "ランニングをして、サービスデザインを勉強した", modelMinutes: 0, durationSource: "ランニングをして、サービスデザインを勉強した"))
         precondition(GrowthOrganizeRules.estimatedTokens("楽天ペイ") > 0 && GrowthOrganizeRules.estimatedTokens("") == 0)
         var candidateWorld = GrowthWorld()
         let candidateIsland = try candidateWorld.addDomain(name: "学び", style: .learning)

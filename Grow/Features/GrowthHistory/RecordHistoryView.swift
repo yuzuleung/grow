@@ -248,11 +248,19 @@ private struct HistoryEvidenceRow: View {
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: 12, weight: .bold)).foregroundStyle(theme.seaBlue)
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-            }.buttonStyle(.plain)
+            }.buttonStyle(.plain).accessibilityIdentifier("history.evidence.\(evidence.id)")
             if isExpanded {
+                HStack { Spacer(); EvidenceManagementMenu(item: evidence) }
                 Text(verbatim: evidence.text).font(.system(size: 14, weight: .medium, design: .rounded))
                     .fixedSize(horizontal: false, vertical: true)
-                if evidence.photoCount > 0 {
+                if let ids = evidence.attachmentIDs, !ids.isEmpty {
+                    EvidenceAttachments(ids: ids)
+                    if let legacy = evidence.legacyPhotoCount, legacy > 0 {
+                        Text("以前の写真 \(legacy)枚（画像データなし）").font(.caption2).foregroundStyle(.secondary)
+                    }
+                } else if let legacy = evidence.legacyPhotoCount, legacy > 0 {
+                    Text("以前の写真 \(legacy)枚（画像データなし）").font(.caption2).foregroundStyle(.secondary)
+                } else if evidence.photoCount > 0 {
                     Label("写真 \(evidence.photoCount)枚", systemImage: "photo")
                         .font(.system(size: 11)).foregroundStyle(theme.secondaryText)
                 }

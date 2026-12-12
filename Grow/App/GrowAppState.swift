@@ -8,9 +8,11 @@ import CryptoKit
 @MainActor
 enum GrowthRecordCommit {
     static func save(_ draft: GrowthDraft, in appState: GrowAppState) throws -> GrowthMoment? {
-        let before = appState.world
-        try appState.confirm(draft)
-        return GrowthMoment.make(before: before, after: appState.world, evidenceID: draft.id)
+        try saveBatch([draft], in: appState).first
+    }
+
+    static func saveBatch(_ drafts: [GrowthDraft], in appState: GrowAppState) throws -> [GrowthMoment] {
+        try appState.confirmBatch(drafts)
     }
 }
 
@@ -252,7 +254,37 @@ final class GrowAppState: ObservableObject {
             profile = Self.loadProfile(key: profileKey)
             savedLetters = Self.loadLetters(key: lettersKey)
             #endif
-            world = try store.load()
+            var loadedWorld = try store.load()
+            try EvidenceDeletionRecovery.finish(world: &loadedWorld, store: store, scenario: scenario)
+            try? EvidenceAttachmentRecovery.finish(world: loadedWorld, store: store, scenario: scenario)
+            #if DEBUG
+            if uiFixture && ProcessInfo.processInfo.environment["GROW_UI_PHOTO"] == "1",
+               let evidence = loadedWorld.evidence(for: "demo.learning").first,
+               let index = loadedWorld.evidence.firstIndex(where: { $0.id == evidence.id }) {
+                let image = UIGraphicsImageRenderer(size: CGSize(width: 12, height: 12)).image { context in
+                    UIColor.systemBlue.setFill()
+                    context.fill(CGRect(x: 0, y: 0, width: 12, height: 12))
+                }
+                guard let data = image.pngData() else { throw WorldError.invalidData }
+                let ids = try stageChatPhotos([data])
+                do {
+                    loadedWorld.evidence[index].attachmentIDs = ids
+                    loadedWorld.evidence[index].photoCount = ids.count
+                    try store.save(loadedWorld)
+                    finishCommittedAttachments(ids)
+                } catch { discardUncommittedChatPhotos(ids); throw error }
+            }
+            #endif
+            world = loadedWorld
+            #if DEBUG
+            if uiFixture && ProcessInfo.processInfo.environment["GROW_UI_FAIL_WORLD_ONCE"] == "1" {
+                var shouldFail = true
+                store.atomicWrite = { data, url in
+                    if shouldFail { shouldFail = false; throw CocoaError(.fileWriteUnknown) }
+                    try data.write(to: url, options: .atomic)
+                }
+            }
+            #endif
         }
         catch {
             loadFailed = true
@@ -538,25 +570,167 @@ final class GrowAppState: ObservableObject {
         }
     }
     func deleteDomain(id: String) throws {
-        try update { $0.deleteDomain(id: id) }
+        guard !loadFailed, world.pendingEvidenceDeletion == nil else { throw WorldError.invalidData }
+        let items = world.evidence(for: id)
+        guard !items.isEmpty else { try update { $0.deleteDomain(id: id) }; return }
+        var next = world
+        next.pendingEvidenceDeletion = EvidenceDeletionJournal(evidenceIDs: items.map(\.id), attachmentIDs: items.flatMap { $0.attachmentIDs ?? [] }, domainID: id)
+        try store.save(next)
+        world = next
+        do { try EvidenceDeletionRecovery.finish(world: &next, store: store, scenario: demoScenario); world = next }
+        catch { loadFailed = true; storageError = L10n.string("phase1.error.load"); throw error }
     }
     func confirm(_ draft: GrowthDraft) throws {
+        _ = try confirmBatch([draft])
+    }
+
+    @discardableResult
+    func confirmBatch(_ drafts: [GrowthDraft]) throws -> [GrowthMoment] {
+        guard !drafts.isEmpty else { return [] }
         let before = world
-        try update { try $0.confirm(draft) }
+        var prepared = drafts
+        var createdIDs: [String] = []
+        var moments: [GrowthMoment] = []
+        do {
+            for index in prepared.indices where !before.evidence.contains(where: { $0.id == prepared[index].id }) {
+                let photos = prepared[index].pendingPhotos ?? []
+                guard photos.count <= 8 else { throw WorldError.invalidData }
+                let ids = try stageChatPhotos(photos)
+                createdIDs.append(contentsOf: ids)
+                let existing = prepared[index].attachmentIDs ?? []
+                guard existing.count + ids.count <= 8 else { throw WorldError.invalidData }
+                let allIDs = existing + ids
+                prepared[index].attachmentIDs = allIDs.isEmpty ? nil : allIDs
+                if !allIDs.isEmpty { prepared[index].photoCount = allIDs.count }
+            }
+            try update { moments = try $0.confirmBatch(prepared) }
+        } catch {
+            discardUncommittedChatPhotos(createdIDs)
+            throw error
+        }
+        finishCommittedAttachments(createdIDs)
         lastRewardFloorBeforeSave = nil
-        if let evidence = world.evidence.first(where: { $0.id == draft.id }),
-           !before.evidence.contains(where: { $0.id == draft.id }),
-           let skill = world.skill(id: evidence.skillId) {
+        for draft in drafts {
+            guard let evidence = world.evidence.first(where: { $0.id == draft.id }),
+                  !before.evidence.contains(where: { $0.id == draft.id }),
+                  let skill = world.skill(id: evidence.skillId) else { continue }
             let priorEnergy = before.energyState(for: skill.domainId)
             lastRewardFloorBeforeSave = max(priorEnergy.lifetimeEnergy, before.rewardFloors?[skill.domainId] ?? 0)
-            let oldLevel = priorEnergy.level
             let newLevel = world.energyState(for: skill.domainId).level
-            if newLevel > max(oldLevel, before.historicalLevels?[skill.domainId] ?? 1), pendingWorldLevelUps[skill.domainId] == nil {
-                pendingWorldLevelUps[skill.domainId] = oldLevel
+            if newLevel > max(priorEnergy.level, before.historicalLevels?[skill.domainId] ?? 1), pendingWorldLevelUps[skill.domainId] == nil {
+                pendingWorldLevelUps[skill.domainId] = priorEnergy.level
             }
+            lastEvidenceID = draft.id
         }
-        lastEvidenceID = draft.id
         recordText = ""
+        return moments
+    }
+
+    private var attachmentDirectory: URL {
+        store.url.deletingLastPathComponent().appendingPathComponent("attachments", isDirectory: true)
+    }
+
+    func attachmentURL(_ id: String) -> URL? {
+        guard UUID(uuidString: id) != nil else { return nil }
+        return attachmentDirectory.appendingPathComponent(id + ".jpg")
+    }
+
+    func stageChatPhotos(_ photos: [Data]) throws -> [String] {
+        guard photos.count <= 8 else { throw WorldError.invalidData }
+        guard !photos.isEmpty else { return [] }
+        var ids: [String] = []
+        do {
+            try FileManager.default.createDirectory(at: attachmentDirectory, withIntermediateDirectories: true)
+            for data in photos {
+                guard let image = UIImage(data: data), let jpeg = image.jpegData(compressionQuality: 0.75) else { throw WorldError.invalidData }
+                let id = UUID().uuidString
+                guard let url = attachmentURL(id) else { throw WorldError.invalidData }
+                let marker = attachmentDirectory.appendingPathComponent(id + ".pending")
+                try Data().write(to: marker, options: .atomic)
+                ids.append(id)
+                try jpeg.write(to: url, options: .atomic)
+            }
+            return ids
+        } catch {
+            discardUncommittedChatPhotos(ids)
+            throw error
+        }
+    }
+
+    func finishCommittedAttachments(_ ids: [String]) {
+        for id in ids where UUID(uuidString: id) != nil {
+            try? FileManager.default.removeItem(at: attachmentDirectory.appendingPathComponent(id + ".pending"))
+        }
+    }
+
+    func discardUncommittedChatPhotos(_ ids: [String]) {
+        for id in ids {
+            guard let url = attachmentURL(id) else { continue }
+            do {
+                if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+                try? FileManager.default.removeItem(at: attachmentDirectory.appendingPathComponent(id + ".pending"))
+            } catch { /* Keep the marker so startup can retry cleanup. */ }
+        }
+    }
+
+    func removeEvidence(id: String) throws {
+        guard !loadFailed, let item = world.evidence.first(where: { $0.id == id }) else { throw WorldError.invalidData }
+        guard world.pendingEvidenceDeletion == nil else { throw WorldError.invalidData }
+        let affectedDomain = world.skill(id: item.skillId)?.domainId
+        var next = world
+        next.pendingEvidenceDeletion = EvidenceDeletionJournal(evidenceIDs: [id], attachmentIDs: item.attachmentIDs ?? [])
+        try store.save(next)
+        world = next
+        do {
+            try EvidenceDeletionRecovery.finish(world: &next, store: store, scenario: demoScenario)
+            world = next
+            if let affectedDomain { pendingWorldLevelUps.removeValue(forKey: affectedDomain) }
+            if lastEvidenceID == id { lastEvidenceID = nil; lastRewardFloorBeforeSave = nil }
+        } catch { loadFailed = true; storageError = L10n.string("phase1.error.load"); throw error }
+    }
+
+    func editEvidence(id: String, skillID: String, title: String, text: String, date: Date,
+                      durationMinutes: Int?, retainedIDs: [String], newPhotos: [Data]) throws {
+        guard !loadFailed, world.pendingEvidenceDeletion == nil, let original = world.evidence.first(where: { $0.id == id }),
+              Set(retainedIDs).count == retainedIDs.count,
+              Set(retainedIDs).isSubset(of: Set(original.attachmentIDs ?? [])),
+              retainedIDs.count + newPhotos.count <= 8 else { throw WorldError.invalidData }
+        let chatKey = DemoStorage.key("grow.reflection.chat.days.v1", scenario: demoScenario)
+        _ = try ProtectedDefaults.read([ReflectionChatDay].self, key: chatKey)
+        let newIDs = try stageChatPhotos(newPhotos)
+        let removedIDs = (original.attachmentIDs ?? []).filter { !retainedIDs.contains($0) }
+        var committed = false
+        do {
+            try update { world in
+                let photoCount = original.attachmentIDs == nil && retainedIDs.isEmpty && newIDs.isEmpty
+                    ? original.photoCount : retainedIDs.count + newIDs.count
+                try world.updateEvidence(id: id, skillId: skillID, title: title, text: text, date: date,
+                                         durationMinutes: durationMinutes, photoCount: photoCount)
+                guard let index = world.evidence.firstIndex(where: { $0.id == id }) else { throw WorldError.invalidData }
+                let allIDs = retainedIDs + newIDs
+                world.evidence[index].attachmentIDs = allIDs.isEmpty ? nil : allIDs
+                if original.attachmentIDs == nil && original.photoCount > 0 && !allIDs.isEmpty {
+                    world.evidence[index].legacyPhotoCount = original.legacyPhotoCount ?? original.photoCount
+                }
+                if !removedIDs.isEmpty {
+                    world.pendingEvidenceDeletion = EvidenceDeletionJournal(evidenceIDs: [], attachmentIDs: removedIDs)
+                }
+            }
+            committed = true
+            if let oldDomain = world.skill(id: original.skillId)?.domainId { pendingWorldLevelUps.removeValue(forKey: oldDomain) }
+            if let newDomain = world.skill(id: skillID)?.domainId { pendingWorldLevelUps.removeValue(forKey: newDomain) }
+            if lastEvidenceID == id { lastEvidenceID = nil; lastRewardFloorBeforeSave = nil }
+            finishCommittedAttachments(newIDs)
+            if !removedIDs.isEmpty {
+                var next = world
+                try EvidenceDeletionRecovery.finish(world: &next, store: store, scenario: demoScenario)
+                world = next
+            }
+        } catch {
+            if !committed { discardUncommittedChatPhotos(newIDs) }
+            else { loadFailed = true; storageError = L10n.string("phase1.error.load") }
+            throw error
+        }
     }
 
     func consumeWorldLevelUps() -> [String: Int] {
@@ -609,7 +783,9 @@ final class GrowAppState: ObservableObject {
         if let scenario, reset || !FileManager.default.fileExists(atPath: nextStore.url.path) {
             try DemoScenarioManager.seed(scenario, store: nextStore)
         }
-        let nextWorld = try nextStore.load(migrateDuplicateSkills: false)
+        var nextWorld = try nextStore.load(migrateDuplicateSkills: false)
+        try EvidenceDeletionRecovery.finish(world: &nextWorld, store: nextStore, scenario: scenario)
+        try? EvidenceAttachmentRecovery.finish(world: nextWorld, store: nextStore, scenario: scenario)
         let nextProfile = Self.loadProfile(key: DemoStorage.key("grow.profile.v1", scenario: scenario))
         let nextLetters = Self.loadLetters(key: DemoStorage.key("grow.aiLetters.v1", scenario: scenario))
         morningTask?.cancel()
